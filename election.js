@@ -1,5 +1,5 @@
 'use strict'
-const data=typeof module!=='undefined'?require('./engine'):{demographics,passives,names,profiles,opening,weights,abilities,events,reactions,factions}
+const data=typeof module!=='undefined'?require('./engine'):{demographics,passives,names,profiles,opening,weights,abilities,events,factions}
 const sum=list=>list.reduce((a,b)=>a+b,0)
 const clamp=n=>Math.min(100,Math.max(0,n))
 const affinity=([a,h])=>(a+15)*(110-h)
@@ -44,9 +44,18 @@ function copyRace(s){
  return {...s,ratings:copyGrid(s.ratings),votes:s.votes.map(row=>row.slice()),cells:copyGrid(s.cells),
    used:s.used.slice(),endorsements:s.endorsements.slice(),log:s.log.slice()}
 }
+const domestic=[],foreign=new Map()
+data.events.forEach((event,id)=>{
+ const partner=event[5]
+ if(!partner)return domestic.push(id)
+ if(!foreign.has(partner))foreign.set(partner,[])
+ foreign.get(partner).push(id)
+})
 function startRace(player,random=Math.random){
- const ids=data.events.map((_,i)=>i)
- const schedule=shuffle([...shuffle(ids.filter(i=>!data.events[i][5]),random).slice(0,4),...ids.filter(i=>data.events[i][5])],random)
+ // Reserve a fresh domestic topic for the debate. No delegation appears twice.
+ const home=shuffle(domestic,random).slice(0,6)
+ const visits=shuffle([...foreign.values()],random).slice(0,3).map(pool=>pool[Math.floor(random()*pool.length)])
+ const schedule=shuffle([...home.slice(0,5),...visits],random).concat(home[5])
  return {player,cells:initial.map(row=>row.map((mass,f)=>sizes[f].map(n=>mass*n/data.weights[f]))),phase:'first',turn:0,schedule,order:schedule.map(()=>shuffle([0,1,2],random)),ratings:copyGrid(data.profiles),votes:initial.map(row=>row.slice()),
  used:[],timing:data.names.map(()=>Math.floor(random()*8)),spotlight:schedule.map(()=>Math.floor(random()*6)),attackRoll:random(),attack:null,log:[],finalists:[],endorsements:[]}
 }
