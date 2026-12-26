@@ -252,3 +252,4 @@ section{padding:0;min-width:0}
  .bestGroups{grid-template-columns:1fr}
  .bestGroups div{grid-template-columns:65px 1fr auto;grid-template-rows:auto;text-align:left;padding:8px;font-size:14px}
 }
+.privacy{font-size:14px;margin:12px auto;line-height:1.6}.privacy label,.privacy input{cursor:pointer}.privacy input{vertical-align:middle;width:17px;height:17px;accent-color:var(--blue)}

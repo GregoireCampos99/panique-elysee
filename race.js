@@ -40,12 +40,18 @@ function matrix(){
  const groups=breakdown()
  return `<div class="scroll"><table><thead><tr><th>${L("Candidat","Candidate")}</th><th>France</th>${[...textGroups(),...textFactions()].map(f=>'<th>'+f+'</th>').join('')}</tr></thead><tbody>${ranking(state.votes).map(({id})=>`<tr><th>${names[id]}</th><td>${pct(score(id))}</td>${textGroups().map((_,g)=>`<td>${pct(groups.share(id,g))}</td>`).join('')}${textFactions().map((_,f)=>`<td>${pct(100*state.votes[id][f]/weights[f])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
 }
+function privacyControl(){
+ if(!metrics.available)return ''
+ return `<div class="privacy"><label><input type="checkbox" id="countGames" ${metrics.enabled?'checked':''}> ${L('Autoriser le comptage anonyme pour cette page','Allow anonymous counts on this page')}</label>
+ <button class="link" data-do="privacy">${L('Confidentialité','Privacy details')}</button></div>`
+}
 function choose(){
  const i=player()
  return `${skyline()}<div class="label">${L("Élection présidentielle · 2027","French presidential election · 2027")}</div><h1>${L("À vous de faire campagne","Hit the campaign trail")}</h1>
  <p>${L("Choisissez votre candidat dans le classement. Huit événements, deux places au second tour et un seul fauteuil.","Pick a candidate from the polls. Eight events, two spots in the runoff and one very comfortable chair.")}</p>
  <div class="candidate">${photo(i)}<div><h2>${names[i]}</h2><strong>${pct(score(i))}${L(" au départ"," at the start")}</strong>${ability(i)}</div></div>
  <button class="primary" data-do="start">${L("Faire campagne →","Start campaign →")}</button>
+ ${privacyControl()}
  <p class="note">${L("Départ national · Toluna Harris Interactive, 15–17 déc. 2026, hypothèse Attal et Philippe. Les personnages hors sondage démarrent à 0 %. Les profils et les votes par sexe, âge et faction sont simulés.","National baseline · Toluna Harris Interactive, 15–17 December 2026, Attal and Philippe scenario. Candidates outside the poll start at 0%. Voting patterns by gender, age and faction are simulated.")}</p>
  <button class="link" data-do="source">${L("Source et méthode","Source and methodology")}</button>`
 }
@@ -170,7 +176,7 @@ function transferRow(label,values,extra=''){
 function render(top=false){
  tip.hidden=true
  const pos=board.querySelector('.list')?.scrollTop||0
- board.innerHTML=`<section>${lobby?choose():['first','debate'].includes(state.phase)?meeting():runoff()}</section>${polls()}`
+ board.innerHTML=`<section>${lobby?choose():['first','debate'].includes(state.phase)?meeting():runoff()}${lobby?'':privacyControl()}</section>${polls()}`
  const summary=board.querySelector('#summary')
  if(summary){
    const url=playURL()
@@ -187,6 +193,7 @@ function show(title,html,wide=false){
  dialog.scrollTop=0
 }
 function step(s){
+ if(s.phase==='done'&&state.phase!=='done')metrics.finish()
  state=s;response=null;armed=false;smearTarget=null;if(lobby)filter=-1;render(true)
 }
 function playURL(){
@@ -213,9 +220,14 @@ const commands={
      field.select()
      try{copied=document.execCommand('copy')}catch{}
    }
+   if(copied)metrics.copy()
    notice.textContent=copied?L("Résultat copié !","Result copied!"):L("Texte sélectionné. Utilisez la commande Copier de votre appareil.","Text selected. Use your device’s Copy command.")
  },
- start(){lobby=false;step(startRace(player()))},
+ privacy(){show(L('Comptage facultatif','Optional counts'),L(
+  '<p>Avec votre accord, Count API ajoute une unité à des compteurs publics lors de l’ouverture de la page, au début et à la fin des parties, lors des nouvelles parties et à la première copie réussie de chaque résultat.</p><p>Aucun identifiant, cookie, candidat, choix ou score envoyé par le jeu. Comme tout service web, Count API reçoit votre adresse IP et les en-têtes du navigateur. Décochez la case pour arrêter. Votre accord expire au rechargement.</p>',
+  '<p>If you opt in, Count API increments public totals for page opens, campaign starts, finishes, replays and the first successful copy of each result.</p><p>The game sends no identifiers, cookies, candidates, choices or scores. Like any web service, Count API receives your IP address and browser headers. Uncheck the box to stop. Consent resets on reload.</p>')+
+  '<a href="https://countapi.mileshilliard.com/" target="_blank" rel="noreferrer">Count API</a>')},
+ start(){metrics.start();lobby=false;step(startRace(player()))},
  restart(){if(!lobby&&state.phase!=='done')show(L("Abandonner cette campagne ?","Abandon this campaign?"),L("<button data-do=\"home\">Retour au choix du candidat</button>","<button data-do=\"home\">Choose a different candidate</button>"));else commands.home()},
  home(){lobby=true;step(startRace(player()))},
  power(){armed=!armed;render()},
@@ -252,6 +264,7 @@ document.addEventListener('click',e=>{
  else commands[d.do]?.()
 })
 board.addEventListener('change',e=>{
+ if(e.target.id==='countGames'){metrics.toggle(e.target.checked);return}
  if(e.target.id==='target'){smearTarget=+e.target.value;return}
  if(e.target.id==='filter'){filter=+e.target.value;board.querySelector('aside').outerHTML=polls();tip.hidden=true}
 })
