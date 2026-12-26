@@ -43,7 +43,8 @@ function matrix(){
 function privacyControl(){
  if(!metrics.available)return ''
  return `<div class="privacy"><label><input type="checkbox" id="countGames" ${metrics.enabled?'checked':''}> ${L('Autoriser le comptage anonyme pour cette page','Allow anonymous counts on this page')}</label>
- <button class="link" data-do="privacy">${L('Confidentialité','Privacy details')}</button></div>`
+ <button class="link" data-do="privacy">${L('Confidentialité','Privacy details')}</button>
+ <small id="countWarning" role="status" ${metrics.failed&&metrics.enabled?'':'hidden'}>${L('Comptage indisponible. Vous pouvez continuer à jouer.','Counting unavailable. You can keep playing.')}</small></div>`
 }
 function choose(){
  const i=player()
@@ -224,9 +225,9 @@ const commands={
    notice.textContent=copied?L("Résultat copié !","Result copied!"):L("Texte sélectionné. Utilisez la commande Copier de votre appareil.","Text selected. Use your device’s Copy command.")
  },
  privacy(){show(L('Comptage facultatif','Optional counts'),L(
-  '<p>Avec votre accord, Count API ajoute une unité à des compteurs publics lors de l’ouverture de la page, au début et à la fin des parties, lors des nouvelles parties et à la première copie réussie de chaque résultat.</p><p>Aucun identifiant, cookie, candidat, choix ou score envoyé par le jeu. Comme tout service web, Count API reçoit votre adresse IP et les en-têtes du navigateur. Décochez la case pour arrêter. Votre accord expire au rechargement.</p>',
-  '<p>If you opt in, Count API increments public totals for page opens, campaign starts, finishes, replays and the first successful copy of each result.</p><p>The game sends no identifiers, cookies, candidates, choices or scores. Like any web service, Count API receives your IP address and browser headers. Uncheck the box to stop. Consent resets on reload.</p>')+
-  '<a href="https://countapi.mileshilliard.com/" target="_blank" rel="noreferrer">Count API</a>')},
+  '<p>Avec votre accord, Abacus ajoute une unité à des compteurs publics lors de l’ouverture de la page, au début et à la fin des parties, lors des nouvelles parties et à la première copie réussie de chaque résultat.</p><p>Aucun identifiant, cookie, candidat, choix ou score envoyé par le jeu. Comme tout service web, Abacus reçoit votre adresse IP et les en-têtes du navigateur. Décochez la case pour arrêter. Votre accord expire au rechargement.</p>',
+  '<p>If you opt in, Abacus increments public totals for page opens, campaign starts, finishes, replays and the first successful copy of each result.</p><p>The game sends no identifiers, cookies, candidates, choices or scores. Like any web service, Abacus receives your IP address and browser headers. Uncheck the box to stop. Consent resets on reload.</p>')+
+  '<a href="https://v2.jasoncameron.dev/abacus/" target="_blank" rel="noreferrer">Abacus</a>')},
  start(){metrics.start();lobby=false;step(startRace(player()))},
  restart(){if(!lobby&&state.phase!=='done')show(L("Abandonner cette campagne ?","Abandon this campaign?"),L("<button data-do=\"home\">Retour au choix du candidat</button>","<button data-do=\"home\">Choose a different candidate</button>"));else commands.home()},
  home(){lobby=true;step(startRace(player()))},
@@ -264,7 +265,7 @@ document.addEventListener('click',e=>{
  else commands[d.do]?.()
 })
 board.addEventListener('change',e=>{
- if(e.target.id==='countGames'){metrics.toggle(e.target.checked);return}
+ if(e.target.id==='countGames'){metrics.toggle(e.target.checked,!lobby&&state.phase!=='done');document.querySelector('#countWarning').hidden=!metrics.enabled||!metrics.failed;return}
  if(e.target.id==='target'){smearTarget=+e.target.value;return}
  if(e.target.id==='filter'){filter=+e.target.value;board.querySelector('aside').outerHTML=polls();tip.hidden=true}
 })

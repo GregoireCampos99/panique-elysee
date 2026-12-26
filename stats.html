@@ -15,7 +15,7 @@ p{max-width:72ch}#status{font-size:14px}
 <article>
 <a href="en.html">← Panic at the Élysée!</a>
 <h1>Campaign statistics</h1>
-<p>All-time totals for players who opt in on GitHub Pages. A reload can count as another open. These numbers cannot tell you how many different people played.</p>
+<p>Totals since the counter update on 26 December 2026 for players who opt in on GitHub Pages. A reload can count as another open. These numbers cannot tell you how many different people played.</p>
 <dl>
 <div><dt>Page opens</dt><dd>—</dd></div>
 <div><dt>Campaigns started</dt><dd>—</dd></div>
@@ -27,9 +27,9 @@ p{max-width:72ch}#status{font-size:14px}
 <button class="primary" id="refresh">Refresh totals</button>
 <p id="status" role="status"></p>
 <p>Starts include replays on the same page. A finish means reaching the results screen. Copies count once per result, even if the player copies it twice.</p>
-<p>These public <a href="https://countapi.mileshilliard.com/" rel="noreferrer">Count API</a> counters are approximate. Requests may be blocked or repeated. No candidate choices, scores or player profiles are recorded by the game.</p>
+<p>These public <a href="https://v2.jasoncameron.dev/abacus/" rel="noreferrer">Abacus</a> counters are approximate. Requests may be blocked or repeated. No candidate choices, scores or player profiles are recorded by the game.</p>
 </article>
-<script src="stats.js"></script>
+<script src="stats.js?v=3"></script>
 <script>
 const refresh=document.querySelector('#refresh'),statusLine=document.querySelector('#status')
 async function readTotals(){
@@ -37,7 +37,7 @@ async function readTotals(){
  statusLine.textContent='Reading totals…'
  const values=await metrics.totals()
  const [,starts,ends]=values
- const rate=starts&&ends!==null&&ends<=starts?(100*ends/starts).toFixed(1)+'%':'—'
+ const rate=starts===0&&ends===0?'No starts':starts&&ends!==null&&ends<=starts?(100*ends/starts).toFixed(1)+'%':'—'
  document.querySelectorAll('dd').forEach((cell,i)=>cell.textContent=i===5?rate:values[i]?.toLocaleString()??'—')
  statusLine.textContent=values.includes(null)?'Some counters are blocked or unavailable. Dashes mean missing data. Check back later.':'Updated '+new Date().toLocaleString()
  refresh.disabled=false
