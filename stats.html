@@ -26,8 +26,29 @@ p{max-width:72ch}#status{font-size:14px}
 </dl>
 <button class="primary" id="refresh">Refresh totals</button>
 <p id="status" role="status"></p>
-<p>Starts include replays on the same page. A finish means reaching the results screen. Copies count once per result, even if the player copies it twice.</p>
-<p>These public <a href="https://v2.jasoncameron.dev/abacus/" rel="noreferrer">Abacus</a> counters are approximate. Requests may be blocked or repeated. No candidate choices, scores or player profiles are recorded by the game.</p>
+<p>Select <b>Refresh totals</b> for a new reading. The timestamp is your local refresh time. Viewing this dashboard adds no plays.</p>
+<details>
+<summary>How to read the six figures</summary>
+<ul>
+<li><b>Page opens</b> counts the first opt-in on each loaded game page. Switching languages keeps the same page.</li>
+<li><b>Campaigns started</b> includes replays and games where the player opts in partway through.</li>
+<li><b>Campaigns finished</b> counts reaching the final results screen with counting active, including after first-round elimination.</li>
+<li><b>Replay starts</b> counts each additional counted start before reloading, even with a different candidate.</li>
+<li><b>Results copied</b> counts the first successful copy per counted result. The game cannot tell whether it was posted.</li>
+<li><b>Completion rate</b> is finishes divided by starts, shown as a percentage.</li>
+</ul>
+<p>For example, finish one campaign, copy the result twice, then start another on the same page. That adds two starts, one finish, one replay and one copy. Those two campaigns alone give a 50.0% completion rate.</p>
+</details>
+<details>
+<summary>Why are some numbers missing?</summary>
+<p><b>0</b> means zero or no counter yet. <b>No starts</b> means both starts and finishes are zero. A <b>dash</b> means a request failed or the completion rate cannot be calculated reliably, for example if finishes exceed starts.</p>
+<p>Wait a moment and refresh the totals. If the game showed “Counting unavailable”, it could not confirm an update. Refreshing the dashboard reads existing totals and cannot recover missed plays.</p>
+</details>
+<details>
+<summary>What gets sent when I opt in?</summary>
+<p>The French and English games share five public <a href="https://v2.jasoncameron.dev/abacus/" rel="noreferrer">Abacus</a> counters. The game sends a counter name without cookies, a referrer or a player ID. Abacus receives your IP address and browser headers. Candidates, answers, scores and copied text stay out of the counters.</p>
+<p>Uncheck the box to stop counting. Previous totals remain. Consent resets on reload. Do Not Track and Global Privacy Control disable counting, as do offline and itch.io games. Public counts are approximate because requests can be missed or repeated.</p>
+</details>
 </article>
 <script src="stats.js?v=3"></script>
 <script>
