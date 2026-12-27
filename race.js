@@ -54,9 +54,11 @@ function privacyControl(){
 function roster(){
  return `<section class="roster"><div class="label">${L('Présidentielle 2027 · 27 candidats','2027 election · 27 candidates')}</div>
  <h1>${L('Choisissez votre personnage','Pick your character')}</h1>
- <p>${L('Comparez les intentions de vote, puis choisissez un candidat pour découvrir son pouvoir.','Compare starting polls, then pick a candidate to see their power.')}</p>
- <div class="rosterGrid">${ranking(state.votes).map(({id})=>`<button data-person="${id}" style="--stripe:#${campaigns[id][0]}">
- ${photo(id)}<strong>${names[id]}</strong><span>${pct(score(id))}</span></button>`).join('')}</div>
+ <p class="hoverHelp">${L('Survolez un candidat pour découvrir son pouvoir et son bonus passif.','Hover over a candidate to see their power and passive bonus.')}</p>
+ <p class="touchHelp">${L('Touchez « Pouvoir » pour comparer les bonus ou le portrait pour choisir.','Tap Power to compare bonuses or a portrait to choose.')}</p>
+ <div class="rosterGrid">${ranking(state.votes).map(({id})=>`<div class="rosterCard" style="--stripe:#${campaigns[id][0]}">
+ <button data-person="${id}" aria-describedby="tip">${photo(id)}<strong>${names[id]}</strong><span>${pct(score(id))}</span></button>
+ <button data-power="${id}" aria-label="${L('Pouvoir','Power')} · ${names[id]}">★ ${L('Pouvoir','Power')}</button></div>`).join('')}</div>
  ${privacyControl()}</section>`
 }
 function choose(){
@@ -392,6 +394,11 @@ document.addEventListener('click',e=>{
  if(!b||b.disabled)return
  const d=b.dataset
  if(dialog.open)dialog.close()
+ if('power' in d){
+  tip.hidden=true
+  show(names[+d.power],ability(+d.power))
+  return
+ }
  if('person' in d){
   if(lobby){
    const fromRoster=pickingCandidate
@@ -427,13 +434,27 @@ function hover(e){
  const b=e.target.closest('button')
  if(!b)return
  if(!expert&&b.hasAttribute('data-answer'))document.querySelector('#effects').innerHTML=preview(+b.dataset.answer)
- if(b.closest('.roster')||!b.hasAttribute('data-person')||innerWidth<900)return
+ if(!b.hasAttribute('data-person')||dialog.open)return
+ if(b.closest('.roster')){
+  if(e.type==='mouseover'&&matchMedia('(hover:none)').matches)return
+  const id=+b.dataset.person
+  tip.innerHTML=`<strong>${names[id]}</strong>${ability(id)}`
+  tip.hidden=false
+  const r=b.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight
+  const left=r.right+w+20<=innerWidth?r.right+10:r.left>=w+18?r.left-w-10:(innerWidth-w)/2
+  const top=left>=r.right||left+w<=r.left?r.top+(r.height-h)/2:r.top>h+15?r.top-h-10:r.bottom+10
+  tip.style.left=left+'px'
+  tip.style.top=Math.max(5,Math.min(innerHeight-h-9,top))+'px'
+  return
+ }
+ if(innerWidth<900)return
  tip.innerHTML=profile(+b.dataset.person)
  tip.hidden=false
  const rect=b.getBoundingClientRect()
  tip.style.left=Math.max(5,rect.left-tip.offsetWidth-22)+'px'
  tip.style.top=Math.max(5,Math.min(innerHeight-tip.offsetHeight-8,rect.top-100))+'px'
 }
+document.addEventListener('keydown',e=>{if(e.key==='Escape')tip.hidden=true})
 function leave(e){
  const b=e.target.closest('button')
  if(!b||b.contains(e.relatedTarget))return
@@ -442,7 +463,14 @@ function leave(e){
 }
 for(const event of ['mouseover','focusin'])board.addEventListener(event,hover)
 for(const event of ['mouseout','focusout'])board.addEventListener(event,leave)
-document.addEventListener('scroll',()=>tip.hidden=true,true)
+document.addEventListener('scroll',()=>{
+ const card=board.querySelector('.roster [data-person]:focus-visible')||board.querySelector('.roster [data-person]:hover')
+ if(card&&!dialog.open){
+  const r=card.getBoundingClientRect()
+  if(r.bottom>0&&r.top<innerHeight){hover({target:card,type:card.matches(':focus-visible')?'focusin':'mouseover'});return}
+ }
+ tip.hidden=true
+},true)
 if(typeof window.addEventListener==='function')window.addEventListener('hashchange',()=>{
  const next=readScore(location.hash)
  if(next){invitation=next;target=null;lobby=true;expert=next.expert;render(true)}
