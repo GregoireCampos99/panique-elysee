@@ -104,6 +104,7 @@ speech.oncancel=e=>{e.preventDefault();continueGame()}
 
 function select(second){
  active=false;paused=false;finish.close();document.body.classList.remove('playing')
+ training.mode(false);training.menu.hidden=!second;training.translate()
  setup.hidden=false;run.hidden=true;picking=second
  step.textContent=second?'02 / 02   ·   '+cast[hero][0]+L(' contre',' vs.'):'01 / 02   ·   '+L('Campagne','Campaign trail')
  question.textContent=second?L('Votre adversaire','Choose your rival'):L('Votre candidat','Choose your candidate')
@@ -206,30 +207,36 @@ function drawHazards(){
 }
 
 const W=400,H=208,floor=179,maxHearts=5
-function start(){
- metrics.start()
+function start(train=false){
+ gestures.reset()
+ training.mode(train)
+ if(!train)metrics.start()
  finish.close();setup.hidden=true;run.hidden=false;document.body.classList.add('playing')
  stage.style.borderColor=cast[hero][3]
  score.style.color=cast[hero][3]
  face.src=portrait(hero);face.alt=cast[hero][0];use(stage,W,H);cam=clock=points=0;keys={};shots=[];particles=[]
  checkpoint=25
  p={x:25,y:floor,vx:0,vy:0,hp:hero===1?4:3,dir:1,shield:0,ground:true,extra:1,grace:.1,buffer:0}
- buildRoute()
+ if(train){
+  blocks=[[0,floor,W],[98,139,68],[199,104,66],[310,139,65]]
+  votes=blocks.slice(1).map(([x,y,w])=>({x:x+w/2,y:y-17}))
+  mobs=[];traps=[];ferries=[];healing={used:true}
+ }else buildRoute()
  enemy={x:2660,y:floor,hp:4,seen:false,shield:0,timer:1.15,v:-56}
- active=true;paused=false;window.scrollTo(0,0);draw();speak(hero,false)
+ active=true;paused=false;window.scrollTo(0,0);draw();if(!train)speak(hero,false)
 }
 function end(label){
- if(label!=='Paused')metrics.finish()
+ if(!practicing&&label!=='Paused')metrics.finish()
  gestures.reset();paused=label==='Paused';active=false;keys={}
  outcome.textContent=cast[hero][0]+' vs '+cast[rival][0]
  headline.textContent=L(paused?'Pause':p.hp<=0?'Fin de campagne':'À vous l’Élysée !',label);resume.hidden=!paused
  let key='best-v5-'+hero+'-'+rival,best=points
- try{best=Math.max(points,Number(localStorage[key])||0);localStorage[key]=best}catch{}
- summary.textContent=points+L(' bulletins · Record personnel ',' ballots · Personal best ')+best
+ if(!practicing)try{best=Math.max(points,Number(localStorage[key])||0);localStorage[key]=best}catch{}
+ summary.textContent=practicing?instructions.textContent:points+L(' bulletins · Record personnel ',' ballots · Personal best ')+best
  finish.showModal()
 }
 resume.onclick=()=>{finish.close();paused=false;active=true;keys={}}
-again.onclick=start;change.onclick=()=>select(false)
+again.onclick=()=>start(practicing);change.onclick=()=>select(false)
 finish.oncancel=e=>{e.preventDefault();if(paused)resume.click()}
 pause.onclick=()=>{if(active)end('Paused')}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)end('Paused')})
@@ -399,7 +406,7 @@ function tick(dt){
   p.buffer=p.grace=0;p.vy=hero===6?-285:-249;p.ground=false
   burst(p.x,p.y,cast[hero][3])
  }
- p.x=Math.max(7,Math.min(2790,p.x+p.vx*dt))
+ p.x=Math.max(7,Math.min(practicing?W-8:2790,p.x+p.vx*dt))
  let prev=p.y
  p.vy+=510*dt
  if(hero===2&&(keys.Space||keys.KeyZ||keys.KeyW||keys.ArrowUp))p.vy=Math.min(67,p.vy)
@@ -417,7 +424,7 @@ function tick(dt){
  })
  if(hit||p.y>H+8)hurt(true)
  if(!active)return
- cam=Math.min(2400,Math.max(0,p.x-140))
+ cam=practicing?0:Math.min(2400,Math.max(0,p.x-140))
  if(!healing.used&&p.hp<maxHearts&&Math.abs(p.x-healing.x)<15&&p.y>=floor-20&&p.y<=floor){
   healing.used=true;p.hp++;burst(healing.x,floor-12,'#53ffab')
  }
@@ -524,7 +531,7 @@ function draw(){
  for(let f of particles)box(f.x,f.y,2,2,f.k)
  if(!(p.shield>0&&Math.floor(clock*12)%2))sprite(hero,p.x,p.y,1,!p.ground?1:Math.abs(p.vx)>5?Math.round(Math.sin(clock*18)):0,p.dir)
  c.restore()
- score.textContent='♥'.repeat(Math.max(0,p.hp))+' · '+points+L(' bulletins',' ballots')
+ score.textContent=practicing?L('Essai ','Practice ')+points+'/3':'♥'.repeat(Math.max(0,p.hp))+' · '+points+L(' bulletins',' ballots')
  area.textContent=enemy.seen?cast[rival][0]+'  '+'◆'.repeat(enemy.hp):p.x>1800?L('04 · Assemblée','04 · Assembly'):p.x>1200?L('03 · Plateau TV','03 · TV studios'):p.x>600?L('02 · La rue','02 · Streets'):L('01 · Mairie','01 · Town hall')
  document.getElementById('progress').value=enemy.seen?2400+(4-enemy.hp)*75:p.x
 }
@@ -538,4 +545,5 @@ function frame(now){
  last=now;requestAnimationFrame(frame)
 }
 const gestures=!simulation&&touchControls(stage,false,['ArrowLeft','ArrowRight','Space'],code=>keys[code]=false,()=>active)
+const training=!simulation&&practiceMenu(false,()=>start(true),()=>start())
 if(!simulation){locale();requestAnimationFrame(frame)}

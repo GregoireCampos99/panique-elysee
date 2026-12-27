@@ -64,7 +64,7 @@ function roster(){
 function choose(){
  const i=player()
  return `${skyline(i)}${headquarters(i)}<div class="label">${L("Élection présidentielle · 2027","French presidential election · 2027")}</div><h1>${L("À vous de faire campagne","Hit the campaign trail")}</h1>
- <button data-do="roster">← ${L('Tous les candidats','All candidates')}</button>
+ <button data-do="roster">← ${L('Tous les candidats','All candidates')}</button> <button data-do="tour">${L('Visite guidée','Quick tour')} · 1 min</button>
  <div class="candidate">${photo(i)}<div>${campaignRibbon(i)}<h2>${names[i]}</h2>${signature(i)}<strong>${pct(score(i))}${L(" au départ"," at the start")}</strong>${ability(i)}</div></div>
  <div class="difficulty" role="group" aria-label="${L('Difficulté','Difficulty')}">
  <button data-do="standard" aria-pressed="${!expert}">${L('Classique','Standard')}</button><button data-do="expert" aria-pressed="${expert}">★ Expert</button>
@@ -144,7 +144,7 @@ function previous(){
 function meeting(){
  const t=state.turn,e=textEvents()[state.schedule[t]],i=player(),debate=state.phase==='debate'
  const place=ranking(state.votes).findIndex(r=>r.id===i)+1
- return `${headquarters(i)}${trail()}${t===0?kickoff(i):''}<div class="status">${debate?L("Face à ","Against ")+names[state.finalists.find(id=>id!==i)]:L('Classement ','Rank ')+rankLabel(place)+' / 27'}</div>
+ return `${headquarters(i)}${trail()}${t===0?kickoff(i):''}${!lobby&&!debate?`<button data-do="tour">${L('Visite guidée','Quick tour')} · 1 min</button>`:''}<div class="status">${debate?L("Face à ","Against ")+names[state.finalists.find(id=>id!==i)]:L('Classement ','Rank ')+rankLabel(place)+' / 27'}</div>
  <div class="label">${debate?L("Débat du second tour","Runoff debate"):L("Tour ","Turn ")+(t+1)+' / 8'}${e[5]?' · '+e[5]:''}</div>
  <h1>${e[0]}</h1><p>${e[1]}</p>
  <div class="answers">${state.order[t].map((id,k)=>`<button data-answer="${id}" aria-pressed="${response===id}"><b>${'ABC'[k]}</b>${e[2+id][0]}</button>`).join('')}</div>
@@ -330,6 +330,7 @@ function beginChallenge(){
  commands.start()
 }
 const commands={
+ tour:quickTour,
  roster(){pickingCandidate=true;render(true)},
  standard(){if(lobby){expert=false;render()}},
  expert(){if(lobby){expert=true;render()}},

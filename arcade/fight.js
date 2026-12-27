@@ -40,6 +40,7 @@ function translateGame(){
  $('rules').textContent=L('Deux manches gagnantes. Une touche rapide rapporte 1 point, une lourde 2. À 5 points, lancez votre super. Une attaque bloquée ne rapporte rien.','First to two rounds. Land a quick hit for 1 point or a heavy hit for 2. Spend 5 on a super. Blocked hits earn nothing.')
  $('mouseHelp').textContent=L('Souris J1 · Déplacez le curseur dans le ring pour marcher. Clic gauche / droit / molette = rapide / lourde / super. Molette ↑ saut, ↓ garde.','P1 mouse · Move across the ring to walk. Left / right / middle click = quick / heavy / super. Scroll up to jump, down to guard.')
  $('keys').textContent=L('Déplacement · saut · garde · rapide / lourde / super','Move · jump · guard · quick / heavy / super')+' — '+L('J1','P1')+'  A/Q D · W/Z · S · F G H'+(solo?L(' ou ',' or '):'  |  '+sideName(1)+' ')+'← → · ↑ · ↓ · J K L'+'  |  P · Pause'
+ training.translate()
  if(phase==='select')choose()
  else{controls();use($('ring'),480,232);paint()}
 }
@@ -75,7 +76,7 @@ function choose(){
 $('solo').onclick=()=>{solo=true;translateGame()}
 $('duo').onclick=()=>{solo=false;translateGame()}
 function controls(){
- $('roundName').textContent=L('Manche ','Round ')+round+'  ·  '+wins.join(' – ')
+ $('roundName').textContent=practicing?L('Entraînement','Practice'):L('Manche ','Round ')+round+'  ·  '+wins.join(' – ')
  $('loadouts').innerHTML=selection.map((id,i)=>'<div><b style="color:'+sides[i]+'">'+sideName(i)+' · '+names[id]+'</b><br>'+kits[id].map((_,n)=>(matchMedia('(pointer:coarse)').matches?labels()[n]:bindings[i][n+4].slice(-1))+' '+moveName(id,n)).join(' · ')+'</div>').join('')
  $('pads').replaceChildren()
  for(let i=0;i<(solo?1:2);i++){
@@ -95,12 +96,16 @@ function controls(){
   $('pads').append(pad)
  }
 }
-function begin(reset){
+function begin(reset,train=false){
+ gestures.reset()
+ training.mode(train)
+ down.clear()
  releaseMouse()
  $('intermission').close();$('setup').hidden=true;$('match').hidden=false
- if(reset){metrics.start();wins=[0,0];round=0}
+ if(reset){if(!train)metrics.start();wins=[0,0];round=0}
  round++;time=60;intro=1.35;phase='fight';freeze=shake=elapsed=decision=0;ai={};held={};queue=[{},{}];objects=[];sparks=[]
  fighters=selection.map((id,i)=>({id,i,x:i?358:122,y:ground,vy:0,f:i?-1:1,hp:100,charge:0,stun:0,flash:0,guard:false,move:null,walk:0}))
+ if(train){intro=0;fighters[0].x=190;fighters[1].x=258}
  controls();use($('ring'),480,232);paint();$('ring').focus({preventScroll:true});window.scrollTo(0,0)
 }
 $('launch').onclick=()=>begin(true)
@@ -122,6 +127,7 @@ $('next').onclick=()=>{
  else begin(phase==='over')
 }
 $('exit').onclick=()=>{
+ training.mode(false)
  $('intermission').close();phase='select';$('match').hidden=true;$('setup').hidden=false;selecting=0;translateGame()
 }
 $('intermission').oncancel=e=>{e.preventDefault();if(phase==='pause')$('next').click()}
@@ -179,6 +185,7 @@ function highlight(code,on){
 window.onkeydown=e=>{
  if(e.altKey||e.metaKey||e.ctrlKey||e.isComposing)return
  const code=keyCode(e)
+ if(phase==='select'&&e.target.closest?.('.practiceMenu'))return
  if(phase==='select')return navigate(e,code)
  if(code==='KeyP'||(code==='Escape'&&phase==='fight')){
   e.preventDefault()
@@ -289,6 +296,7 @@ function plan(a,b){
 }
 function input(a,b,dt){
  if(solo&&a.i===1){
+  if(practicing)return {dir:0}
   decision-=dt
   if(decision<=0&&!(ai.reset&&a.move))ai=plan(a,b)
   const cmd={...ai};delete ai.attack;delete ai.jump;return cmd
@@ -381,7 +389,8 @@ function hit(o,b){
 function step(dt){
  if(intro>0){intro-=dt;return}
  if(freeze>0){freeze-=dt;return}
- time-=dt;elapsed+=dt;shake=Math.max(0,shake-40*dt)
+ if(!practicing)time-=dt
+ elapsed+=dt;shake=Math.max(0,shake-40*dt)
  const [a,b]=fighters
  const commands=[input(a,b,dt),input(b,a,dt)]
  fighters.forEach((v,i)=>act(v,fighters[1-i],commands[i],dt))
@@ -406,7 +415,9 @@ function step(dt){
  for(const v of fighters)v.x=Math.min(452,Math.max(28,v.x))
  for(const q of sparks){q.x+=q.vx*dt;q.y+=q.vy*dt;q.t-=dt}
  sparks=sparks.filter(q=>q.t>0)
- if(a.hp===0||b.hp===0||time<=0){
+ if(practicing){
+  for(const fighter of fighters)if(fighter.hp<=0)fighter.hp=100
+ }else if(a.hp===0||b.hp===0||time<=0){
   const w=a.hp===b.hp?-1:a.hp>b.hp?0:1
   stop(w>=0&&wins[w]===1?'over':'round',w)
  }
@@ -499,7 +510,7 @@ function paint(){
   const b=$('pad'+i+'6')
   if(b){b.disabled=a.charge<cost;b.classList.toggle('ready',!b.disabled)}
  })
- textAt(Math.max(0,Math.ceil(time)),240,35,24,cream)
+ textAt(practicing?'∞':Math.max(0,Math.ceil(time)),240,35,24,cream)
  if(intro>0){
   box(0,92,480,48,'#131020cf')
   textAt(intro>.48?L('MANCHE ','ROUND ')+round:L('DÉBAT !','FIGHT!'),240,125,26,'#ffce50')
@@ -515,4 +526,5 @@ function loop(now){
  stamp=now;requestAnimationFrame(loop)
 }
 const gestures=touchControls(ring,true,bindings[0],code=>held[code]=false,()=>phase==='fight')
+const training=practiceMenu(true,()=>begin(true,true),()=>begin(true))
 locale();requestAnimationFrame(loop)
