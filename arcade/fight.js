@@ -94,7 +94,7 @@ function controls(){
  $('pads').replaceChildren()
  for(let i=0;i<(solo?1:2);i++){
   const pad=document.createElement('div');pad.className='pad';pad.style.borderTop='3px solid '+sides[i]
-  const texts=['◀','▶','↑',L('Garde','Guard'),...labels()]
+  const texts=['◀','▶',L('Saut','Jump'),L('Garde','Guard'),...labels()]
   texts.forEach((text,j)=>{
    const b=document.createElement('button'),code=bindings[i][j]
    b.textContent=text
