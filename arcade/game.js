@@ -431,7 +431,9 @@ function tick(dt){
  p.vx+=(dx*(hero===3||hero===9?152:123)-p.vx)*Math.min(1,dt*(hero===7?52:19))
  p.shield-=dt;p.grace-=dt;p.buffer-=dt
  const jumpHeld=gestures.jumpHeld()||keys.Space||keys.KeyZ||keys.KeyW||keys.ArrowUp
- if((jumpHeld&&p.ground)||(p.buffer>0&&(p.grace>0||hero===0&&p.extra))){
+ const canDoubleJump=hero===0&&p.extra>0
+ const heldDoubleJump=jumpHeld&&canDoubleJump&&!p.ground&&p.grace<=0&&p.vy>=0
+ if((jumpHeld&&p.ground)||heldDoubleJump||(p.buffer>0&&(p.grace>0||canDoubleJump))){
   if(p.grace<=0)p.extra--
   beep(640,.11);p.buffer=p.grace=0;p.vy=hero===6||hero===10?-285:-249;p.ground=false
   burst(p.x,p.y,cast[hero][3])
