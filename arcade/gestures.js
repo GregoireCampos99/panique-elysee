@@ -97,7 +97,7 @@ function touchControls(canvas, fight, codes, release, playing){
   const dir=Math.abs(x)>10?Math.sign(x):0
   const vertical=Math.abs(y)>17?Math.sign(y):0
   const guard=vertical>0
-  const jump=vertical<0
+  const jump=y<(f.jump?-8:-14)
   if(jump&&!f.jump)press(codes[2])
   if(!jump&&f.jump)release(codes[2])
   f.jump=jump
@@ -124,5 +124,5 @@ function touchControls(canvas, fight, codes, release, playing){
   center()
  }
  window.addEventListener('orientationchange',reset)
- return {update,reset}
+ return {update,reset,jumpHeld:()=>fingers.get(owner)?.jump===true}
 }
