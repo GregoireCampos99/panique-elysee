@@ -256,7 +256,7 @@ function drawHazards(){
 const W=400,H=208,floor=179,maxHearts=5
 function makeLevelBoss(){
  const hp=level===1?3:4
- return {x:arena+260,y:floor,hp,maxHp:hp,seen:false,shield:0,timer:1.15,v:-56}
+ return {x:arena+260,y:floor,hp,maxHp:hp,hit:0,seen:false,shield:0,timer:1.15,v:-56}
 }
 function showLevelBriefing(title,copy,cta){
  gestures.reset();active=false;keys={};p.buffer=0
@@ -478,6 +478,13 @@ function drawLast(move){
 
 function tick(dt){
  clock+=dt
+ enemy.hit=Math.max(0,enemy.hit-dt)
+ if(enemy.hp===0){
+  if(enemy.hit>0)return
+  if(level===1)enterNightLevel()
+  else{points+=20;end('You won the presidency!')}
+  return
+ }
  for(const f of ferries){
   const old=f.x
   f.x=f.mid+Math.sin(clock*f.speed+f.phase)*f.range
@@ -538,8 +545,8 @@ function tick(dt){
  if(!e.seen&&p.x>=arena){
   e.seen=true
   if(level===1)showLevelBriefing(
-   L('Le lieutenant','The lieutenant'),
-   L('Sautez trois fois sur le lieutenant quand son bouclier est baissé. Guettez le signal ambre, puis sautez par-dessus son tir.', 'Stomp the lieutenant three times while its shield is down. Watch for the amber signal, then jump over its shot.'),
+   L(...lieutenantOf(rival).slice(0,2)),
+   L(...lieutenantOf(rival).slice(2,4))+' '+L('Sautez trois fois sur le lieutenant quand son bouclier est baissé. Guettez le signal ambre, puis sautez par-dessus son tir.', 'Stomp the lieutenant three times while its shield is down. Watch for the amber signal, then jump over its shot.'),
    L('Affronter le lieutenant ▶','Face the lieutenant ▶')
   )
   else speak(rival,true)
@@ -572,12 +579,9 @@ function tick(dt){
     e.timer=.85
     burst(e.x,floor-40,cast[rival][3])
     e.hp--
+    e.hit=e.hp===0?.42:.28
     if(level===2&&e.hp===1)lastStand(e)
-    if(e.hp===0){
-     if(level===1)enterNightLevel()
-     else{points+=20;end('You won the presidency!')}
-     return
-    }
+    if(e.hp===0){shots=[];return}
    }else hurt()
   }
  }
@@ -615,15 +619,31 @@ function drawPatrolGear(m){
  box(m.x-13,m.y-20,26,4,ink);box(m.x-10,m.y-21,20,3,color)
  box(m.x-7,m.y-18,14,3,'#ebdcff')
 }
-function drawLieutenant(e){
- const color=cast[rival][3]
- box(e.x-17,floor-35,34,35,ink)
- box(e.x-14,floor-32,28,26,color)
- box(e.x-11,floor-29,22,8,'#211b38')
- box(e.x-8,floor-26,16,2,'#ffca54')
- box(e.x-9,floor-10,18,4,cream)
- foe(e.x,floor-8,rival,clock)
- if(e.timer<.32){
+function drawLevelBoss(e){
+ if(!e.seen)return
+ const hitDuration=e.hp===0?.42:.28
+ const impact=e.hit/hitDuration
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const motion=reduced?0:impact
+ c.save()
+ c.translate(e.x-Math.sign(e.v)*5*motion,floor-13*Math.sin(motion*Math.PI))
+ c.rotate(motion*.19)
+ c.scale(1+motion*.18,1-motion*.16)
+ if(e.hp===0)c.globalAlpha=.15+.85*impact
+ else if(e.last&&!impact)c.globalAlpha=.45
+ if(impact>.66&&!reduced)c.filter='brightness(1.65)'
+ if(level===2)sprite(rival,0,0,2,1,-1,true)
+ else paintLieutenant(rival)
+ c.restore()
+ if(impact>0){
+  const y=floor-40-(1-impact)*17
+  for(let i=0;i<6;i++){
+   const angle=i*Math.PI/3,radius=12+(1-impact)*16
+   box(e.x+Math.cos(angle)*radius,y+Math.sin(angle)*radius,3,3,'#ffe49a')
+  }
+  c.save();c.font='bold 11px monospace';c.textAlign='center';c.fillStyle=cream
+  c.fillText('-1',e.x,y-8);c.restore()
+ }else if(level===1&&e.hp&&e.timer<.32){
   box(e.x-1,floor-49,3,8,'#ffcc54')
   box(e.x-1,floor-39,3,3,cream)
  }
@@ -674,22 +694,18 @@ function draw(){
   if(m.variant)drawPatrolGear(m)
  }
  if(enemy.last)drawLast(enemy.last)
- if(enemy.shield>0){
-  c.strokeStyle='#ffdf71';c.lineWidth=2;c.beginPath();c.arc(enemy.x,floor-24,29,0,Math.PI*2);c.stroke()
+ if(enemy.hp>0&&enemy.shield>0){
+  const expansion=enemy.hit>0?5*(1-enemy.hit/.28):5
+  c.strokeStyle='#ffdf71';c.lineWidth=2;c.beginPath();c.arc(enemy.x,floor-24,25+expansion,0,Math.PI*2);c.stroke()
  }
- if(enemy.last)c.globalAlpha=.45
- if(enemy.hp&&enemy.seen){
-  if(level===2)sprite(rival,enemy.x,floor,2,1,-1,true)
-  else drawLieutenant(enemy)
- }
- c.globalAlpha=1
+ drawLevelBoss(enemy)
  for(let s of shots){disc(s.x,s.y,5,ink);disc(s.x,s.y,4,cast[rival][3]);disc(s.x,s.y,2,cream)}
  for(let f of particles)box(f.x,f.y,2,2,f.k)
  if(!(p.shield>0&&Math.floor(clock*12)%2))sprite(hero,p.x,p.y,1,!p.ground?1:Math.abs(p.vx)>5?Math.round(Math.sin(clock*18)):0,p.dir)
  c.restore()
  score.textContent=practicing?L('Essai ','Practice ')+points+'/3':'♥'.repeat(Math.max(0,p.hp))+' · '+points+L(' bulletins',' ballots')
  area.textContent=practicing?'':level+'/2 · '+(enemy.seen
-  ?(level===1?L('Lieutenant','Lieutenant'):cast[rival][0])+' '+ '◆'.repeat(enemy.hp)
+  ?(level===1?L(...lieutenantOf(rival).slice(0,2)):cast[rival][0])+' '+ '◆'.repeat(enemy.hp)
   :level===1?L('Vers le poste de garde','To the guard post'):L('Palais de nuit','Palace at night'))
  const progress=document.getElementById('progress')
  progress.max=2*levelLength
