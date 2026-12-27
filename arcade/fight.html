@@ -1,0 +1,23 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Débat K.-O. ! · République Arcade</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="fight.css">
+<nav class="wrap"><a href="./#library">← Arcade</a><b>République <em>Arcade</em></b><button id="language">EN</button></nav>
+<main class="wrap">
+<section id="setup">
+<small>★ &nbsp; République Arcade &nbsp; / &nbsp; 03</small>
+<h1>Débat <em>K.-O. !</em></h1>
+<div id="modes"><button id="solo"></button><button id="duo"></button></div>
+<div class="versus"><button id="blue" class="corner"></button><div id="roster"></div><button id="red" class="corner"></button></div>
+<div id="selectTip"></div><button class="gold" id="launch"></button>
+</section>
+<section id="match" hidden>
+<div class="line"><b id="roundName"></b><button id="pause">Ⅱ Pause</button></div>
+<canvas id="ring" width="480" height="232"></canvas>
+<div id="pads"></div>
+<div id="loadouts"></div>
+</section>
+<p id="rules"></p><div id="keys"></div>
+</main>
+<dialog id="intermission"><small id="result"></small><h2 id="winner"></h2><p id="tally"></p><button id="next" class="gold"></button> <button id="exit"></button></dialog>
+<script src="locale.js?v=4"></script><script src="art.js?v=6"></script><script src="fight.js"></script>
+</html>
