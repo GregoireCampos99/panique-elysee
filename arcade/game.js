@@ -25,7 +25,65 @@ function translateGame(){
  if(run.hidden)select(picking)
  else draw()
 }
+const foeNames=[
+ ['Drone','Drone'],['Pomme hostile','Angry apple'],['Nuage orageux','Storm cloud'],
+ ['Robot à engrenages','Gearbot'],['Chat robot','Cat bot'],['Livre volant','Flying book'],
+ ['Avion en papier','Paper plane'],['Appareil photo','Camera'],['Haut-parleur','Loudspeaker']
+]
+const healthNames=[
+ ['Macaron','Macaron'],['Cidre de Corrèze','Corrèze cider'],['Croissant','Croissant'],
+ ['Café serré','Espresso'],['Bol de lait','Milk bowl'],['Encrier','Inkwell'],
+ ['Parchemin','Scroll'],['Pop-corn','Popcorn'],['Quinoa','Quinoa bowl']
+]
+function healthIcon(x,y,id){
+ const white='#fff8e8',pink='#ff7bb2',gold='#ffba35',mint='#53ffab'
+ c.save();c.translate(Math.round(x),Math.round(y))
+ // The same green cross marks every healing item.
+ disc(0,-10,12,ink);disc(0,-10,11,mint);disc(0,-10,10,'#14554c')
+ if(id===0){
+  disc(0,-10,6,pink);box(-7,-12,15,3,white);box(-5,-14,5,1,white)
+ }else if(id===1){
+  box(-2,-18,5,5,gold);box(-4,-14,9,11,'#dfa12b');box(-4,-11,9,5,white);box(-1,-10,3,3,'#d84e3c')
+ }else if(id===2){
+  for(let i=-3;i<=3;i++)disc(2*i,-13+Math.floor(i*i*.6),4-Math.abs(i),i%2?gold:cream)
+ }else if(id===3){
+  disc(5,-10,4,white);disc(5,-10,2,ink);box(-6,-13,10,8,white);box(-5,-13,8,2,'#672e20');box(-7,-5,14,1,white)
+  box(-4,-17,1,3,cream);box(0,-18,1,3,cream)
+ }else if(id===5){
+  box(-5,-12,11,8,'#7574fa');box(-3,-14,7,3,ink);box(-4,-15,9,2,gold);box(-3,-10,2,4,white)
+ }else if(id===6){
+  box(-4,-16,9,12,cream);box(-6,-17,12,3,gold);box(-5,-6,12,3,gold);box(-2,-11,5,2,'#ac4934')
+ }else if(id===7){
+  for(let i=-2;i<=2;i++)disc(i*2,-13-Math.abs(i%2),3,i%2?gold:white)
+  for(let i=0;i<5;i++)box(2*i-5,-12,2,8,i%2?white:'#ec3657')
+ }else{
+  disc(0,-10,7,id===4?'#59b5ff':'#ff7a52');box(-8,-17,17,7,'#14554c')
+  box(-7,-12,15,3,white)
+  if(id===8)for(let i=0;i<8;i++)box(i-4,-13-i%3,2,3,i%2?gold:cream)
+ }
+ box(5,-22,9,9,ink);box(8,-21,3,7,mint);box(6,-19,7,3,mint)
+ c.restore()
+}
+function showGuide(boss){
+ const guide=document.querySelector('#guide')
+ guide.hidden=boss
+ if(boss)return
+ guide.replaceChildren()
+ const previous=c
+ for(const good of [true,false]){
+  const entry=document.createElement('div'),icon=document.createElement('canvas')
+  const title=document.createElement('b'),action=document.createElement('span')
+  title.textContent=L(...(good?healthNames[hero]:foeNames[rival]))
+  action.textContent=good?L('Ramassez pour gagner un cœur.','Walk over it for +1 heart.'):L('Évitez ou sautez dessus.','Avoid or stomp from above.')
+  entry.append(icon,title,action);guide.append(entry)
+  use(icon,32,28)
+  if(good)healthIcon(15,25,hero)
+  else foe(16,22,rival,0)
+ }
+ c=previous
+}
 function speak(id,boss){
+ showGuide(boss)
  active=false;keys={};p.buffer=0
  speaker.src=portrait(id)
  speakerName.textContent=cast[id][0]
@@ -76,23 +134,25 @@ if(simulation)language.hidden=true
 // Each district has a clear landing, a patrol, a trap and a ferry.
 // Bound the random offsets so even the shortest jump can reach the ferry.
 const district=600,arena=4*district
-let ferries,traps
+let ferries,traps,healing
 function buildRoute(){
  const roll=(min,max)=>min+Math.floor(Math.random()*(max-min+1))
+ // One pickup per run, on open ground between a trap and a ferry.
+ healing={x:roll(1,3)*district+roll(370,380),used:false}
  blocks=[];mobs=[];traps=[];ferries=[]
  const order=[0,1,2,roll(0,2)]
  for(let i=3;i>0;i--){let j=roll(0,i);[order[i],order[j]]=[order[j],order[i]]}
  for(let n=0;n<4;n++){
   const base=n*district,edge=base+roll(410,438)
-  const a=base+roll(90,115),b=base+roll(164,190)
+  const a=base+roll(157,170),b=base+roll(203,220)
   blocks.push([base,floor,edge-base])
-  const balcony=base+roll(97,132)
-  blocks.push([balcony,roll(131,145),roll(68,88)])
-  const kind=Math.random()<.55?rival:roll(0,8)
+  const balcony=base+roll(48,59)
+  blocks.push([balcony,roll(131,145),roll(60,72)])
+  const kind=rival
   mobs.push({a,b,x:roll(a,b),y:floor,v:roll(42,65)*(Math.random()<.5?-1:1),kind})
   if(n>0&&Math.random()<.7){
    const left=balcony+7
-   mobs.push({a:left,b:left+51,x:left+25,y:blocks.at(-1)[1],deck:blocks.at(-1)[1],v:roll(24,42),kind:roll(0,8)})
+   mobs.push({a:left,b:left+51,x:left+25,y:blocks.at(-1)[1],deck:blocks.at(-1)[1],v:roll(24,42),kind:rival})
   }
   const x=base+roll(263,296),width=roll(4,6)*8
   traps.push({x,width,type:order[n],phase:Math.random()*6.28,speed:roll(23,34)/10})
@@ -101,8 +161,9 @@ function buildRoute(){
   const mid=(edge+right-widthF)/2
   ferries.push({x:mid,mid,y:floor-roll(9,23),w:widthF,edge,right,range:roll(20,28),phase:Math.random()*6.28,speed:roll(13,22)/10})
  }
- blocks.push([arena,floor,400],[arena+80,141,54],[arena+280,141,54])
+ blocks.push([arena,floor,400],[arena+18,141,54])
  votes=blocks.flatMap(([x,y,w])=>Array.from({length:Math.floor(w/30)},(_,i)=>({x:x+16+i*30,y:y-17})))
+ votes=votes.filter(v=>Math.abs(v.x-healing.x)>21||v.y<floor-30)
  for(const t of traps)for(const v of votes)if(v.x>t.x-22&&v.x<t.x+t.width+22)v.y-=37
 }
 function trapHeight(t){
@@ -230,12 +291,16 @@ function tick(dt){
  if(hit||p.y>H+8)hurt(true)
  if(!active)return
  cam=Math.min(2400,Math.max(0,p.x-140))
+ if(!healing.used&&p.hp<(hero===1?4:3)&&Math.abs(p.x-healing.x)<15&&p.y>=floor-20&&p.y<=floor){
+  healing.used=true;p.hp++;burst(healing.x,floor-12,'#53ffab')
+ }
  for(let v of votes)if(!v.got&&Math.abs(v.x-p.x)<(hero===5?36:11)&&Math.abs(v.y-p.y+11)<(hero===5?36:16)){
   points++;if(hero===8&&points%15===0)p.hp=Math.min(3,p.hp+1);v.got=true;burst(v.x,v.y,'#ffdc66')
  }
  for(let m of mobs){
   if(m.dead)continue
-  m.x+=m.v*dt;if(m.x>m.b||m.x<m.a)m.v*=-1
+  m.x+=m.v*dt
+  if(m.x>m.b||m.x<m.a){m.x=Math.max(m.a,Math.min(m.x,m.b));m.v*=-1}
   m.y=(m.deck??floor)-([0,2,5,6].includes(m.kind)?10+7*Math.sin(clock*3+m.a):0)
   if(Math.abs(m.x-p.x)<12&&p.y>m.y-14&&p.y<m.y+19){
    if(p.vy>0&&prev<=m.y-10){m.dead=true;p.vy=-193;burst(m.x,m.y,cream)}
@@ -314,6 +379,7 @@ function draw(){
   let y=v.y+2*Math.sin(clock*4+v.x)
   box(v.x-4,y-5,9,11,ink);box(v.x-3,y-4,7,9,'#ffdc66');box(v.x-2,y,2,2,ink);box(v.x,y-2,2,3,ink)
  }
+ if(!healing.used)healthIcon(healing.x,floor,hero)
  for(let m of mobs)if(!m.dead)foe(m.x,m.y,m.kind,clock)
  if(enemy.shield>0){
   c.strokeStyle='#ffdf71';c.lineWidth=2;c.beginPath();c.arc(enemy.x,floor-24,29,0,Math.PI*2);c.stroke()

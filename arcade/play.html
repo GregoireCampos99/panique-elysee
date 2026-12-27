@@ -28,6 +28,13 @@ nav strong{font-size:clamp(12px,3vw,16px)}
 .signature a{display:block;color:var(--gold);font:13px Arial;margin-top:10px}
 @media(max-width:550px){nav.wrap{gap:4px}#hud{gap:3px;font-size:11px}#pause{padding:6px}#face{width:22px;height:25px}#choices .pick{font-size:12px}}
 @media(max-height:540px){#speaker{float:left;width:70px;height:78px;margin:0 12px 6px 0}#speech{padding:12px}.signature{font-size:17px}}
+#guide:not([hidden]){clear:both;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+#guide div{display:grid;justify-items:center;align-content:start;padding:8px 4px;background:#111328;border-radius:8px;line-height:1.3}
+#guide canvas{width:56px}
+#guide b{color:#53ffab;font-size:15px;margin:4px 0}
+#guide div+div b{color:#ff9984}
+#guide span{font-size:13px}
+@media(max-height:700px){#speech{padding:12px}#speaker{width:52px;height:58px;margin:4px auto}.signature{font-size:16px;margin:6px}#guide canvas{width:36px}#guide:not([hidden]){margin:6px 0}}
 </style>
 <nav class="wrap"><a href="./#library">← Arcade</a><strong id="title"></strong><button id="language" style="padding:6px 11px">FR</button></nav>
 <main class="wrap" hidden>
@@ -37,5 +44,5 @@ nav strong{font-size:clamp(12px,3vw,16px)}
 <div id="touch"><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button data-key="Space" class="gold">Jump ↑</button></div>
 <p class="muted" id="instructions">Move with A/D or ← →. Jump with Space. Land on enemies from above. Hit the rival three times. P pauses.</p></section></main>
 <dialog id="finish"><small id="outcome"></small><h2 id="headline"></h2><p id="summary"></p><button id="resume" class="gold">Resume</button><button id="again">Restart</button><button id="change">Change cast</button></dialog>
-<dialog id="speech"><small id="speechLabel"></small><img id="speaker" alt=""><h3 id="speakerName"></h3><div id="lineText"></div><p id="speechTip"></p><button class="gold" id="proceed"></button></dialog>
-<script src="../quotes.js"></script><script src="locale.js?v=5"></script><script src="art.js?v=6"></script><script src="game.js?v=5"></script></html>
+<dialog id="speech"><small id="speechLabel"></small><img id="speaker" alt=""><h3 id="speakerName"></h3><div id="lineText"></div><p id="speechTip"></p><div id="guide"></div><button class="gold" id="proceed"></button></dialog>
+<script src="../quotes.js"></script><script src="locale.js?v=5"></script><script src="art.js?v=6"></script><script src="game.js?v=7"></script></html>
