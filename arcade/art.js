@@ -1,8 +1,8 @@
 const cast=[
- ['Léa Volt','Double jump','Neon district','#5cf5ec','#3146ac','#b65ce7','#553046','#ffc592','Drones'],
- ['Gus Verger','Extra heart','Orchard hill','#c9f578','#3188a0','#ffcf85','#723544','#a75b42','Apples'],
- ['Mina Pluie','Hold jump to glide','Rainy rooftops','#ff93bd','#403775','#92a5ff','#151931','#e99b70','Storm clouds'],
- ['Jo Brasier','Fast sprint','Foundry row','#ffab45','#982956','#ff9771','#763647','#ffda9d','Gearbots']
+ ['Emmanuel Macron','Double jump','Neon district','#5cf5ec','#3146ac','#b65ce7','#553046','#ffc592','Drones'],
+ ['Jacques Chirac','Extra heart','Orchard hill','#c9f578','#3188a0','#ffcf85','#723544','#a75b42','Apples'],
+ ['François Hollande','Hold jump to glide','Rainy rooftops','#ff93bd','#403775','#92a5ff','#151931','#e99b70','Storm clouds'],
+ ['Nicolas Sarkozy','Fast sprint','Foundry row','#ffab45','#982956','#ff9771','#763647','#ffda9d','Gearbots']
 ]
 const ink='#171633',cream='#fff1bc'
 let c
