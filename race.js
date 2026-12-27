@@ -141,11 +141,11 @@ function meeting(){
  <button class="primary" data-do="next" ${response===null?'disabled':''}>${debate?L("Dépouiller","Count votes"):smearTarget===null?L("Répondre","Confirm answer"):L("Répondre et attaquer","Answer & attack")} →</button></div>
  ${passive(i)}<button class="link" data-do="ability">${L("Effet du pouvoir","What does this power do?")}</button> ${previous()}`
 }
-const placeholderURL='https://example.com/panique/'
+const publicGame='https://gregoirecampos99.github.io/panique-elysee/'
 function resultCard(r){
  const id=player(),k=state.finalists.indexOf(id),stats=campaignStats(state,isEnglish?english:data)
  const labels=L(['Faction','Sexe','Âge'],['Faction','Gender','Age'])
- const url=playURL(),href=(url||placeholderURL).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
+ const url=playURL(),href=url.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
  const delta=Number(stats.swing.toFixed(2))
  const status=k<0?L('Élimination','Eliminated'):r.winner===null?L('Égalité','Tie'):r.winner===id?L('Victoire','Winner'):L('Finaliste','Runner-up')
  return `<div class="share">
@@ -154,9 +154,13 @@ function resultCard(r){
  <div class="rankline">${L('1er tour','Round 1')} · #${stats.rank}/${names.length} · ${pct(score(id))} · ${sign(delta).replace('.',L(',','.'))} pts ${L('depuis le départ','since launch')}</div>
  <b>${L('Mes meilleurs scores au premier tour','My strongest groups in round 1')}</b>
  <div class="bestGroups">${stats.groups.map((g,j)=>`<div><small>${labels[j]}</small><b>${g.name}</b><strong>${pct(g.value)}</strong></div>`).join('')}</div>
- <a href="${href}" target="_blank" rel="noopener noreferrer">${url?L('Jouer','Play'):L('Lien provisoire','Placeholder link')} · ${href}</a>
- <div class="copyTools"><button class="primary" data-do="copyImage">${L('Copier la carte','Copy card')}</button>
+ <a href="${href}" target="_blank" rel="noopener noreferrer">${L('Jouer','Play')} · ${href}</a>
+ <div class="copyTools">
+ ${navigator.share?`<button class="primary" data-do="sharePost">${L('Partager avec le lien','Share with link')}</button>`:''}
+ <button data-do="copyLink">${L('Copier le lien','Copy link')}</button>
+ <button class="${navigator.share?'':'primary'}" data-do="copyImage">${L('Copier la carte','Copy card')}</button>
  <button data-do="copy">${L('Copier mon résultat en texte','Copy my result as text')}</button><button data-do="download">${L('Enregistrer le PNG','Save PNG')}</button></div>
+ <p class="note">${L('Pour un lien cliquable, collez la carte puis le lien dans le texte de la publication. Si le lien disparaît, le QR code reste sur la carte.','For a clickable link, paste the card first, then paste the link into your post. The QR code stays on the image even if the app drops the link.')}</p>
  <small id="copied" aria-live="polite"></small>
  <details><summary>${L('Aperçu du texte à partager','Preview share text')}</summary><textarea readonly id="summary" aria-label="${L('Résumé du résultat','Result summary')}"></textarea></details></div>`
 }
@@ -190,7 +194,7 @@ function render(top=false){
  const summary=board.querySelector('#summary')
  if(summary){
    const url=playURL()
-   summary.value=resultText(state,url||L('Lien provisoire · ','Placeholder link · ')+placeholderURL,isEnglish?english:null,expert)
+   summary.value=resultText(state,url,isEnglish?english:null,expert)
  }
  board.querySelector('.list').scrollTop=pos
  if(top)window.scrollTo(0,0)
@@ -215,20 +219,61 @@ function playURL(){
    const from=new URL(document.referrer)
    if(from.protocol==='https:'&&from.hostname.endsWith('.itch.io')&&from.pathname.length>1)return from.origin+from.pathname
  }catch{}
- return ''
+ return publicGame+(isEnglish?'en.html':'')
+}
+function cardBlob(canvas){
+ return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(),'image/png'))
+}
+function postCaption(){
+ const me=player(),k=state.finalists.indexOf(me),r=transfer(state)
+ const outcome=k<0?L('1er tour','Round 1'):r.winner===me?L('Victoire','Victory'):L('2e tour','Runoff')
+ return names[me]+' · '+outcome+' · '+pct(k<0?score(me):r.shares[k])+(expert?' · ★ Expert':'')+'\n'+L('À vous de jouer !','Your turn!')
 }
 const commands={
  standard(){if(lobby){expert=false;render()}},
  expert(){if(lobby){expert=true;render()}},
  language(){setLanguage(!isEnglish);render()},
  download(){saveCard(drawCard())},
+ async copyLink(){
+  const notice=document.querySelector('#copied'),url=playURL()
+  try{
+   await navigator.clipboard.writeText(url)
+   notice.textContent=L('Lien copié ! Collez-le dans votre publication.','Link copied! Paste it into your post.')
+  }catch{
+   const input=document.createElement('input')
+   input.readOnly=true;input.value=url
+   input.setAttribute('aria-label',L('Lien du jeu','Game link'))
+   notice.textContent=L('Copiez ce lien : ','Copy this link ')
+   notice.append(input);input.focus();input.select()
+  }
+ },
+ async sharePost(){
+  const notice=document.querySelector('#copied')
+  const payload={title:L('Panique à l’Élysée !','Panic at the Élysée!'),url:playURL(),text:postCaption()}
+  try{
+   if(navigator.canShare){
+    const file=new File([await cardBlob(drawCard())],'panique.png',{type:'image/png'})
+    const withCard={...payload,files:[file]}
+    if(navigator.canShare(withCard))payload.files=[file]
+   }
+   await navigator.share(payload)
+   notice.textContent=payload.files?L('Vérifiez que le lien figure dans la publication.','Check that your app included the link.'):L('Lien et texte uniquement. Utilisez « Enregistrer le PNG » pour joindre la carte.','Link and text only. Use Save PNG to attach the card.')
+  }catch(error){
+   notice.textContent=error.name==='AbortError'?'':L('Utilisez « Copier le lien » et joignez la carte.','Use Copy link and attach the card.')
+  }
+ },
  async copyImage(){
   const notice=document.querySelector('#copied'),canvas=drawCard()
   try{
-   const png=new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(),'image/png'))
-   await navigator.clipboard.write([new ClipboardItem({'image/png':png,'text/plain':new Blob([document.querySelector('#summary').value],{type:'text/plain'})})])
+   const png=cardBlob(canvas)
+   const link=document.querySelector('.share a').cloneNode(false)
+   link.textContent=playURL()
+   const image=document.createElement('img')
+   image.src=canvas.toDataURL('image/png');image.alt=postCaption();image.width=600
+   link.prepend(image,document.createElement('br'))
+   await navigator.clipboard.write([new ClipboardItem({'image/png':png,'text/html':new Blob([link.outerHTML],{type:'text/html'}),'text/plain':new Blob([document.querySelector('#summary').value],{type:'text/plain'})})])
    metrics.copy()
-   notice.textContent=L('Carte copiée ! Collez-la dans votre conversation.','Card copied! Paste it into your chat.')
+   notice.textContent=L('Collez la carte, puis utilisez « Copier le lien » si le texte manque.','Paste the card, then use Copy link if the caption is missing.')
   }catch{
    saveCard(canvas)
    notice.textContent=L('Copie indisponible. Téléchargement du PNG lancé.','Clipboard unavailable. PNG download started.')
@@ -330,7 +375,8 @@ render()
 // Draw the shareable score sheet locally. No external images or tracking pixels.
 function drawCard(){
  const canvas=document.createElement('canvas')
- canvas.width=1200;canvas.height=900
+ const url=playURL(),matrix=gameCodes[url]
+ canvas.width=1200;canvas.height=matrix?1000:900
  const ctx=canvas.getContext('2d'),ink='#152445',paper='#fff9e8',gold='#ffdb62',mint='#70edbd'
  const me=player(),r=transfer(state),k=state.finalists.indexOf(me),win=r.winner===me
  const stats=campaignStats(state,isEnglish?english:data)
@@ -340,7 +386,7 @@ function drawCard(){
   ctx.font='bold '+size+'px "Courier New",monospace'
   ctx.fillText(value,x,y,max)
  }
- box(0,0,1200,900,ink)
+ box(0,0,1200,canvas.height,ink)
  for(let i=0;i<3;i++)box(i*400,0,400,14,['#3969ea',paper,'#f05149'][i])
  line(L('PANIQUE À L’ÉLYSÉE !','PANIC AT THE ÉLYSÉE!'),54,85,48,paper,780)
  box(870,38,276,62,gold)
@@ -375,9 +421,20 @@ function drawCard(){
   line(g.name,x+181,676,31,ink,335,'center')
   line(pct(g.value),x+181,733,45,'#1a46ae',335,'center')
  })
- box(0,800,1200,100,gold)
- line(L('À VOUS DE JOUER →','YOUR TURN →'),44,861,34,ink,325)
- line(playURL()||placeholderURL,1152,860,29,ink,748,'right')
+ box(0,800,1200,canvas.height-800,gold)
+ if(matrix){
+  const pitch=Math.floor(188/(matrix.length+8)),side=pitch*(matrix.length+8)
+  const left=1156-side,top=900-side/2
+  box(left,top,side,side,'white')
+  matrix.forEach((row,y)=>[...row].forEach((bit,x)=>{
+   if(bit==='1')box(left+(x+4)*pitch,top+(y+4)*pitch,pitch,pitch,'black')
+  }))
+  line(L('À VOUS DE JOUER →','YOUR TURN →'),44,885,52,ink,880)
+  line(url,44,948,30,ink,905)
+ }else{
+  line(L('À VOUS DE JOUER →','YOUR TURN →'),44,861,34,ink,325)
+  line(url,1152,860,29,ink,748,'right')
+ }
  return canvas
 }
 function saveCard(canvas){
