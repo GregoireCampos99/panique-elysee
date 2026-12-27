@@ -255,6 +255,126 @@ function hurt(fall=false){
   keys={};shots=[]
  }
 }
+// A single last stand on the third stomp. Local coordinates start at the palace gate.
+const lastMoves=[
+ ['En même temps · Sautez au croisement','Both ways · Jump at the crossing'],
+ ['Pomme d’attaque · Entre les pommes !','Apple avalanche · Stand between apples'],
+ ['Déluge · Quittez les colonnes','Cloudburst · Leave the marked lanes'],
+ ['Grand nettoyage · Sautez le jet','Power wash · Jump over the jet'],
+ ['Griffes dehors · Passez sous les chats','Claws out · Slip under the cats'],
+ ['Retour en arrière · Deux sauts !','History repeats · Jump twice'],
+ ['Veto aérien · Évitez les avions','Air veto · Dodge the planes'],
+ ['Paparazzi · À l’abri dans le vert','Paparazzi · Get inside the green zone'],
+ ['Marteau final · Évitez le choc puis sautez','Hammer time · Dodge, then jump']
+]
+const warningTime=1.45,attackTime=2.2
+function lastStand(e){
+ shots=[]
+ e.last={time:-warningTime,target:Math.max(48,Math.min(352,p.x-arena))}
+ e.shield=warningTime+attackTime+.35
+ e.timer=e.shield+1.65
+}
+// Collision boxes and artwork use the same positions, including during pause.
+function hazards({time:t,target:x}){
+ const hits=[]
+ const add=(type,x,y,w,h)=>hits.push({type,x,y,w,h})
+ const mark=(x,w)=>add('mark',x,38,w,floor-38)
+ const u=Math.max(0,t)/attackTime
+ switch(rival){
+ case 0:
+  for(const d of [-1,1])add('laser',200+d*(195-390*u)-9,floor-17,18,13)
+  break
+ case 1:
+  for(let i=0;i<6;i++){
+   const a=22+i*67
+   if(t<0)mark(a,20)
+   else add('apple',a,-23+(t-(i%3)*.32)*150,20,20)
+  }
+  break
+ case 2:
+  for(let i=-1;i<=1;i++){
+   const a=x+i*114-15
+   if(t<0||t%.8<.38)mark(a,30)
+   else add('bolt',a,32,30,floor-32)
+  }
+  break
+ case 3:
+  add('jet',430-510*u,floor-14,60,14)
+  break
+ case 4:
+  for(let i=0;i<3;i++){
+   const a=65+135*i
+   if(t<0)mark(a-12,24)
+   else add('cat',a+(i===1?1:-1)*58*u-12,floor-18-92*Math.sin(Math.PI*u),24,18)
+  }
+  break
+ case 5:
+  add('book',190-184*Math.cos(2*Math.PI*u),floor-18,20,18)
+  break
+ case 6:
+  for(let i=0;i<4;i++){
+   const a=30+i*106
+   if(t<0)mark(a,22)
+   else add('plane',a+110-(t-i*.23)*92,-14+(t-i*.23)*151,22,13)
+  }
+  break
+ case 7:{
+  const safe=Math.max(82,Math.min(318,x+(x<200?76:-76)))
+  add('safe',safe-45,32,90,floor-32)
+  const type=t<.24?'mark':'flash'
+  add(type,0,32,safe-45,floor-32)
+  add(type,safe+45,32,355-safe,floor-32)
+  break
+ }
+ case 8:
+  if(t<0)mark(x-20,40)
+  else if(t<.6)add('hammer',x-20,Math.min(floor-30,36+t*320),40,30)
+  if(t>.4)for(const d of [-1,1])add('shock',x+d*(t-.4)*216-8,floor-23,16,23)
+ }
+ return hits
+}
+function updateLast(e,dt){
+ const move=e.last
+ move.time+=dt
+ if(move.time>=attackTime){e.last=null;e.v=Math.sign(e.v)*65;return}
+ if(move.time<0||move.hit)return
+ for(const h of hazards(move)){
+  if(h.type==='mark'||h.type==='safe')continue
+  const x=p.x-arena
+  if(x+5>h.x&&x-5<h.x+h.w&&p.y>h.y&&p.y-19<h.y+h.h&&p.shield<=0){
+   move.hit=true;hurt();return
+  }
+ }
+}
+function drawLast(move){
+ const color=cast[rival][3],warn=move.time<0
+ for(const {type,x,y,w,h} of hazards(move)){
+  const a=arena+x
+  if(type==='mark'||type==='safe'||type==='flash'){
+   const good=type==='safe',k=good?'#58ffae':'#ff5464'
+   box(a,y,w,h,type==='flash'?'#fff0b6ad':k+'44')
+   for(let j=0;j<h;j+=8){box(a,y+j,2,5,k);box(a+w-2,y+j,2,5,k)}
+   box(a,floor-3,w,3,k)
+   if(!good){box(a+w/2-2,53,4,12,cream);box(a+w/2-2,68,4,4,cream)}
+  }else if(['apple','cat','book','plane'].includes(type)){
+   foe(a+w/2,y+h,rival,clock)
+  }else if(type==='bolt'){
+   box(a,y,w,h,'#fff67c99')
+   for(let j=0;j<h;j+=5)box(a+12+6*Math.sin(j*.3),y+j,6,6,cream)
+  }else if(type==='jet'){
+   for(let j=0;j<4;j++)box(a+j*3,y+3*j,w-j*3,3,j%2?'#5fe4ff':'#fff')
+  }else if(type==='hammer'){
+   box(a+15,y-36,10,40,ink);box(a,y,w,h,ink);box(a+2,y+2,w-4,h-4,'#ffd349')
+  }else{
+   box(a,y,w,h,ink);box(a+2,y+2,w-4,h-4,color);box(a+4,y+4,w-8,h-8,cream)
+  }
+ }
+ box(arena,0,W,29,ink)
+ c.fillStyle=warn?'#ffcf51':cream;c.font='bold 13px monospace';c.textAlign='center'
+ c.fillText(L(...lastMoves[rival]),arena+200,18,390)
+ box(arena,26,W*(warn?-move.time/warningTime:1-move.time/attackTime),3,color)
+}
+
 function tick(dt){
  clock+=dt
  for(const f of ferries){
@@ -316,9 +436,13 @@ function tick(dt){
  }
  if(e.seen){
   p.x=Math.max(p.x,2400);cam=2400
-  e.shield-=dt;e.timer-=dt;e.x+=e.v*dt
+  e.shield-=dt;e.timer-=dt
+  if(e.last){
+   updateLast(e,dt)
+   if(!active)return
+  }else e.x+=e.v*dt
   if(e.x<2500||e.x>2760){e.v*=-1;e.x=Math.max(2500,Math.min(2760,e.x))}
-  if(e.timer<=0){
+  if(!e.last&&e.timer<=0){
    const [interval,speed,lift]=[
     [1.65,96,0],[2.1,78,-115],[1.35,0,96],[1.9,109,0],
     [1.45,86,0],[2,93,-115],[1.6,0,122],[1.95,134,0],[1.25,79,0]
@@ -326,13 +450,14 @@ function tick(dt){
    e.timer=interval*(.92-.105*(4-e.hp))
    shots.push({x:speed?e.x:p.x,y:speed?floor-12:0,v:(Math.sign(p.x-e.x)||-1)*speed,vy:lift})
   }
-  if(e.shield<=0&&Math.abs(e.x-p.x)<19&&p.y>=floor-40){
+  if(!e.last&&e.shield<=0&&Math.abs(e.x-p.x)<19&&p.y>=floor-40){
    if(p.vy>0&&prev<=floor-34){
     p.vy=-220;e.shield=1.04
     e.v=(e.x<2630?1:-1)*(90+10*(4-e.hp))
     e.timer=.85
     burst(e.x,floor-40,cast[rival][3])
-    if(--e.hp===0){points+=20;end('You won the presidency!');return}
+    if(--e.hp===1)lastStand(e)
+    if(e.hp===0){points+=20;end('You won the presidency!');return}
    }else hurt()
   }
  }
@@ -381,10 +506,13 @@ function draw(){
  }
  if(!healing.used)healthIcon(healing.x,floor,hero)
  for(let m of mobs)if(!m.dead)foe(m.x,m.y,m.kind,clock)
+ if(enemy.last)drawLast(enemy.last)
  if(enemy.shield>0){
   c.strokeStyle='#ffdf71';c.lineWidth=2;c.beginPath();c.arc(enemy.x,floor-24,29,0,Math.PI*2);c.stroke()
  }
+ if(enemy.last)c.globalAlpha=.45
  if(enemy.hp)sprite(rival,enemy.x,floor,2,1,-1,true)
+ c.globalAlpha=1
  for(let s of shots){disc(s.x,s.y,5,ink);disc(s.x,s.y,4,cast[rival][3]);disc(s.x,s.y,2,cream)}
  for(let f of particles)box(f.x,f.y,2,2,f.k)
  if(!(p.shield>0&&Math.floor(clock*12)%2))sprite(hero,p.x,p.y,1,!p.ground?1:Math.abs(p.vx)>5?Math.round(Math.sin(clock*18)):0,p.dir)
