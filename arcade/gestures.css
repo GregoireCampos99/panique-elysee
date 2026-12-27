@@ -6,3 +6,26 @@
  body.gestures #stage{width:100%;max-height:calc(100dvh - 60px)}
  body.gestures #match #ring{max-height:calc(100dvh - 52px)}
 }
+
+:is(#run,#match),:is(#run,#match) *{
+ -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none
+}
+#ring,#stage,#pads,#touch{touch-action:none}
+#moveStick{
+ position:fixed;z-index:10;left:0;top:0;width:2px;height:2px;pointer-events:none;user-select:none;
+ color:white;filter:drop-shadow(0 2px 3px #09072799)
+}
+#moveStick::before,#moveStick b,#moveStick i{
+ position:absolute;display:grid;place-items:center;border-radius:50%;box-sizing:border-box
+}
+#moveStick::before{content:"";inset:-50px;border:2px solid #ffffffa6;background:#13132e59}
+#moveStick b{inset:-17px;background:#90ecffad;border:2px solid white;box-shadow:inset 0 -5px #35457e66}
+#moveStick i{inset:-10px;font: bold 14px sans-serif;text-shadow:0 1px 3px #111}
+#moveStick i:first-child{transform:translateX(-40px)}
+#moveStick i:nth-child(2){transform:translateX(40px)}
+#moveStick i:nth-child(3){transform:translateY(-40px)}
+#moveStick i:nth-child(4){transform:translateY(40px)}
+#moveStick[data-x="-1"] i:first-child,#moveStick[data-x="1"] i:nth-child(2),
+#moveStick[data-y="-1"] i:nth-child(3),#moveStick[data-y="1"] i:nth-child(4){
+ color:#ffda52;text-shadow:0 0 6px #ff971c;font-size:21px;z-index:1
+}
