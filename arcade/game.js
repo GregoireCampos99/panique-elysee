@@ -430,7 +430,8 @@ function tick(dt){
  if(dx)p.dir=dx
  p.vx+=(dx*(hero===3||hero===9?152:123)-p.vx)*Math.min(1,dt*(hero===7?52:19))
  p.shield-=dt;p.grace-=dt;p.buffer-=dt
- if(p.buffer>0&&(p.grace>0||hero===0&&p.extra)){
+ const jumpHeld=keys.Space||keys.KeyZ||keys.KeyW||keys.ArrowUp
+ if((jumpHeld&&p.ground)||(p.buffer>0&&(p.grace>0||hero===0&&p.extra))){
   if(p.grace<=0)p.extra--
   beep(640,.11);p.buffer=p.grace=0;p.vy=hero===6||hero===10?-285:-249;p.ground=false
   burst(p.x,p.y,cast[hero][3])
@@ -438,7 +439,7 @@ function tick(dt){
  p.x=Math.max(7,Math.min(practicing?W-8:2790,p.x+p.vx*dt))
  let prev=p.y
  p.vy+=510*dt
- if(hero===2&&(keys.Space||keys.KeyZ||keys.KeyW||keys.ArrowUp))p.vy=Math.min(67,p.vy)
+ if(hero===2&&jumpHeld)p.vy=Math.min(67,p.vy)
  p.y+=p.vy*dt;p.ground=false
  for(let [x,y,w] of blocks)if(p.x>x-4&&p.x<x+w+4&&prev<=y&&p.y>=y){
   p.y=y;p.vy=0;p.ground=true;p.grace=.09;p.extra=1

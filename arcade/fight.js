@@ -327,7 +327,7 @@ function input(a,b,dt){
   mouse.guard=Math.max(0,mouse.guard-dt)
   if(mouse.x!==null&&!dir&&Math.abs(mouse.x-a.x)>6)dir=Math.sign(mouse.x-a.x)
  }
- return {...cmd,dir,guard:held[keys[3]]||a.i===0&&mouse.guard>0}
+ return {...cmd,dir,jump:cmd.jump||held[keys[2]],guard:held[keys[3]]||a.i===0&&mouse.guard>0}
 }
 function act(a,b,cmd,dt){
  a.stun-=dt;a.flash-=dt;a.guard=false;a.walk=0
