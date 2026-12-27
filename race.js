@@ -54,7 +54,7 @@ function choose(){
  const i=player()
  return `${skyline()}<div class="label">${L("Élection présidentielle · 2027","French presidential election · 2027")}</div><h1>${L("À vous de faire campagne","Hit the campaign trail")}</h1>
  <p>${L("Choisissez votre candidat dans le classement. Huit événements, deux places au second tour et un seul fauteuil.","Pick a candidate from the polls. Eight events, two spots in the runoff and one very comfortable chair.")}</p>
- <div class="candidate">${photo(i)}<div><h2>${names[i]}</h2><strong>${pct(score(i))}${L(" au départ"," at the start")}</strong>${ability(i)}</div></div>
+ <div class="candidate">${photo(i)}<div>${campaignRibbon(i)}<h2>${names[i]}</h2><strong>${pct(score(i))}${L(" au départ"," at the start")}</strong>${ability(i)}</div></div>
  <div class="difficulty" role="group" aria-label="${L('Difficulté','Difficulty')}">
  <button data-do="standard" aria-pressed="${!expert}">${L('Classique','Standard')}</button><button data-do="expert" aria-pressed="${expert}">★ Expert</button>
  <small>${expert?L('Aucun aperçu des effets sur les factions, même au débat.','No faction previews, even in the runoff debate.'):L('Comparez les effets sur les factions avant de répondre.','Preview faction effects before answering.')}</small></div>
@@ -82,7 +82,7 @@ function trail(){
  const highGain=state.votes[player()].map((v,f)=>100*(v-initial[player()][f])/weights[f])
  const bloc=highGain.indexOf(Math.max(...highGain))
  return `<div class="trail">
- <div class="trend"><div>${photo(player())}<div><b>${names[player()]}</b><strong>${pct(score(player()))} <small class="${delta<0?'loss':'gain'}">${last?sign(+delta.toFixed(2))+' pts':L('Départ','Start')}</small></strong></div></div>
+ <div class="trend"><div>${photo(player())}<div><b>${campaignBadge(player())}${names[player()]}</b><strong>${pct(score(player()))} <small class="${delta<0?'loss':'gain'}">${last?sign(+delta.toFixed(2))+' pts':L('Départ','Start')}</small></strong></div></div>
  <svg viewBox="0 0 198 44" role="img" aria-label="${votes}" shape-rendering="crispEdges"><title>${votes}</title>
  ${Array.from({length:9},(_,i)=>`<path stroke="#58648f" d="M${3+i*24} 1v42"/>`).join('')}
  <path stroke="#6ce8bb" fill="none" stroke-width="2" d="${trace}"/>
@@ -169,7 +169,7 @@ function resultCard(x,shared=false){
  const status=scoreStatus(x)
  const coalition=groupNames(x.coalition,textFactions())
  return `<div class="share">
- <div class="recap">${photo(id)}<div><small>${L('Panique à l’Élysée !','Panic at the Élysée!')} · ${x.expert?'★ Expert':L('Classique','Standard')}</small><strong>${names[id]}</strong><small class="verdict">${status}</small></div>
+ <div class="recap">${photo(id)}<div><small>${campaignBadge(id)}${L('Panique à l’Élysée !','Panic at the Élysée!')} · ${x.expert?'★ Expert':L('Classique','Standard')}</small><strong>${names[id]}</strong><small class="verdict">${status}</small></div>
  <b>${pct((k?x.final:x.first)/100)}<small>${!k?L('1er tour','Round 1'):L('2e tour','Runoff')}</small></b></div>
  <div class="rankline">${L('1er tour','Round 1')} · #${rank}/${names.length} · ${pct(x.first/100)} · ${sign(delta).replace('.',L(',','.'))} pts ${L('depuis le départ','since launch')}</div>
  ${shared?`<button class="primary" data-do="accept">${L('Relever le défi','Play against this score')} →</button>`: ''}
@@ -180,6 +180,17 @@ function resultCard(x,shared=false){
  <small id="copied" aria-live="polite"></small>
  <textarea hidden readonly id="summary" aria-label="${L('Résumé du résultat','Result summary')}"></textarea>`}</div>`
 }
+function feedbackForm(){
+ return `<details class="feedback">
+ <summary>${L('Donner mon avis sur le jeu','Give feedback on the game')}</summary>
+ <form action="https://github.com/GregoireCampos99/panique-elysee/issues/new" method="get" target="_blank" rel="noopener noreferrer" accept-charset="UTF-8">
+ <input type="hidden" name="title" value="${L('Avis sur le jeu','Game feedback')}">
+ <label for="feedbackText">${L('Que faut-il garder ou changer ?','What should we keep or change?')}</label>
+ <textarea id="feedbackText" name="body" rows="4" maxlength="500" required aria-describedby="feedbackHelp" placeholder="${L('Une idée, un bug, une réplique qui vous a fait rire…','An idea, a bug, a line that made you laugh…')}"></textarea>
+ <p id="feedbackHelp">${L('Votre message s’ouvrira dans GitHub pour relecture. Un compte GitHub est nécessaire pour le publier. Il sera public avec votre nom de compte. Ne partagez aucune information personnelle.','Review your message on GitHub before posting. You’ll need a GitHub account to publish it. Your feedback and username will be public. Leave out personal details.')}</p>
+ <button type="submit" disabled>${L('Relire sur GitHub','Review on GitHub')} ↗</button>
+ </form></details>`
+}
 function runoff(){
  const [a,b]=state.finalists,r=transfer(state),done=state.phase==='done',me=player()
  const title=done?r.winner===null?L("Égalité parfaite","A perfect tie"):r.winner===me?L("À vous l’Élysée !","The Élysée is yours!"):names[r.winner]+L(" remporte la présidentielle"," wins the presidency"):qualified()?L("Vous êtes au second tour !","You made the runoff!"):L("Votre consigne de vote","Who gets your endorsement?")
@@ -188,7 +199,7 @@ function runoff(){
  <div class="duel">${[a,b].map((id,k)=>`<div>${photo(id)}<b>${names[id]}</b><strong>${pct(r.shares[k])}</strong><small>${L("Premier tour · ","First round · ")}${pct(score(id))}</small></div>`).join('')}</div>
  <p class="note">${done?L("Suffrages exprimés","Share of valid votes"):L("Projection avant décision","Projection before your decision")} · ${L("Abstention parmi les votants du premier tour","Abstention among first-round voters")} ${pct(r.totals[2])}</p>
  <div class="actions">${done?L("<button data-do=\"restart\">Changer de candidat</button><button class=\"primary\" data-do=\"start\">Rejouer</button>","<button data-do=\"restart\">Change candidate</button><button class=\"primary\" data-do=\"start\">Play again</button>"):qualified()?L("<button class=\"primary\" data-do=\"debate\">Dernier débat →</button>","<button class=\"primary\" data-do=\"debate\">Final debate →</button>"):[a,b].map(id=>`<button data-back="${id}">${L("Soutenir ","Back ")}${names[id]}</button>`).join('')+L("<button data-back=\"-1\">Vote libre</button>","<button data-back=\"-1\">No endorsement</button>")}</div>
- ${done?resultCard(scoreSheet(state,r,seed,expert)):''}
+ ${done?resultCard(scoreSheet(state,r,seed,expert))+feedbackForm():''}
  ${groupResults(r,a,b)}
  <h2>${L("Reports de voix","Vote transfers")}</h2><p class="note">${L("La colonne « 1er tour » donne le score national du candidat. Les trois dernières colonnes répartissent ses électeurs entre les deux finalistes et l’abstention.","Round 1 shows each candidate’s national share. The last three columns show how their voters split between the two finalists and abstention.")}</p>
  <div class="scroll"><table><thead><tr><th>${L("Candidat","Candidate")}</th><th>${L("1er tour","Round 1")}</th><th>${L("Consigne","Endorsement")}</th><th>${names[a]}</th><th>${names[b]}</th><th>Abst.</th></tr></thead><tbody>
@@ -205,11 +216,22 @@ function transferRow(label,values,extra=''){
 }
 function render(top=false){
  tip.hidden=true
+ const [colour,highlight]=campaigns[invitation?.id??player()]
+ board.style?.setProperty('--campaign','#'+colour)
+ board.style?.setProperty('--highlight','#'+highlight)
+ const oldFeedback=board.querySelector('.feedback')
+ const draft=oldFeedback?.querySelector('textarea').value
  if(invitation){board.innerHTML=challengePage(invitation);return}
  const pos=board.querySelector('.list')?.scrollTop||0
  board.innerHTML=`<section>${challengeBar()}${lobby?choose():['first','debate'].includes(state.phase)?meeting():runoff()}${lobby?'':privacyControl()}</section>${polls()}`
  const summary=board.querySelector('#summary')
  if(summary){
+   if(oldFeedback){
+    const panel=board.querySelector('.feedback')
+    panel.open=oldFeedback.open
+    panel.querySelector('textarea').value=draft
+    panel.querySelector('button').disabled=!draft.trim()
+   }
    const url=playURL()
    summary.value=shareMessage(scoreSheet(state,transfer(state),seed,expert),url,state.log)
  }
@@ -311,6 +333,9 @@ document.addEventListener('click',e=>{
  }else if('answer' in d){response=+d.answer;render()}
  else if('back' in d)step(proceed(state,+d.back<0?null:+d.back))
  else commands[d.do]?.()
+})
+board.addEventListener('input',e=>{
+ if(e.target.id==='feedbackText')e.target.form.querySelector('button').disabled=!e.target.value.trim()
 })
 board.addEventListener('change',e=>{
  if(e.target.id==='countGames'){
