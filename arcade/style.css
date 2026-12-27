@@ -47,3 +47,18 @@ dialog p{margin:10px 0}
 .hero .wrap{padding:32px 0 145px}.hero canvas{width:160%;left:-44%;height:60%;top:40%}.shade{background:linear-gradient(#171534 41%,transparent 85%)}
 .hero p{font-size:16px;max-width:315px}.hero .btn{padding:10px 13px}.row{gap:10px}h2{font-size:25px}
 }
+
+[hidden]{display:none!important}
+button,.btn,nav a,select{touch-action:manipulation}
+@media(pointer:coarse){
+ button,.btn,nav a,select{min-height:44px}
+ nav a{display:inline-flex;align-items:center}
+ nav.wrap{gap:5px;flex-wrap:nowrap}
+ nav .row{gap:5px}
+ nav button{min-width:44px}
+ button{-webkit-touch-callout:none;user-select:none}
+ dialog{max-height:92dvh;overscroll-behavior:contain}
+ .wrap{width:94%}
+ #library{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+ #library select{font-size:16px}
+}

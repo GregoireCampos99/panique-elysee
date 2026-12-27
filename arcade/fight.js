@@ -68,13 +68,14 @@ function choose(){
   $('roster').append(b);use(b.firstChild,48,32);sprite(id,24,29)
  })
  $('selectTip').textContent=sideName(selecting)+L(' · Flèches pour naviguer · Entrée pour choisir · Espace pour jouer',' · Arrows to browse · Enter to pick · Space to fight')
+ if(matchMedia('(pointer:coarse)').matches)$('selectTip').textContent=sideName(selecting)+L(' · Touchez une mascotte pour la choisir',' · Tap a mascot to select it')
  $('selectTip').style.color=sides[selecting]
 }
 $('solo').onclick=()=>{solo=true;translateGame()}
 $('duo').onclick=()=>{solo=false;translateGame()}
 function controls(){
  $('roundName').textContent=L('Manche ','Round ')+round+'  ·  '+wins.join(' – ')
- $('loadouts').innerHTML=selection.map((id,i)=>'<div><b style="color:'+sides[i]+'">'+sideName(i)+' · '+names[id]+'</b><br>'+kits[id].map((_,n)=>bindings[i][n+4].slice(-1)+' '+moveName(id,n)).join(' · ')+'</div>').join('')
+ $('loadouts').innerHTML=selection.map((id,i)=>'<div><b style="color:'+sides[i]+'">'+sideName(i)+' · '+names[id]+'</b><br>'+kits[id].map((_,n)=>(matchMedia('(pointer:coarse)').matches?labels()[n]:bindings[i][n+4].slice(-1))+' '+moveName(id,n)).join(' · ')+'</div>').join('')
  $('pads').replaceChildren()
  for(let i=0;i<(solo?1:2);i++){
   const pad=document.createElement('div');pad.className='pad';pad.style.borderTop='3px solid '+sides[i]
@@ -87,7 +88,7 @@ function controls(){
    if(j>=2||(!solo&&!i))b.append(hint)
    b.id='pad'+i+j
    b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(code);b.classList.add('active')}
-   b.onlostpointercapture=()=>{held[code]=false;b.classList.remove('active')}
+   b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{held[code]=false;b.classList.remove('active')}
    pad.append(b)
   })
   $('pads').append(pad)
@@ -124,6 +125,7 @@ $('exit').onclick=()=>{
 $('intermission').oncancel=e=>{e.preventDefault();if(phase==='pause')$('next').click()}
 $('pause').onclick=()=>{if(phase==='fight')stop('pause')}
 window.onblur=$('pause').onclick
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&phase==='fight')stop('pause')})
 function press(code){
  if(code==='KeyP'){if(phase==='pause')$('next').click();else $('pause').click();return}
  if(phase!=='fight'||held[code])return

@@ -19,6 +19,7 @@ function translateGame(){
  change.textContent=L('Changer de duel','Change cast')
  document.querySelector('[data-key=Space]').textContent=L('Saut ↑','Jump ↑')
  instructions.textContent=L('Q/D ou ← → pour avancer, Espace pour sauter, P pour la pause. Sautez sur les ennemis. Touchez votre adversaire quatre fois par le haut, quand le bouclier disparaît.','Move with A/D or ← →. Jump with Space. P pauses. Stomp enemies. Land four hits from above when the rival’s shield is down.')
+ if(matchMedia('(pointer:coarse)').matches)instructions.textContent=L('Maintenez une flèche et touchez Saut pour franchir les obstacles. Sautez sur les ennemis et touchez le boss quatre fois par le haut quand son bouclier disparaît.','Hold an arrow and tap Jump to clear obstacles. Stomp enemies and land four hits on the boss when its shield drops.')
  instructions.textContent+=L(' Les pièges rouges coûtent un cœur et vous renvoient au drapeau. Prenez les plateformes jaunes.',' Red traps cost a heart and send you back to the flag. Ride the yellow platforms.')
  stage.setAttribute('aria-label',L('Jeu de plateforme','Platform game'))
  document.querySelector('progress').setAttribute('aria-label',L('Progression','Campaign progress'))
@@ -226,6 +227,7 @@ resume.onclick=()=>{finish.close();paused=false;active=true;keys={}}
 again.onclick=start;change.onclick=()=>select(false)
 finish.oncancel=e=>{e.preventDefault();if(paused)resume.click()}
 pause.onclick=()=>{if(active)end('Paused')}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)end('Paused')})
 window.onblur=()=>{if(active)end('Paused')}
 function press(code){
  if(code==='KeyP'){if(active)end('Paused');else if(paused)resume.click();return}
@@ -239,8 +241,8 @@ window.onkeydown=e=>{
 }
 window.onkeyup=e=>keys[e.code]=false
 document.querySelectorAll('[data-key]').forEach(b=>{
- b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(b.dataset.key)}
- b.onlostpointercapture=()=>keys[b.dataset.key]=false
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(b.dataset.key);b.classList.add('active')}
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{keys[b.dataset.key]=false;b.classList.remove('active')}
 })
 function burst(x,y,k){
  for(let i=0;i<10;i++)particles.push({x,y,k,vx:Math.random()*110-55,vy:-Math.random()*100,life:.4})

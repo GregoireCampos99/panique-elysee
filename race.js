@@ -54,6 +54,7 @@ function choose(){
  const i=player()
  return `${skyline(i)}${headquarters(i)}<div class="label">${L("Élection présidentielle · 2027","French presidential election · 2027")}</div><h1>${L("À vous de faire campagne","Hit the campaign trail")}</h1>
  <p>${L("Choisissez votre candidat dans le classement. Huit événements, deux places au second tour et un seul fauteuil.","Pick a candidate from the polls. Eight events, two spots in the runoff and one very comfortable chair.")}</p>
+ <button class="pickFromPolls" data-do="pollList">${L("Voir les 27 candidats ↓","Browse all 27 candidates ↓")}</button>
  <div class="candidate">${photo(i)}<div>${campaignRibbon(i)}<h2>${names[i]}</h2>${signature(i)}<strong>${pct(score(i))}${L(" au départ"," at the start")}</strong>${ability(i)}</div></div>
  <div class="difficulty" role="group" aria-label="${L('Difficulté','Difficulty')}">
  <button data-do="standard" aria-pressed="${!expert}">${L('Classique','Standard')}</button><button data-do="expert" aria-pressed="${expert}">★ Expert</button>
@@ -314,6 +315,7 @@ function beginChallenge(){
  commands.start()
 }
 const commands={
+ pollList(){board.querySelector('aside').scrollIntoView({block:'start'})},
  standard(){if(lobby){expert=false;render()}},
  expert(){if(lobby){expert=true;render()}},
  language(){setLanguage(!isEnglish);render()},
@@ -382,6 +384,7 @@ document.addEventListener('click',e=>{
    state.player=+d.person
    render(innerWidth<900)
    board.querySelector('.candidate').classList.add('picked')
+   if(innerWidth<900)board.querySelector('.candidate').scrollIntoView({block:'start'})
   }
   else show(L("Profil électoral","Voter profile"),profile(+d.person))
  }else if('answer' in d){response=+d.answer;render()}

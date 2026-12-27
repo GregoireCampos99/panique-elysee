@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Play · République Arcade</title><link rel="stylesheet" href="style.css">
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Play · République Arcade</title><link rel="stylesheet" href="style.css?v=10">
 <style>
 nav{min-height:56px}iframe{width:100%;height:calc(100dvh - 56px);border:0;display:block}
 main{max-width:1000px!important;text-align:center;padding:10px 0}
@@ -15,7 +15,6 @@ main{max-width:1000px!important;text-align:center;padding:10px 0}
 #hud{font:bold 15px monospace;margin-bottom:10px}
 #finish{text-align:center}#finish button{margin:5px}
 @media(max-width:650px){#choices{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.pick canvas{width:50px}.pick{gap:0;padding:5px 2px;font-size:13px;overflow-wrap:anywhere}.pick span{font-size:11px}#scene{max-height:90px}#hud{font-size:12px;gap:5px}}
-@media(orientation:landscape) and (max-height:510px){body.playing nav,body.playing #instructions{display:none}#touch{position:fixed;bottom:0;left:1%;width:98%;opacity:.72}#stage{max-height:83dvh}#hud button{padding:4px}}
 nav strong{font-size:clamp(12px,3vw,16px)}
 .pick img,#speaker,#face{object-fit:cover;object-position:50% 23%;border:2px solid var(--accent,var(--gold));border-radius:8px}
 .pick img{width:62px;height:65px}
@@ -35,6 +34,36 @@ nav strong{font-size:clamp(12px,3vw,16px)}
 #guide div+div b{color:#ff9984}
 #guide span{font-size:13px}
 @media(max-height:700px){#speech{padding:12px}#speaker{width:52px;height:58px;margin:4px auto}.signature{font-size:16px;margin:6px}#guide canvas{width:36px}#guide:not([hidden]){margin:6px 0}}
+#touch button{min-width:72px;min-height:60px;font-size:22px;user-select:none;-webkit-touch-callout:none}
+#touch button.active{background:#ffe09b;color:#171733;transform:translateY(2px)}
+#stage,#touch{touch-action:none;-webkit-user-select:none;user-select:none}
+@media(pointer:coarse){
+ body.playing main{padding-bottom:env(safe-area-inset-bottom)}
+ #hud{gap:4px;flex-wrap:nowrap}
+ #area{overflow-wrap:anywhere;text-align:center}
+ #score{white-space:nowrap}
+ #touch{margin-top:16px}
+ #touch button:last-child{min-width:34%}
+ #speech{overflow-y:auto}
+ #instructions{font-size:14px}
+}
+@media(max-width:370px){
+ #hud{font-size:10px}
+ #face{display:none}
+ #touch button{min-width:62px}
+ #speech{padding:12px}
+}
+@media(orientation:landscape) and (max-height:510px){
+ body.playing nav,body.playing #instructions{display:none}
+ body.playing main{padding:0;width:98%}
+ #hud{margin:0;min-height:44px}
+ #pause{padding:5px 12px}
+ #run progress{margin-bottom:2px!important}
+ #stage{max-height:calc(100dvh - 64px);width:calc(100% - 200px);margin:auto}
+ #touch{position:fixed;left:1%;width:98%;bottom:max(8px,env(safe-area-inset-bottom));margin:0;pointer-events:none;gap:4px}
+ #touch button{pointer-events:auto;min-width:47px;width:47px;padding:0;font-size:18px}
+ #touch button:last-child{width:90px;min-width:90px}
+}
 </style>
 <nav class="wrap"><a href="./#library">← Arcade</a><strong id="title"></strong><button id="language" style="padding:6px 11px">FR</button></nav>
 <main class="wrap" hidden>
@@ -45,4 +74,4 @@ nav strong{font-size:clamp(12px,3vw,16px)}
 <p class="muted" id="instructions">Move with A/D or ← →. Jump with Space. Land on enemies from above. Hit the rival three times. P pauses.</p></section></main>
 <dialog id="finish"><small id="outcome"></small><h2 id="headline"></h2><p id="summary"></p><button id="resume" class="gold">Resume</button><button id="again">Restart</button><button id="change">Change cast</button></dialog>
 <dialog id="speech"><small id="speechLabel"></small><img id="speaker" alt=""><h3 id="speakerName"></h3><div id="lineText"></div><p id="speechTip"></p><div id="guide"></div><button class="gold" id="proceed"></button></dialog>
-<script src="../quotes.js"></script><script src="locale.js?v=5"></script><script src="art.js?v=6"></script><script src="game.js?v=9"></script></html>
+<script src="../quotes.js"></script><script src="locale.js?v=5"></script><script src="art.js?v=6"></script><script src="game.js?v=10"></script></html>

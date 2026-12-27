@@ -375,3 +375,26 @@ body[data-lettering="bold"]{--display:"Arial Black",Arial,sans-serif}
 .stars input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
 .feedback [role=status]{padding:0 16px;font-weight:bold}
 .feedback [role=status]:empty{display:none}
+
+/* Give touch players a direct route to the polls and back to the campaign. */
+.pickFromPolls{display:none}
+@media(max-width:899px),(pointer:coarse){
+ .pickFromPolls{display:inline-block;margin:10px auto 0}
+ button,summary,select{touch-action:manipulation;min-height:44px}
+ .list{max-height:min(56dvh,440px)}
+ .list .row{min-height:48px}
+ .candidate>div,.duel>div,.trend>div{min-width:0;overflow-wrap:anywhere}
+ .actions button,.difficulty button,.answers button,.primary{min-height:46px}
+ .feedback textarea,select{font-size:16px}
+ dialog{max-height:88dvh;overflow:auto;overscroll-behavior:contain}
+ nav{gap:4px}
+ nav button{padding:6px;font-size:12px}
+}
+@media(max-width:410px){
+ header nav{display:grid;grid-template-columns:repeat(2,1fr);width:100%}
+ .candidate h2,.candidate strong{overflow-wrap:anywhere}
+ #board .candidate{margin-right:5px}
+ .actions{gap:6px}
+ .actions button{max-width:100%}
+ .label{max-width:100%;overflow-wrap:anywhere}
+}
