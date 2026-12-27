@@ -19,6 +19,7 @@ function translateGame(){
  change.textContent=L('Changer de duel','Change cast')
  document.querySelector('[data-key=Space]').textContent=L('Saut ↑','Jump ↑')
  instructions.textContent=L('Q/D ou ← → pour avancer, Espace pour sauter, P pour la pause. Sautez sur les ennemis. Touchez votre adversaire quatre fois par le haut, quand le bouclier disparaît.','Move with A/D or ← →. Jump with Space. P pauses. Stomp enemies. Land four hits from above when the rival’s shield is down.')
+ instructions.textContent+=L(' Les pièges rouges coûtent un cœur et vous renvoient au drapeau. Prenez les plateformes jaunes.',' Red traps cost a heart and send you back to the flag. Ride the yellow platforms.')
  stage.setAttribute('aria-label',L('Jeu de plateforme','Platform game'))
  document.querySelector('progress').setAttribute('aria-label',L('Progression','Campaign progress'))
  if(run.hidden)select(picking)
@@ -30,7 +31,7 @@ function speak(id,boss){
  speakerName.textContent=cast[id][0]
  speechLabel.textContent=boss?L('Duel final','Final showdown'):L('Départ de la campagne','Campaign kickoff')
  lineText.innerHTML=signature(portraits[id])
- speechTip.textContent=boss?L('Quatre coups par le haut. Attendez la fin du bouclier doré.','Stomp four times. Wait for the gold shield to drop.'):L(powers[id],cast[id][1])
+ speechTip.textContent=L(...mascotNames[id])+' · '+(boss?L('Quatre coups par le haut. Attendez la fin du bouclier doré.','Stomp four times. Wait for the gold shield to drop.'):L(powers[id],cast[id][1]))
  proceed.textContent=boss?L('Affronter le boss ▶','Face the boss ▶'):L('En route ▶','Let’s go ▶')
  speech.showModal()
  proceed.focus()
@@ -65,12 +66,79 @@ function preview(){
  use(scene,400,90);world(400,90,id,0,0);platform(0,79,400,11,id)
  sprite(hero,87,79,3)
  if(picking){sprite(rival,311,79,2.8,0,-1,true);foe(236,74,rival,0)}
- if(french){detail.textContent=picking?places[id]+' · '+tips[id]:cast[id][0]+' · '+powers[id];return}
- detail.textContent=picking?cast[id][8]+' patrol '+cast[id][2]+'. '+['Dodge laser bursts.','Watch for bouncing fruit.','Avoid falling rain.','Leap over sparks.','Jump over waves.','Dodge bouncing ink.','Watch for falling stars.','Avoid rapid flashes.','Jump over sound waves.'][id]:cast[id][0]+' · '+cast[id][1]
+ if(french){detail.textContent=picking?places[id]+' · '+tips[id]:L(...mascotNames[id])+' · '+powers[id];return}
+ detail.textContent=picking?cast[id][8]+' patrol '+cast[id][2]+'. '+['Dodge laser bursts.','Watch for bouncing fruit.','Avoid falling rain.','Leap over sparks.','Jump over waves.','Dodge bouncing ink.','Watch for falling stars.','Avoid rapid flashes.','Jump over sound waves.'][id]:L(...mascotNames[id])+' · '+cast[id][1]
 }
 go.onclick=()=>picking?start():select(true)
 back.onclick=()=>select(false)
 if(simulation)language.hidden=true
+
+// Each district has a clear landing, a patrol, a trap and a ferry.
+// Bound the random offsets so even the shortest jump can reach the ferry.
+const district=600,arena=4*district
+let ferries,traps
+function buildRoute(){
+ const roll=(min,max)=>min+Math.floor(Math.random()*(max-min+1))
+ blocks=[];mobs=[];traps=[];ferries=[]
+ const order=[0,1,2,roll(0,2)]
+ for(let i=3;i>0;i--){let j=roll(0,i);[order[i],order[j]]=[order[j],order[i]]}
+ for(let n=0;n<4;n++){
+  const base=n*district,edge=base+roll(410,438)
+  const a=base+roll(90,115),b=base+roll(164,190)
+  blocks.push([base,floor,edge-base])
+  const balcony=base+roll(97,132)
+  blocks.push([balcony,roll(131,145),roll(68,88)])
+  const kind=Math.random()<.55?rival:roll(0,8)
+  mobs.push({a,b,x:roll(a,b),y:floor,v:roll(42,65)*(Math.random()<.5?-1:1),kind})
+  if(n>0&&Math.random()<.7){
+   const left=balcony+7
+   mobs.push({a:left,b:left+51,x:left+25,y:blocks.at(-1)[1],deck:blocks.at(-1)[1],v:roll(24,42),kind:roll(0,8)})
+  }
+  const x=base+roll(263,296),width=roll(4,6)*8
+  traps.push({x,width,type:order[n],phase:Math.random()*6.28,speed:roll(23,34)/10})
+  // Hero can wait safely on either lip. Rails mark the full travel.
+  const right=base+district,widthF=roll(62,74)
+  const mid=(edge+right-widthF)/2
+  ferries.push({x:mid,mid,y:floor-roll(9,23),w:widthF,edge,right,range:roll(20,28),phase:Math.random()*6.28,speed:roll(13,22)/10})
+ }
+ blocks.push([arena,floor,400],[arena+80,141,54],[arena+280,141,54])
+ votes=blocks.flatMap(([x,y,w])=>Array.from({length:Math.floor(w/30)},(_,i)=>({x:x+16+i*30,y:y-17})))
+ for(const t of traps)for(const v of votes)if(v.x>t.x-22&&v.x<t.x+t.width+22)v.y-=37
+}
+function trapHeight(t){
+ const wave=Math.sin(clock*t.speed+t.phase)
+ return t.type===0?13:t.type===1?Math.round(32*Math.max(0,wave)):wave>0?24:0
+}
+function drawHazards(){
+ for(const f of ferries){
+  if(f.right<cam||f.edge>cam+W)continue
+  for(let x=f.edge;x<f.right;x+=8){
+   box(x,196,8,14,'#ce2446');box(x,193+Math.sin(x+clock*5)*2,8,5,'#ff8841')
+   box(x,f.y+6,4,1,cream)
+  }
+  platform(f.x,f.y,f.w,13,rival)
+  box(f.x,f.y,f.w,3,'#ffdd63')
+  for(let i=0;i<4;i++)for(let d of [-1,1])box(f.x+f.w/2+d*(9+i),f.y+5+i,2,7-2*i,cream)
+ }
+ for(const t of traps){
+  const {x,width,type}=t,h=trapHeight(t)
+  const warning=Math.sin(clock*t.speed+t.phase+.85)>0
+  box(x-2,floor-3,width+4,9,ink)
+  for(let i=0;i<width;i+=8){
+   box(x+i,floor+1,4,4,h?'#ff4460':warning?'#ffbf35':'#757184')
+   if(type===2)continue
+   for(let j=0;j<h;j++){
+    let w=Math.ceil(4*(1-j/h))
+    box(x+i+4-w,floor-1-j,w*2,1,j>h-5?cream:'#fa3258')
+   }
+  }
+  if(type===2){
+   for(let end of [x,x+width-4])box(end,floor-6,4,6,cream)
+   if(h){box(x,floor-h,width,h,'#ff234958');for(let j=5;j<=h;j+=9){box(x,floor-j,width,4,'#ff2058');box(x,floor-j+1,width,1,cream)}}
+  }
+  if(!h&&warning){box(x+width/2,floor-18,3,8,'#ffca45');box(x+width/2,floor-8,3,3,cream)}
+ }
+}
 
 const W=400,H=208,floor=179
 function start(){
@@ -80,18 +148,15 @@ function start(){
  face.src=portrait(hero);face.alt=cast[hero][0];use(stage,W,H);cam=clock=points=0;keys={};shots=[];particles=[]
  checkpoint=25
  p={x:25,y:floor,vx:0,vy:0,hp:hero===1?4:3,dir:1,shield:0,ground:true,extra:1,grace:.1,buffer:0}
- blocks=[[0,179,272],[334,179,245],[650,179,350],[1076,179,522],
- [115,142,66],[212,110,58],[382,138,75],[490,105,74],[695,140,90],[832,106,70],[949,144,60],[1110,132,64],[1275,141,54],[1480,141,54]]
- votes=blocks.flatMap(([x,y,w])=>Array.from({length:Math.floor(w/30)},(_,i)=>({x:x+16+i*30,y:y-17})))
- mobs=[[170,255],[349,418],[476,564],[713,799],[848,913],[934,990],[1092,1162]].map(([a,b])=>({x:a,a,b,v:45+(rival%4)*4+a/65,y:floor}))
- enemy={x:1460,y:floor,hp:4,seen:false,shield:0,timer:1.15,v:-56}
+ buildRoute()
+ enemy={x:2660,y:floor,hp:4,seen:false,shield:0,timer:1.15,v:-56}
  active=true;paused=false;window.scrollTo(0,0);draw();speak(hero,false)
 }
 function end(label){
  paused=label==='Paused';active=false;keys={}
  outcome.textContent=cast[hero][0]+' vs '+cast[rival][0]
  headline.textContent=L(paused?'Pause':p.hp<=0?'Fin de campagne':'À vous l’Élysée !',label);resume.hidden=!paused
- let key='best-v4-'+hero+'-'+rival,best=points
+ let key='best-v5-'+hero+'-'+rival,best=points
  try{best=Math.max(points,Number(localStorage[key])||0);localStorage[key]=best}catch{}
  summary.textContent=points+L(' bulletins · Record personnel ',' ballots · Personal best ')+best
  finish.showModal()
@@ -123,10 +188,20 @@ function hurt(fall=false){
  if(p.shield>0&&!fall)return
  if(--p.hp<=0){end('Campaign over');return}
  p.shield=hero===4?2.1:1.08;p.vy=-125;p.vx=-p.dir*115
- if(fall){p.x=checkpoint;p.y=150;p.vx=p.vy=0;shots=[]}
+ if(fall){
+  burst(p.x,p.y,'#ff3459')
+  p.x=checkpoint;p.y=floor;p.vx=p.vy=0;p.ride=null;p.ground=true;p.grace=.09;p.extra=1
+  keys={};shots=[]
+ }
 }
 function tick(dt){
  clock+=dt
+ for(const f of ferries){
+  const old=f.x
+  f.x=f.mid+Math.sin(clock*f.speed+f.phase)*f.range
+  if(p.ride===f)p.x+=f.x-old
+ }
+ p.ride=null
  let dx=Number(!!(keys.ArrowRight||keys.KeyD))-Number(!!(keys.ArrowLeft||keys.KeyA||keys.KeyQ))
  if(dx)p.dir=dx
  p.vx+=(dx*(hero===3?152:123)-p.vx)*Math.min(1,dt*(hero===7?52:19))
@@ -136,7 +211,7 @@ function tick(dt){
   p.buffer=p.grace=0;p.vy=hero===6?-285:-249;p.ground=false
   burst(p.x,p.y,cast[hero][3])
  }
- p.x=Math.max(7,Math.min(1590,p.x+p.vx*dt))
+ p.x=Math.max(7,Math.min(2790,p.x+p.vx*dt))
  let prev=p.y
  p.vy+=510*dt
  if(hero===2&&(keys.Space||keys.KeyZ||keys.KeyW||keys.ArrowUp))p.vy=Math.min(67,p.vy)
@@ -144,18 +219,24 @@ function tick(dt){
  for(let [x,y,w] of blocks)if(p.x>x-4&&p.x<x+w+4&&prev<=y&&p.y>=y){
   p.y=y;p.vy=0;p.ground=true;p.grace=.09;p.extra=1
  }
- if(p.x>1225)checkpoint=1210
- else if(p.x>673&&checkpoint<665)checkpoint=665
- if(p.y>H+25)hurt(true)
+ for(const f of ferries)if(p.x>f.x-4&&p.x<f.x+f.w+4&&prev<=f.y&&p.y>=f.y){
+  p.y=f.y;p.vy=0;p.ground=true;p.grace=.09;p.extra=1;p.ride=f
+ }
+ if(p.ground&&p.y===floor&&p.x<arena)checkpoint=Math.max(checkpoint,Math.floor(p.x/district)*district+25)
+ const hit=traps.some(t=>{
+  const h=trapHeight(t)
+  return h>0&&p.x>t.x-3&&p.x<t.x+t.width+3&&p.y>floor-h&&p.y<floor+12
+ })
+ if(hit||p.y>H+8)hurt(true)
  if(!active)return
- cam=Math.min(1198,Math.max(0,p.x-140))
+ cam=Math.min(2400,Math.max(0,p.x-140))
  for(let v of votes)if(!v.got&&Math.abs(v.x-p.x)<(hero===5?36:11)&&Math.abs(v.y-p.y+11)<(hero===5?36:16)){
   points++;if(hero===8&&points%15===0)p.hp=Math.min(3,p.hp+1);v.got=true;burst(v.x,v.y,'#ffdc66')
  }
  for(let m of mobs){
   if(m.dead)continue
   m.x+=m.v*dt;if(m.x>m.b||m.x<m.a)m.v*=-1
-  m.y=floor-([0,2,5,6].includes(rival)?10+7*Math.sin(clock*3+m.a):0)
+  m.y=(m.deck??floor)-([0,2,5,6].includes(m.kind)?10+7*Math.sin(clock*3+m.a):0)
   if(Math.abs(m.x-p.x)<12&&p.y>m.y-14&&p.y<m.y+19){
    if(p.vy>0&&prev<=m.y-10){m.dead=true;p.vy=-193;burst(m.x,m.y,cream)}
    else hurt()
@@ -163,15 +244,15 @@ function tick(dt){
  }
  if(!active)return
  let e=enemy
- if(!e.seen&&p.x>1184){
+ if(!e.seen&&p.x>2400){
   e.seen=true
   speak(rival,true)
   return
  }
  if(e.seen){
-  p.x=Math.max(p.x,1184);cam=1198
+  p.x=Math.max(p.x,2400);cam=2400
   e.shield-=dt;e.timer-=dt;e.x+=e.v*dt
-  if(e.x<1300||e.x>1560){e.v*=-1;e.x=Math.max(1300,Math.min(1560,e.x))}
+  if(e.x<2500||e.x>2760){e.v*=-1;e.x=Math.max(2500,Math.min(2760,e.x))}
   if(e.timer<=0){
    const [interval,speed,lift]=[
     [1.65,96,0],[2.1,78,-115],[1.35,0,96],[1.9,109,0],
@@ -183,14 +264,14 @@ function tick(dt){
   if(e.shield<=0&&Math.abs(e.x-p.x)<19&&p.y>=floor-40){
    if(p.vy>0&&prev<=floor-34){
     p.vy=-220;e.shield=1.04
-    e.v=(e.x<1430?1:-1)*(90+10*(4-e.hp))
+    e.v=(e.x<2630?1:-1)*(90+10*(4-e.hp))
     e.timer=.85
     burst(e.x,floor-40,cast[rival][3])
     if(--e.hp===0){points+=20;end('You won the presidency!');return}
    }else hurt()
   }
  }
- shots=shots.filter(s=>s.x>1120&&s.x<1600&&s.y<185)
+ shots=shots.filter(s=>s.x>2320&&s.x<2800&&s.y<185)
  for(let s of shots){
   s.x+=s.v*dt;s.y+=s.vy*dt
   if(rival===1||rival===5){s.vy+=300*dt;if(s.y>172)s.vy=-121}
@@ -216,15 +297,16 @@ function foe(x,y,id,t){
 function draw(){
  world(W,H,rival,cam,clock)
  c.save();c.translate(-Math.round(cam),0)
- palace(1340,floor,rival)
- for(let x of [80,540,970]){
+ palace(2540,floor,rival)
+ for(let x of [58,658,1258,1858]){
   box(x-2,floor-67,4,67,ink)
   box(x-19,floor-69,38,39,ink)
   box(x-17,floor-67,34,35,cast[hero][3])
   sprite(hero,x,floor-37)
  }
  for(let [x,y,w] of blocks)platform(x,y,w,y===floor?30:14,rival)
- for(let x of [665,1210]){
+ drawHazards()
+ for(let x of [625,1225,1825]){
   flag(x,129,7);box(x,155,1,24,ink)
   if(checkpoint>=x)box(x-3,125,7,4,cast[hero][3])
  }
@@ -232,7 +314,7 @@ function draw(){
   let y=v.y+2*Math.sin(clock*4+v.x)
   box(v.x-4,y-5,9,11,ink);box(v.x-3,y-4,7,9,'#ffdc66');box(v.x-2,y,2,2,ink);box(v.x,y-2,2,3,ink)
  }
- for(let m of mobs)if(!m.dead)foe(m.x,m.y,rival,clock)
+ for(let m of mobs)if(!m.dead)foe(m.x,m.y,m.kind,clock)
  if(enemy.shield>0){
   c.strokeStyle='#ffdf71';c.lineWidth=2;c.beginPath();c.arc(enemy.x,floor-24,29,0,Math.PI*2);c.stroke()
  }
@@ -242,8 +324,8 @@ function draw(){
  if(!(p.shield>0&&Math.floor(clock*12)%2))sprite(hero,p.x,p.y,1,!p.ground?1:Math.abs(p.vx)>5?Math.round(Math.sin(clock*18)):0,p.dir)
  c.restore()
  score.textContent='♥'.repeat(Math.max(0,p.hp))+' · '+points+L(' bulletins',' ballots')
- area.textContent=enemy.seen?cast[rival][0]+'  '+'◆'.repeat(enemy.hp):p.x>950?L('04 · Assemblée','04 · Assembly'):p.x>665?L('03 · Plateau TV','03 · TV studios'):p.x>320?L('02 · La rue','02 · Streets'):L('01 · Mairie','01 · Town hall')
- document.getElementById('progress').value=enemy.seen?1200+(4-enemy.hp)*75:p.x
+ area.textContent=enemy.seen?cast[rival][0]+'  '+'◆'.repeat(enemy.hp):p.x>1800?L('04 · Assemblée','04 · Assembly'):p.x>1200?L('03 · Plateau TV','03 · TV studios'):p.x>600?L('02 · La rue','02 · Streets'):L('01 · Mairie','01 · Town hall')
+ document.getElementById('progress').value=enemy.seen?2400+(4-enemy.hp)*75:p.x
 }
 let last=0,acc=0
 function frame(now){

@@ -67,35 +67,88 @@ function paris(el,poster=false){
   for(let i=0;i<100;i++)box(rand(i)*w,rand(i+9)*88,2,3,['#ff486a',cream,'#597fff'][i%3])
  }
 }
+// Satirical campaign objects, with matching silhouettes on the podium and course.
+const mascotNames=[
+ ['La balance du « en même temps »','The both-ways scales'],
+ ['La pomme électorale','The campaign apple'],
+ ['Le parapluie présidentiel','The presidential umbrella'],
+ ['La basket de l’hyperprésident','The hyperpresident’s running shoe'],
+ ['Le chat de campagne','The campaign cat'],
+ ['Le manuel du passé simple','The past-tense history book'],
+ ['La plume diplomatique','The diplomatic quill'],
+ ['Le clap de la Croisette','The Cannes clapperboard'],
+ ['Le mégaphone insoumis','The rebellious megaphone']
+]
 function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
- let [,,,a,,,hair,skin]=cast[id]
+ const a=cast[id][3],gold='#ffcd45',red='#ed3c50',white='#fffae1'
  c.save();c.translate(Math.round(x),Math.round(y));c.scale(dir*s,s)
- if(id>=4){
-  // Each campaign uses a miniature ballot robot with its own pixel insignia.
-  const marks=['814224183c7e5a3c','0066ff999999ff18','071f3e7478689060','030eda7e00ff817e','01071f3fff701810']
-  box(-6,-4,5,4,ink);box(2,-4-step,5,4,ink)
-  box(-8,-20,16,17,ink);box(-7,-19,14,15,a)
-  box(-5,-18,10,4,ink);box(-1,-17,2,2,cream);box(3,-17,2,2,cream)
-  for(let j=0;j<8;j++){
-   const row=parseInt(marks[id-4].slice(2*j,2*j+2),16)
-   for(let i=0;i<8;i++)if(row&(128>>i))box(i-4,j-13,1,1,ink)
-  }
-  box(-5,-22,10,2,ink);box(-3,-24,6,3,cream)
-  if(boss){box(-7,-24,14,4,'#ffbf39');for(let i=-7;i<7;i+=6)box(i,-27,2,4,cream)}
-  c.restore();return
+ const rect=box
+ function panel(x,y,w,h,color){rect(x-1,y-1,w+2,h+2,ink);rect(x,y,w,h,color)}
+ for(let d of [-1,1]){
+  const foot=d*4+step*d
+  rect(foot-2,-6,3,5,ink);panel(foot-2,-3-(step*d>0?1:0),5,2,a)
  }
- let pixel=(u,v,w,h,k)=>box(u,v,w,h,k)
- pixel(-6,-19,12,10,ink);pixel(-5,-18,10,8,skin)
- pixel(-6,-20,11,4,hair);pixel(-6,-18,3,6,hair);pixel(-4,-21,7,2,hair)
- if(id===0){pixel(-6,-22,6,3,a);pixel(-8,-20,3,7,a)}
- if(id===1){pixel(-7,-20,15,3,a);pixel(-4,-23,8,3,a);pixel(-3,-12,7,2,hair)}
- if(id===2){disc(-5,-20,3,hair);pixel(-7,-18,2,10,hair);pixel(-6,-19,11,1,a)}
- if(id===3){pixel(-6,-21,12,4,a);pixel(-6,-18,14,2,a);pixel(-1,-23,2,4,cream)}
- pixel(0,-15,1,2,ink);pixel(4,-15,1,2,ink);pixel(2,-12,2,1,ink)
- pixel(-5,-10,10,7,ink);pixel(-4,-9,8,5,a);pixel(-1,-9,3,3,cream);pixel(0,-8,1,4,'#df3a4f')
- pixel(-7,-8,3,4,ink);pixel(-6,-6,2,2,skin);pixel(5,-8,2,3,skin)
- pixel(-4-step,-3,4,3,ink);pixel(1+step,-3,4,3,ink)
- if(boss){pixel(-6,-15,12,3,ink);pixel(0,-14,5,1,'#ff4159');pixel(-6,-25,12,3,'#ffce4f');for(let i=-6;i<=4;i+=5)pixel(i,-27,2,3,cream)}
+ if(id===0){
+  panel(-6,-16,13,11,'#3158ba');rect(-5,-7,11,2,a)
+  panel(-1,-23,3,9,gold);panel(-10,-20,21,2,gold)
+  for(let d of [-1,1]){
+   const offset=d*step*2
+   rect(10*d,-18,1,6+offset,ink);panel(10*d-3,-13+offset,7,2,gold)
+  }
+ }else if(id===1){
+  rect(-1,-23,3,7,ink);panel(2,-23,6,3,'#92de3a')
+  for(let d of [-1,1])disc(d*3,-12,8,ink)
+  for(let d of [-1,1])disc(d*3,-12,7,red)
+  rect(-7,-16,3,4,white);rect(-4,-7,9,2,'#b32144')
+ }else if(id===2){
+  panel(-4,-14,10,9,'#455b9d');panel(-1,-24,2,12,gold)
+  for(let j=0;j<6;j++){
+   const w=5+j
+   rect(-w-1,-22+j,2*w+3,3,ink)
+   rect(-w,-22+j,2*w+1,1,a);rect(-3,-22+j,7,1,white)
+  }
+  rect(-10,-14,3,2,'#68dfff');rect(9,-12,2,4,'#68dfff')
+ }else if(id===3){
+  panel(-8,-20,10,12,a);panel(-8,-14,18,8,a)
+  panel(-9,-7,20,3,white);rect(-8,-5,19,1,red)
+  for(let j=0;j<3;j++)rect(-5,-19+j*2,6,1,white)
+  rect(-13,-14,6,2,gold);rect(-11,-10,5,1,white)
+ }else if(id===4){
+  for(let j=0;j<6;j++)for(let d of [-1,1])rect(d*7-j/2,-23+j,j+1,2,ink)
+  panel(-8,-17,17,12,a);rect(-7,-16,5,6,white)
+  for(let d of [-1,1])rect(d*8-2,-9,6,1,ink)
+  rect(2,-9,2,2,'#eb6087')
+ }else if(id===5){
+  panel(-8,-21,16,17,'#8c3039');rect(-6,-20,13,3,white)
+  rect(-6,-16,2,11,gold);rect(-3,-15,10,9,a);rect(3,-21,2,6,red)
+ }else if(id===6){
+  panel(-7,-14,14,10,'#288597');panel(-4,-17,8,3,a)
+  for(let j=0;j<11;j++){
+   const w=j<4?j+2:12-j
+   rect(8-j,-24+j,w+2,2,ink);rect(9-j,-24+j,w,1,j%3?white:a)
+  }
+  rect(-6,-8,2,2,white)
+ }else if(id===7){
+  panel(-9,-16,18,12,'#3f3558');rect(-8,-15,16,2,gold)
+  for(let j=0;j<18;j++){
+   const h=-19-Math.floor(j*(step?0.08:0.23))
+   rect(j-9,h,1,4,ink);if(j%6<3)rect(j-9,h+1,1,2,white)
+  }
+  rect(-7,-7,14,1,white)
+ }else{
+  panel(-10,-15,7,8,white)
+  for(let i=0;i<15;i++){
+   const h=4+Math.floor(i/4)
+   rect(i-7,-12-h,1,h*2+1,ink);rect(i-7,-11-h,1,h*2-1,red)
+  }
+  panel(7,-20,3,17,white);rect(12,-14,2,5,gold)
+ }
+ for(let u of [-2,3]){rect(u-1,-13,4,4,ink);rect(u,-13,2,2,white)}
+ if(boss){
+  rect(-7,-27,15,4,ink);rect(-6,-26,13,2,gold)
+  for(let i=-6;i<=6;i+=6)rect(i,-29,2,4,gold)
+  rect(-4,-15,4,1,ink);rect(4,-15,4,1,ink)
+ }
  c.restore()
 }
 function world(w,h,id,cam,t){
