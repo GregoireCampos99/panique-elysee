@@ -262,6 +262,7 @@ function end(label){
  let key='best-v5-'+hero+'-'+rival,best=points
  if(!practicing)try{best=Math.max(points,Number(localStorage[key])||0);localStorage[key]=best}catch{}
  summary.textContent=practicing?instructions.textContent:points+L(' bulletins · Record personnel ',' ballots · Personal best ')+best
+ if(!practicing&&!paused&&p.hp>0)victoryTone()
  if(paused)finish.querySelector('.podium')?.setAttribute('hidden','')
  else podium(finish,p.hp>0?hero:rival,p.hp>0?rival:hero,rival)
  if(contenders&&!paused)headline.textContent=cast[p.hp>0?hero:rival][0]+L(' gagne la présidentielle !',' wins the presidency!')

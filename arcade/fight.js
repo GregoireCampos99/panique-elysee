@@ -135,6 +135,7 @@ function stop(state,w=-1){
  $('tally').textContent=names[selection[0]]+'  '+wins.join(' – ')+'  '+names[selection[1]]
  $('next').textContent=state==='pause'?L('Reprendre','Resume'):state==='over'?L('Revanche','Rematch'):L('Manche suivante','Next round')
  if(state==='over'){
+  if(w===0||!solo)victoryTone()
   podium($('intermission'),selection[w],selection[1-w],venueId())
   if(contenders)$('winner').textContent=cast[selection[w]][0]+L(' gagne la présidentielle !',' wins the presidency!')
  }else $('intermission').querySelector('.podium')?.setAttribute('hidden','')

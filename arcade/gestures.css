@@ -120,3 +120,38 @@ dialog:has(.podium:not([hidden])) button{padding:7px 10px}
  .courseVersus{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  .courseVersus #choices{grid-column:1/-1;grid-row:2}
 }
+
+@media(max-width:600px){
+ #setup .courseVersus,#setup .versus{margin:8px auto;gap:6px}
+ #setup .courseCorner canvas,#setup .corner canvas{height:52px}
+ #setup .courseCorner,#setup .corner{padding:2px;gap:2px}
+ #setup .corner strong,#setup .courseCorner strong{font-size:12px}
+ #setup .move{font-size:11px;padding:2px 3px;gap:3px}
+ #setup .move i{font-size:9px;min-width:36px}
+ #setup #choices,#setup #roster{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ #setup #choices .pick{min-height:44px;padding:3px 1px;font-size:10px}
+ #setup #choices .pick img,#setup #choices .pick span,.courseVersus~#detail,#setup>#scene{display:none}
+ #setup #roster canvas,#setup #choices canvas{width:36px}
+ #setup #selectTip,#setup #venueLabel,#setup .practiceMenu{margin:6px auto}
+ #setup #selectTip{font-size:11px}
+ #setup>#question,#setup>h1{margin:3px 0 8px;font-size:clamp(24px,8vw,36px)}
+ #setup .soundSwitch{margin-inline-start:6px}
+}
+@media(max-width:760px){
+ #setup .versus,#setup .courseVersus{margin:8px 0;gap:6px}
+ #setup #choices,#setup #roster{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ #setup .courseVersus #choices .pick canvas{position:static;width:34px;border:0}
+ #setup .courseVersus #choices .pick img,#setup .courseVersus #choices .pick span{display:none}
+ #setup .courseVersus #choices .pick{padding:2px 0;gap:0}
+ #setup .corner .hint{display:none}
+ #setup #rules,#setup #selectTip{margin:4px 0}
+ #setup>#launch,#setup>#go{min-height:44px;margin:3px 0;font-size:16px}
+}
+@media(max-width:760px) and (orientation:landscape){
+ #setup #choices,#setup #roster{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #setup>#scene{display:none}
+ #setup>h1,#setup>#question{font-size:25px;margin:0 0 4px}
+ #setup .corner canvas,#setup .courseCorner canvas{height:36px;object-fit:cover}
+ #setup .move{padding-block:0}
+ #setup .courseCorner{padding:2px}
+}

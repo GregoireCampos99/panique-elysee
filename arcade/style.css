@@ -62,3 +62,16 @@ button,.btn,nav a,select{touch-action:manipulation}
  #library{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
  #library select{font-size:16px}
 }
+
+@media(max-width:600px){
+ .hero .wrap{padding:23px 0 35px}
+ .hero h1{font-size:clamp(36px,10vw,54px);margin:6px 0}
+ .hero p{margin:7px 0 13px;font-size:14px}
+ #library{padding-top:12px}
+ #cards article{display:grid;grid-template-columns:100px minmax(0,1fr);gap:8px;align-items:center}
+ #cards article>a{align-self:stretch}
+ #cards article canvas{height:100%;object-fit:cover}
+ #cards .copy{padding:9px}
+ #cards .copy p{margin:3px 0;font-size:13px}
+ #cards .copy h3{margin:3px 0;font-size:16px}
+}

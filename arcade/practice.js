@@ -5,7 +5,7 @@ function practiceMenu(fight,train,play){
  const menu=document.createElement('details')
  menu.className='practiceMenu'
  menu.innerHTML='<summary></summary><p></p><button type="button"></button>'
- anchor.before(menu)
+ anchor.after(menu)
  const enter=menu.querySelector('button')
  enter.onclick=train
  const launch=document.createElement('button')

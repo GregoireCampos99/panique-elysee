@@ -329,7 +329,10 @@ function show(title,html,wide=false){
 }
 function step(s){
  beep(s.phase==="first"?490:880,.14)
- if(s.phase==='done'&&state.phase!=='done')metrics.finish()
+ if(s.phase==='done'&&state.phase!=='done'){
+  metrics.finish()
+  if(transfer(s).winner===s.player)victoryTone()
+ }
  state=s;response=null;armed=false;smearTarget=null;if(lobby)filter=-1;render(true)
 }
 function playURL(){
