@@ -26,11 +26,24 @@ const metrics=(()=>{
    }
   })
  }
- return {
+ const preference='panique-elysee:analytics-until:v1'
+ let remembered=false
+ const api={
+  get remembered(){return remembered},
+  remember(save){
+   remembered=false
+   try{
+    if(save&&enabled){
+     window.localStorage.setItem(preference,String(Date.now()+90*86400000))
+     remembered=true
+    }else window.localStorage.removeItem(preference)
+    return true
+   }catch{return false}
+  },
   available,get failed(){return failed},get enabled(){return enabled},
   toggle(value,inCampaign=false){
    enabled=available&&value===true
-   if(!enabled){playing=completed=false;return}
+   if(!enabled){playing=completed=false;api.remember(false);return}
    if(!opened){opened=true;hit('opens')}
    if(inCampaign){
     if(counted)playing=true
@@ -54,4 +67,13 @@ const metrics=(()=>{
    return Promise.all(keys.map(key=>request('get',key).catch(()=>null)))
   }
  }
+ // Only game pages can restore a prior explicit choice. Dashboard reads are passive.
+ if(live)try{
+  const until=Number(window.localStorage.getItem(preference))
+  if(available&&until>Date.now()&&until<=Date.now()+90*86400000){
+   remembered=true
+   api.toggle(true)
+  }else if(until)api.remember(false)
+ }catch{}
+ return api
 })()

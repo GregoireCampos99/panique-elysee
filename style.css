@@ -253,3 +253,13 @@ section{padding:0;min-width:0}
  .bestGroups div{grid-template-columns:65px 1fr auto;grid-template-rows:auto;text-align:left;padding:8px;font-size:14px}
 }
 .privacy{font-size:14px;margin:12px auto;line-height:1.6}.privacy label,.privacy input{cursor:pointer}.privacy input{vertical-align:middle;width:17px;height:17px;accent-color:var(--blue)}
+.difficulty{margin:12px auto;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.difficulty button{font-weight:bold;padding:9px 15px}
+.difficulty [aria-pressed=true]{background:var(--ink);color:var(--gold)}
+.difficulty small{flex-basis:100%;font-size:14px}
+.blind{background:var(--ink);color:var(--gold);padding:10px;font:bold 14px monospace}
+.copyTools{display:flex;justify-content:center;flex-wrap:wrap;gap:10px}
+.copyTools button{padding:11px;font-size:15px}
+#copied:not(:empty){display:block;padding-top:12px}
+.recap .verdict{margin-top:4px;color:var(--gold)}
+.privacy [hidden]{display:none}

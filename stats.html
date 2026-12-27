@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Campaign statistics · Panique à l’Élysée !</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=5">
 <style>
 article{max-width:860px;margin:6vh auto;padding:20px;text-align:left}
 h1{margin:20px 0}dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
@@ -47,10 +47,10 @@ p{max-width:72ch}#status{font-size:14px}
 <details>
 <summary>What gets sent when I opt in?</summary>
 <p>The French and English games share five public <a href="https://v2.jasoncameron.dev/abacus/" rel="noreferrer">Abacus</a> counters. The game sends a counter name without cookies, a referrer or a player ID. Abacus receives your IP address and browser headers. Candidates, answers, scores and copied text stay out of the counters.</p>
-<p>Uncheck the box to stop counting. Previous totals remain. Consent resets on reload. Do Not Track and Global Privacy Control disable counting, as do offline and itch.io games. Public counts are approximate because requests can be missed or repeated.</p>
+<p>Uncheck the box to stop counting. Previous totals remain. Consent resets on reload unless you explicitly save it for 90 days in this browser. Only the expiry date is stored. Do Not Track and Global Privacy Control disable counting, as do offline and itch.io games. Public counts are approximate because requests can be missed or repeated.</p>
 </details>
 </article>
-<script src="stats.js?v=3"></script>
+<script src="stats.js?v=5"></script>
 <script>
 const refresh=document.querySelector('#refresh'),statusLine=document.querySelector('#status')
 async function readTotals(){

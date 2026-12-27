@@ -1,5 +1,6 @@
 'use strict'
 const board=document.querySelector('#board'),modal=document.querySelector('#modal'),dialog=document.querySelector('dialog'),tip=document.querySelector('#tip')
+let expert=false
 let state=startRace(9),lobby=true,filter=-1,armed=false,response=null
 const pct=n=>isEnglish?n.toFixed(2)+"%":n.toFixed(2).replace('.',',')+' %'
 const sign=n=>n>0?'+'+n:String(n)
@@ -42,8 +43,10 @@ function matrix(){
 }
 function privacyControl(){
  if(!metrics.available)return ''
- return `<div class="privacy"><label><input type="checkbox" id="countGames" ${metrics.enabled?'checked':''}> ${L('Autoriser le comptage anonyme pour cette page','Allow anonymous counts on this page')}</label>
+ return `<div class="privacy"><label><input type="checkbox" id="countGames" ${metrics.enabled?'checked':''}> ${L('Autoriser le comptage anonyme pour ce jeu','Allow anonymous counts for this game')}</label>
  <button class="link" data-do="privacy">${L('Confidentialité','Privacy details')}</button>
+ <div id="saveConsent" ${metrics.enabled?'':'hidden'}><label><input id="rememberCounts" type="checkbox" ${metrics.remembered?'checked':''}> ${L('Mémoriser mon accord 90 jours sur ce navigateur','Remember my consent for 90 days in this browser')}</label>
+ <small id="saveError" hidden>${L('Impossible de modifier la préférence enregistrée.','Could not update the saved preference.')}</small></div>
  <small id="countWarning" role="status" ${metrics.failed&&metrics.enabled?'':'hidden'}>${L('Comptage indisponible. Vous pouvez continuer à jouer.','Counting unavailable. You can keep playing.')}</small></div>`
 }
 function choose(){
@@ -51,6 +54,9 @@ function choose(){
  return `${skyline()}<div class="label">${L("Élection présidentielle · 2027","French presidential election · 2027")}</div><h1>${L("À vous de faire campagne","Hit the campaign trail")}</h1>
  <p>${L("Choisissez votre candidat dans le classement. Huit événements, deux places au second tour et un seul fauteuil.","Pick a candidate from the polls. Eight events, two spots in the runoff and one very comfortable chair.")}</p>
  <div class="candidate">${photo(i)}<div><h2>${names[i]}</h2><strong>${pct(score(i))}${L(" au départ"," at the start")}</strong>${ability(i)}</div></div>
+ <div class="difficulty" role="group" aria-label="${L('Difficulté','Difficulty')}">
+ <button data-do="standard" aria-pressed="${!expert}">${L('Classique','Standard')}</button><button data-do="expert" aria-pressed="${expert}">★ Expert</button>
+ <small>${expert?L('Aucun aperçu des effets sur les factions, même au débat.','No faction previews, even in the runoff debate.'):L('Comparez les effets sur les factions avant de répondre.','Preview faction effects before answering.')}</small></div>
  <button class="primary" data-do="start">${L("Faire campagne →","Start campaign →")}</button>
  ${privacyControl()}
  <p class="note">${L("Départ national · Toluna Harris Interactive, 15–17 déc. 2026, hypothèse Attal et Philippe. Les personnages hors sondage démarrent à 0 %. Les profils et les votes par sexe, âge et faction sont simulés.","National baseline · Toluna Harris Interactive, 15–17 December 2026, Attal and Philippe scenario. Candidates outside the poll start at 0%. Voting patterns by gender, age and faction are simulated.")}</p>
@@ -103,6 +109,7 @@ function impactValue(value,diff,invert){
  return `<span class="number">${Math.round(value)} <b class="${diff===0?'flat':good?'positive':'negative'}">${diff?symbol(diff>0?'up':'down')+Math.abs(diff):'—'}</b></span>`
 }
 function preview(i){
+ if(expert)return ''
  const me=player(),active=i!==null
  const next=active?answer(state,i,armed):state
  const focus=state.spotlight[state.turn]
@@ -129,7 +136,7 @@ function meeting(){
  <div class="label">${debate?L("Débat du second tour","Runoff debate"):L("Tour ","Turn ")+(t+1)+' / 8'}${e[5]?' · '+e[5]:''}</div>
  <h1>${e[0]}</h1><p>${e[1]}</p>
  <div class="answers">${state.order[t].map((id,k)=>`<button data-answer="${id}" aria-pressed="${response===id}"><b>${'ABC'[k]}</b>${e[2+id][0]}</button>`).join('')}</div>
- <div id="effects">${preview(response)}</div>
+ ${expert?`<div class="blind">★ EXPERT · ${L('Effets masqués','Faction previews off')}</div>`:`<div id="effects">${preview(response)}</div>`}
  ${riskControls()}<div class="actions"><button data-do="power" aria-pressed="${armed}" ${state.used.includes(i)?'disabled':''}>★ ${powerName(i)} · ${state.used.includes(i)?L("utilisé","used"):armed?L("activé","active"):L("1 usage","one use")}</button>
  <button class="primary" data-do="next" ${response===null?'disabled':''}>${debate?L("Dépouiller","Count votes"):smearTarget===null?L("Répondre","Confirm answer"):L("Répondre et attaquer","Answer & attack")} →</button></div>
  ${passive(i)}<button class="link" data-do="ability">${L("Effet du pouvoir","What does this power do?")}</button> ${previous()}`
@@ -142,13 +149,15 @@ function resultCard(r){
  const delta=Number(stats.swing.toFixed(2))
  const status=k<0?L('Élimination','Eliminated'):r.winner===null?L('Égalité','Tie'):r.winner===id?L('Victoire','Winner'):L('Finaliste','Runner-up')
  return `<div class="share">
- <div class="recap">${photo(id)}<div><small>${L('Panique à l’Élysée !','Panic at the Élysée!')} · ${status}</small><strong>${names[id]}</strong></div>
+ <div class="recap">${photo(id)}<div><small>${L('Panique à l’Élysée !','Panic at the Élysée!')} · ${expert?'★ Expert':L('Classique','Standard')}</small><strong>${names[id]}</strong><small class="verdict">${status}</small></div>
  <b>${pct(k<0?score(id):r.shares[k])}<small>${k<0?L('1er tour','Round 1'):L('2e tour','Runoff')}</small></b></div>
  <div class="rankline">${L('1er tour','Round 1')} · #${stats.rank}/${names.length} · ${pct(score(id))} · ${sign(delta).replace('.',L(',','.'))} pts ${L('depuis le départ','since launch')}</div>
  <b>${L('Mes meilleurs scores au premier tour','My strongest groups in round 1')}</b>
  <div class="bestGroups">${stats.groups.map((g,j)=>`<div><small>${labels[j]}</small><b>${g.name}</b><strong>${pct(g.value)}</strong></div>`).join('')}</div>
  <a href="${href}" target="_blank" rel="noopener noreferrer">${url?L('Jouer','Play'):L('Lien provisoire','Placeholder link')} · ${href}</a>
- <div><button class="primary" data-do="copy">${L('Copier mon résultat','Copy my result')}</button><small id="copied" aria-live="polite"></small></div>
+ <div class="copyTools"><button class="primary" data-do="copyImage">${L('Copier la carte','Copy card')}</button>
+ <button data-do="copy">${L('Copier mon résultat en texte','Copy my result as text')}</button><button data-do="download">${L('Enregistrer le PNG','Save PNG')}</button></div>
+ <small id="copied" aria-live="polite"></small>
  <details><summary>${L('Aperçu du texte à partager','Preview share text')}</summary><textarea readonly id="summary" aria-label="${L('Résumé du résultat','Result summary')}"></textarea></details></div>`
 }
 function runoff(){
@@ -181,7 +190,7 @@ function render(top=false){
  const summary=board.querySelector('#summary')
  if(summary){
    const url=playURL()
-   summary.value=resultText(state,url||L('Lien provisoire · ','Placeholder link · ')+placeholderURL,isEnglish?english:null)
+   summary.value=resultText(state,url||L('Lien provisoire · ','Placeholder link · ')+placeholderURL,isEnglish?english:null,expert)
  }
  board.querySelector('.list').scrollTop=pos
  if(top)window.scrollTo(0,0)
@@ -209,7 +218,22 @@ function playURL(){
  return ''
 }
 const commands={
+ standard(){if(lobby){expert=false;render()}},
+ expert(){if(lobby){expert=true;render()}},
  language(){setLanguage(!isEnglish);render()},
+ download(){saveCard(drawCard())},
+ async copyImage(){
+  const notice=document.querySelector('#copied'),canvas=drawCard()
+  try{
+   const png=new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(),'image/png'))
+   await navigator.clipboard.write([new ClipboardItem({'image/png':png,'text/plain':new Blob([document.querySelector('#summary').value],{type:'text/plain'})})])
+   metrics.copy()
+   notice.textContent=L('Carte copiée ! Collez-la dans votre conversation.','Card copied! Paste it into your chat.')
+  }catch{
+   saveCard(canvas)
+   notice.textContent=L('Copie indisponible. Téléchargement du PNG lancé.','Clipboard unavailable. PNG download started.')
+  }
+ },
  async copy(){
    const field=document.querySelector('#summary'),notice=document.querySelector('#copied')
    let copied=false
@@ -225,8 +249,8 @@ const commands={
    notice.textContent=copied?L("Résultat copié !","Result copied!"):L("Texte sélectionné. Utilisez la commande Copier de votre appareil.","Text selected. Use your device’s Copy command.")
  },
  privacy(){show(L('Comptage facultatif','Optional counts'),L(
-  '<p>Avec votre accord, Abacus ajoute une unité à des compteurs publics lors de l’ouverture de la page, au début et à la fin des parties, lors des nouvelles parties et à la première copie réussie de chaque résultat.</p><p>Aucun identifiant, cookie, candidat, choix ou score envoyé par le jeu. Comme tout service web, Abacus reçoit votre adresse IP et les en-têtes du navigateur. Décochez la case pour arrêter. Votre accord expire au rechargement.</p>',
-  '<p>If you opt in, Abacus increments public totals for page opens, campaign starts, finishes, replays and the first successful copy of each result.</p><p>The game sends no identifiers, cookies, candidates, choices or scores. Like any web service, Abacus receives your IP address and browser headers. Uncheck the box to stop. Consent resets on reload.</p>')+
+  '<p>Avec votre accord, Abacus ajoute une unité à des compteurs publics lors de l’ouverture de la page, au début et à la fin des parties, lors des nouvelles parties et à la première copie réussie de chaque résultat.</p><p>Aucun identifiant, cookie, candidat, choix ou score envoyé par le jeu. Comme tout service web, Abacus reçoit votre adresse IP et les en-têtes du navigateur. Décochez la case pour arrêter. Votre accord expire au rechargement, sauf si vous choisissez de le mémoriser. Seule la date d’expiration est enregistrée localement pendant 90 jours.</p>',
+  '<p>If you opt in, Abacus increments public totals for page opens, campaign starts, finishes, replays and the first successful copy of each result.</p><p>The game sends no identifiers, cookies, candidates, choices or scores. Like any web service, Abacus receives your IP address and browser headers. Uncheck the box to stop. Consent resets on reload unless you choose to remember it. Only the expiry date is stored locally for 90 days.</p>')+
   '<a href="https://v2.jasoncameron.dev/abacus/" target="_blank" rel="noreferrer">Abacus</a>')},
  start(){metrics.start();lobby=false;step(startRace(player()))},
  restart(){if(!lobby&&state.phase!=='done')show(L("Abandonner cette campagne ?","Abandon this campaign?"),L("<button data-do=\"home\">Retour au choix du candidat</button>","<button data-do=\"home\">Choose a different candidate</button>"));else commands.home()},
@@ -244,7 +268,7 @@ const commands={
  source(){show(L("Le point de départ","Starting poll"),`<p>${L("Toluna Harris Interactive pour M6, RTL et L’Express. Terrain du 15 au 17 décembre 2026. Hypothèse avec Gabriel Attal et Édouard Philippe. Base de 1 347 inscrits certains de voter et ayant exprimé un choix.","Toluna Harris Interactive for M6, RTL and L’Express. Fieldwork ran from 15 to 17 December 2026. This scenario includes both Gabriel Attal and Édouard Philippe. It covers 1,347 registered voters who were certain to vote and expressed a preference.")}</p><p><a target="_blank" rel="noopener" href="https://www.commission-des-sondages.fr/files/notices/2026/decembre/10442-pres-iv-toluna-harris-interactive-20-decembre.pdf">${L("Commission des sondages · notice 10442","French polling commission · filing 10442")}</a></p><p>${L("Photographie datée, sans mise à jour automatique. Les 0 % hors enquête sont une convention du jeu. Factions, poids, réactions, consignes et résultats sont fictifs.","This poll is a snapshot with no automatic updates. A 0% start means the candidate was outside the poll. Factions, weights, reactions, endorsements and results are fictional.")}</p>`+ranking(initial).filter(r=>r.score>0).map(r=>names[r.id]+' · '+pct(r.score)).join('<br>'))},
  rules(){show(L("La règle du jeu","How to play"),`<p>${L("Choisissez un nom dans les intentions de vote. Parmi 75 sujets, chaque campagne tire cinq questions nationales et trois rencontres avec des partenaires différents. Un sixième sujet national est réservé au débat final. Comparez trois réponses et validez-en une. Les autres candidats jouent aussi et disposent de leur propre pouvoir.","Pick a name in the polls. Each campaign draws five domestic questions and three different international partners from a pool of 75 scenarios. A sixth domestic question is reserved for the final debate. Compare three answers and confirm one. Your rivals also campaign and have powers of their own.")}</p>
  <p>${L("La courbe suit votre score national. La jauge gauche-droite résume les réponses favorables aux communistes et écologistes ou aux conservateurs et nationalistes. Elle ne donne aucun bonus.","The chart tracks your national vote. The left–right gauge compares how your answers favour Communists and Greens versus Conservatives and Nationalists. The gauge itself gives no bonus.")}</p>
- <p>${L("La faction étoilée réagit plus fortement. Les trois principaux rivaux font campagne partout. Au-delà de 14 %, les mauvaises réponses coûtent davantage. Les opinions se rapprochent progressivement de 40 en approbation et de 35 en haine avant chaque réponse du premier tour.","The starred faction reacts more strongly. Your three leading rivals campaign nationwide. Above 14%, unpopular answers hurt more. Before each first-round answer, approval drifts towards 40 and hatred towards 35.")}</p>
+ <p>${L("En mode Expert, les effets de chaque réponse sont masqués avant validation. Les règles de calcul restent les mêmes. La faction étoilée réagit plus fortement. Les trois principaux rivaux font campagne partout. Au-delà de 14 %, les mauvaises réponses coûtent davantage. Les opinions se rapprochent progressivement de 40 en approbation et de 35 en haine avant chaque réponse du premier tour.","Expert mode hides the preview before you commit. Scoring stays the same. The starred faction reacts more strongly. Your three leading rivals campaign nationwide. Above 14%, unpopular answers hurt more. Before each first-round answer, approval drifts towards 40 and hatred towards 35.")}</p>
  <p>${L("Le coup bas est facultatif. Choisissez un adversaire et validez votre réponse pour tenter votre chance. Le résultat apparaît dans le journal.","The smear is optional. Choose a rival and confirm your answer to take the risk. The campaign log records the outcome.")}</p>
  <p>${L("Votre passif est toujours actif. Il augmente les gains de voix dans le groupe indiqué et l’attrait de votre candidature pour les reports au second tour. Un bonus de 10 % transforme 100 voix gagnées en 110, sans changer les intentions de vote de départ.","Your passive trait always applies. It boosts new votes and runoff appeal in the named group. A 10% bonus turns 100 new votes into 110 without changing the starting poll.")}</p>
  <p>${L("Les répartitions par sexe et par âge sont fictives. Chaque électeur est compté dans une faction, une tranche d’âge et un groupe de sexe. Les colonnes se lisent séparément.","The gender and age breakdowns are fictional. Each voter belongs to one faction, one age group and one gender group. Read each column separately.")}</p>
@@ -265,14 +289,25 @@ document.addEventListener('click',e=>{
  else commands[d.do]?.()
 })
 board.addEventListener('change',e=>{
- if(e.target.id==='countGames'){metrics.toggle(e.target.checked,!lobby&&state.phase!=='done');document.querySelector('#countWarning').hidden=!metrics.enabled||!metrics.failed;return}
+ if(e.target.id==='countGames'){
+  metrics.toggle(e.target.checked,!lobby&&state.phase!=='done')
+  document.querySelector('#saveConsent').hidden=!metrics.enabled
+  document.querySelector('#rememberCounts').checked=metrics.remembered
+  document.querySelector('#countWarning').hidden=!metrics.enabled||!metrics.failed
+  return
+ }
+ if(e.target.id==='rememberCounts'){
+  document.querySelector('#saveError').hidden=metrics.remember(e.target.checked)
+  e.target.checked=metrics.remembered
+  return
+ }
  if(e.target.id==='target'){smearTarget=+e.target.value;return}
  if(e.target.id==='filter'){filter=+e.target.value;board.querySelector('aside').outerHTML=polls();tip.hidden=true}
 })
 function hover(e){
  const b=e.target.closest('button')
  if(!b)return
- if(b.hasAttribute('data-answer'))document.querySelector('#effects').innerHTML=preview(+b.dataset.answer)
+ if(!expert&&b.hasAttribute('data-answer'))document.querySelector('#effects').innerHTML=preview(+b.dataset.answer)
  if(!b.hasAttribute('data-person')||innerWidth<900)return
  tip.innerHTML=profile(+b.dataset.person)
  tip.hidden=false
@@ -284,10 +319,70 @@ function leave(e){
  const b=e.target.closest('button')
  if(!b||b.contains(e.relatedTarget))return
  tip.hidden=true
- if(b.hasAttribute('data-answer'))document.querySelector('#effects').innerHTML=preview(response)
+ if(!expert&&b.hasAttribute('data-answer'))document.querySelector('#effects').innerHTML=preview(response)
 }
 for(const event of ['mouseover','focusin'])board.addEventListener(event,hover)
 for(const event of ['mouseout','focusout'])board.addEventListener(event,leave)
 document.addEventListener('scroll',()=>tip.hidden=true,true)
 setLanguage(isEnglish)
 render()
+
+// Draw the shareable score sheet locally. No external images or tracking pixels.
+function drawCard(){
+ const canvas=document.createElement('canvas')
+ canvas.width=1200;canvas.height=900
+ const ctx=canvas.getContext('2d'),ink='#152445',paper='#fff9e8',gold='#ffdb62',mint='#70edbd'
+ const me=player(),r=transfer(state),k=state.finalists.indexOf(me),win=r.winner===me
+ const stats=campaignStats(state,isEnglish?english:data)
+ const box=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+ function line(value,x,y,size,color,max,align='left'){
+  ctx.textAlign=align;ctx.fillStyle=color
+  ctx.font='bold '+size+'px "Courier New",monospace'
+  ctx.fillText(value,x,y,max)
+ }
+ box(0,0,1200,900,ink)
+ for(let i=0;i<3;i++)box(i*400,0,400,14,['#3969ea',paper,'#f05149'][i])
+ line(L('PANIQUE À L’ÉLYSÉE !','PANIC AT THE ÉLYSÉE!'),54,85,48,paper,780)
+ box(870,38,276,62,gold)
+ line(expert?'★ EXPERT':L('CLASSIQUE','STANDARD'),1008,81,34,ink,252,'center')
+ const verdict=k<0?L('ÉLIMINATION · 1ER TOUR','ELIMINATED · ROUND 1'):r.winner===null?L('ÉGALITÉ','TIE'):win?L('VICTOIRE · 2E TOUR','ELECTED · RUNOFF'):L('FINALISTE · 2E TOUR','RUNNER-UP · RUNOFF')
+ line(verdict,54,179,34,gold,680)
+ line(names[me],50,260,67,paper,695)
+ line(pct(k<0?score(me):r.shares[k]),1146,244,92,mint,373,'right')
+ const quote=win?L('Les promesses seront livrées séparément.','Campaign promises sold separately.'):L('Je quitte la politique. Jusqu’à lundi.','I’m leaving politics. Until Monday.')
+ line(quote,54,321,33,paper,1090)
+ box(44,365,1112,174,'#253c65')
+ const points=[opening[me],...state.log.slice(0,8).map(x=>x.after)]
+ const delta=Number(stats.swing.toFixed(2))
+ line(L('1ER TOUR','ROUND 1')+'  #'+stats.rank+'/'+names.length,74,421,34,paper,375)
+ line(pct(score(me)),74,496,56,gold,245)
+ line(sign(delta).replace('.',L(',','.'))+' pts',328,490,30,mint,152)
+ const high=Math.max(...points,1),y=v=>Math.round(507-v/high*106)
+ points.forEach((v,i)=>{
+  const x=520+74*i,h=y(v)
+  box(x-1,396,2,118,'#48628d')
+  if(i){
+   const prev=y(points[i-1])
+   box(x-74,prev-3,74,6,mint)
+   box(x-3,Math.min(h,prev),6,Math.abs(prev-h),mint)
+  }
+  box(x-8,h-8,16,16,i===8?gold:paper)
+ })
+ line(L('MES MEILLEURS SCORES AU 1ER TOUR','MY STRONGEST GROUPS IN ROUND 1'),48,598,32,paper,1100)
+ stats.groups.forEach((g,i)=>{
+  const x=44+i*375
+  box(x,626,362,132,paper)
+  line(g.name,x+181,676,31,ink,335,'center')
+  line(pct(g.value),x+181,733,45,'#1a46ae',335,'center')
+ })
+ box(0,800,1200,100,gold)
+ line(L('À VOUS DE JOUER →','YOUR TURN →'),44,861,34,ink,325)
+ line(playURL()||placeholderURL,1152,860,29,ink,748,'right')
+ return canvas
+}
+function saveCard(canvas){
+ const a=document.createElement('a')
+ a.href=canvas.toDataURL('image/png')
+ a.download='panique-'+(expert?'expert':'standard')+'.png'
+ a.click()
+}

@@ -238,21 +238,27 @@ function campaignStats(s,labels=data){
    best(labels.demographics.slice(2),shares.slice(2))]
  }
 }
-function resultText(s,link='',en=null){
+function resultText(s,link='',en=null,expert=false){
  if(s.phase!=='done')throw Error('Scrutin en cours')
  const r=transfer(s),me=s.player,k=s.finalists.indexOf(me),win=s.finalists.indexOf(r.winner)
  const choose=(fr,eng)=>en?eng:fr
  const pct=x=>en?x.toFixed(2)+'%':x.toFixed(2).replace('.',',')+' %'
  const stats=campaignStats(s,en||data)
  const camp=(en||data).factions.filter((_,f)=>win>=0&&r.byFaction[f][win]>r.byFaction[f][1-win])
+ const won=r.winner===me
+ const headline=won?choose('Victoire !','Elected!'):k<0?choose('Élimination','Eliminated'):win<0?choose('Égalité','Tie'):choose('Finaliste','Runner-up')
+ const delta=Number(stats.swing.toFixed(2))
+ const change=(delta>0?'+':'')+(en?String(delta):String(delta).replace('.',','))+' pts'
  return [
-  choose('Panique à l’Élysée ! 🇫🇷','Panic at the Élysée! 🇫🇷'),
-  data.names[me]+' · '+choose('1er tour ','Round 1 ')+pct(sum(s.votes[me]))+' · #'+stats.rank+'/'+data.names.length+' · '+(k<0?choose('élimination','Eliminated'):choose('qualification','Qualified')),
-  k<0?choose('Ma consigne · ','My endorsement · ')+(data.names[s.endorsements[me]]||choose('vote libre','No endorsement')):choose('2e tour · ','Runoff · ')+pct(r.shares[k]),
-  choose('Mes meilleurs scores au 1er tour · ','My strongest groups in round 1 · ')+stats.groups.map(g=>g.name+' '+pct(g.value)).join(' · '),
-  win<0?choose('Égalité au second tour','Runoff tie'):choose('Victoire de ','Winner · ')+data.names[r.winner]+' · '+pct(r.shares[win]),
+  choose('🇫🇷 Panique à l’Élysée !','🇫🇷 Panic at the Élysée!')+' · '+(expert?'★ Expert':choose('Classique','Standard')),
+  (won?'🏆 ':'')+data.names[me]+' · '+headline+(k<0?'':' · '+pct(r.shares[k])),
+  choose('1er tour','Round 1')+' · #'+stats.rank+'/'+data.names.length+' · '+pct(sum(s.votes[me]))+' ('+change+')'+(k>=0?choose(' · qualification',' · Qualified'):''),
+  k<0?choose('Ma consigne · ','My endorsement · ')+(data.names[s.endorsements[me]]||choose('vote libre','No endorsement')):choose('2e tour · ','Runoff · ')+data.names[s.finalists[1-k]]+' '+pct(r.shares[1-k]),
+  k>=0?'':win<0?choose('Égalité au second tour','Runoff tie'):choose('Victoire de ','Winner · ')+data.names[r.winner]+' · '+pct(r.shares[win]),
+  '\n'+choose('Mes meilleurs scores au 1er tour','My strongest groups in round 1'),
+  stats.groups.map(g=>g.name+' '+pct(g.value)).join(' · '),
   win<0?'':choose('Coalition gagnante · ','Winning coalition · ')+camp.join(', '),
-  link
+  link?'\n'+choose('À vous de jouer → ','Your turn → ')+link:''
  ].filter(Boolean).join('\n')
 }
 if(typeof module!=='undefined')module.exports={campaignStats,attackChance,efficiency,splitVotes,resultText,startRace,ranking,answer,proceed,transfer,change,sum}
