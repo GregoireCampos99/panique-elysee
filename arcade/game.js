@@ -98,6 +98,7 @@ function showGuide(boss){
  c=previous
 }
 function speak(id,boss){
+ if(boss)setBossMusic(true)
  showGuide(boss)
  gestures.reset();active=false;keys={};p.buffer=0
  speaker.src=portrait(id)
@@ -114,6 +115,7 @@ proceed.onclick=continueGame
 speech.oncancel=e=>{e.preventDefault();continueGame()}
 
 function select(second){
+ setBossMusic(false)
  active=false;paused=false;finish.close();document.body.classList.remove('playing')
  training.mode(false);training.translate()
  setup.hidden=false;run.hidden=true;picking=second
@@ -233,6 +235,7 @@ function drawHazards(){
 
 const W=400,H=208,floor=179,maxHearts=5
 function start(train=false){
+ setBossMusic(false)
  gestures.reset()
  training.mode(train)
  if(!train)metrics.start()
@@ -251,6 +254,7 @@ function start(train=false){
  active=true;paused=false;window.scrollTo(0,0);draw();if(!train)speak(hero,false)
 }
 function end(label){
+ if(label!=='Paused')setBossMusic(false)
  if(!practicing&&label!=='Paused')metrics.finish()
  gestures.reset();paused=label==='Paused';active=false;keys={}
  outcome.textContent=cast[hero][0]+' vs '+cast[rival][0]

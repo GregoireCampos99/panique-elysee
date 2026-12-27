@@ -17,10 +17,19 @@ function soundSwitch(host){
   b.setAttribute('aria-pressed',String(!muted))
  }
  function unlock(){
-  try{sfx??=new (window.AudioContext||window.webkitAudioContext)();if(sfx.state==='suspended')sfx.resume().then(syncMusic).catch(()=>{});else syncMusic()}catch{}
+  try{
+   if(!sfx){
+    sfx=new (window.AudioContext||window.webkitAudioContext)()
+    sfx.addEventListener('statechange',syncMusic)
+   }
+   if(sfx.state==='running')syncMusic()
+   else sfx.resume().then(syncMusic).catch(()=>{})
+  }catch{}
  }
- document.addEventListener('pointerdown',unlock,{once:true})
- document.addEventListener('keydown',unlock,{once:true})
+ // Touch activation arrives on release. Keep listening so interrupted audio can recover.
+ for(const event of ['pointerup','touchend','click','keydown']){
+  document.addEventListener(event,unlock,{capture:true,passive:true})
+ }
  document.addEventListener('click',e=>{if(e.target.closest('button'))beep()})
  b.onclick=()=>{muted=!muted;sync();unlock();syncMusic();try{localStorage.arcadeSilent=muted?'1':'0'}catch{}}
  b.style.cssText='padding:6px 10px;min-width:40px'
@@ -42,7 +51,12 @@ const arcadeThemes={
 }
 const soundPage=location.pathname.split('/').pop()
 const theme=arcadeThemes[soundPage==='fight.html'?'fight':soundPage==='play.html'?'course':'election']
-let musicBus,musicTimer,musicBeat=0,nextNote=0
+let musicBus,musicTimer,musicBeat=0,nextNote=0,bossMusic=false
+function setBossMusic(active){
+ if(bossMusic===active)return
+ bossMusic=active
+ nextNote=sfx?sfx.currentTime+.14:0
+}
 function tone(note,time,length,volume,type){
  if(!note)return
  const osc=sfx.createOscillator(),gain=sfx.createGain()
@@ -56,7 +70,7 @@ function tone(note,time,length,volume,type){
  osc.stop(time+length+.015)
 }
 function scheduleMusic(){
- const step=30/theme.bpm
+ const step=30/(bossMusic&&theme===arcadeThemes.course?184:theme.bpm)
  // Skip elapsed notes after the browser throttles a background tab.
  if(nextNote<sfx.currentTime)nextNote=sfx.currentTime+.02
  while(nextNote<sfx.currentTime+.14){
