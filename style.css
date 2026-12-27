@@ -242,7 +242,7 @@ section{padding:0;min-width:0}
 .bestGroups div{background:white;display:grid;grid-template-rows:auto 1fr auto;align-items:center;padding:10px 4px;gap:5px}
 .bestGroups strong,.share a{color:var(--blue)}
 .share a{display:inline-block;font-size:14px;margin:4px 0 12px}
-.share details{margin:10px 0 0;font-size:14px}
+.share textarea[hidden]{display:none}
 .share textarea{height:240px;text-align:left}
 @media(max-width:650px){
  .recap{gap:7px;padding:10px}
@@ -258,7 +258,7 @@ section{padding:0;min-width:0}
 .difficulty [aria-pressed=true]{background:var(--ink);color:var(--gold)}
 .difficulty small{flex-basis:100%;font-size:14px}
 .blind{background:var(--ink);color:var(--gold);padding:10px;font:bold 14px monospace}
-.copyTools{display:flex;justify-content:center;flex-wrap:wrap;gap:10px}
+.copyTools{margin-top:16px}
 .copyTools button{padding:11px;font-size:15px}
 #copied:not(:empty){display:block;padding-top:12px}
 .recap .verdict{margin-top:4px;color:var(--gold)}

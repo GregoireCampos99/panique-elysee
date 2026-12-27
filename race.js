@@ -145,7 +145,6 @@ const publicGame='https://gregoirecampos99.github.io/panique-elysee/'
 function resultCard(r){
  const id=player(),k=state.finalists.indexOf(id),stats=campaignStats(state,isEnglish?english:data)
  const labels=L(['Faction','Sexe','Âge'],['Faction','Gender','Age'])
- const url=playURL(),href=url.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
  const delta=Number(stats.swing.toFixed(2))
  const status=k<0?L('Élimination','Eliminated'):r.winner===null?L('Égalité','Tie'):r.winner===id?L('Victoire','Winner'):L('Finaliste','Runner-up')
  return `<div class="share">
@@ -154,15 +153,9 @@ function resultCard(r){
  <div class="rankline">${L('1er tour','Round 1')} · #${stats.rank}/${names.length} · ${pct(score(id))} · ${sign(delta).replace('.',L(',','.'))} pts ${L('depuis le départ','since launch')}</div>
  <b>${L('Mes meilleurs scores au premier tour','My strongest groups in round 1')}</b>
  <div class="bestGroups">${stats.groups.map((g,j)=>`<div><small>${labels[j]}</small><b>${g.name}</b><strong>${pct(g.value)}</strong></div>`).join('')}</div>
- <a href="${href}" target="_blank" rel="noopener noreferrer">${L('Jouer','Play')} · ${href}</a>
- <div class="copyTools">
- ${navigator.share?`<button class="primary" data-do="sharePost">${L('Partager avec le lien','Share with link')}</button>`:''}
- <button data-do="copyLink">${L('Copier le lien','Copy link')}</button>
- <button class="${navigator.share?'':'primary'}" data-do="copyImage">${L('Copier la carte','Copy card')}</button>
- <button data-do="copy">${L('Copier mon résultat en texte','Copy my result as text')}</button><button data-do="download">${L('Enregistrer le PNG','Save PNG')}</button></div>
- <p class="note">${L('Pour un lien cliquable, collez la carte puis le lien dans le texte de la publication. Si le lien disparaît, le QR code reste sur la carte.','For a clickable link, paste the card first, then paste the link into your post. The QR code stays on the image even if the app drops the link.')}</p>
+ <div class="copyTools"><button class="primary" data-do="copy">${L('Copier mes résultats','Copy my results')}</button></div>
  <small id="copied" aria-live="polite"></small>
- <details><summary>${L('Aperçu du texte à partager','Preview share text')}</summary><textarea readonly id="summary" aria-label="${L('Résumé du résultat','Result summary')}"></textarea></details></div>`
+ <textarea hidden readonly id="summary" aria-label="${L('Résumé du résultat','Result summary')}"></textarea></div>`
 }
 function runoff(){
  const [a,b]=state.finalists,r=transfer(state),done=state.phase==='done',me=player()
@@ -233,65 +226,40 @@ const commands={
  standard(){if(lobby){expert=false;render()}},
  expert(){if(lobby){expert=true;render()}},
  language(){setLanguage(!isEnglish);render()},
- download(){saveCard(drawCard())},
- async copyLink(){
-  const notice=document.querySelector('#copied'),url=playURL()
-  try{
-   await navigator.clipboard.writeText(url)
-   notice.textContent=L('Lien copié ! Collez-le dans votre publication.','Link copied! Paste it into your post.')
-  }catch{
-   const input=document.createElement('input')
-   input.readOnly=true;input.value=url
-   input.setAttribute('aria-label',L('Lien du jeu','Game link'))
-   notice.textContent=L('Copiez ce lien : ','Copy this link ')
-   notice.append(input);input.focus();input.select()
-  }
- },
- async sharePost(){
-  const notice=document.querySelector('#copied')
-  const payload={title:L('Panique à l’Élysée !','Panic at the Élysée!'),url:playURL(),text:postCaption()}
-  try{
-   if(navigator.canShare){
-    const file=new File([await cardBlob(drawCard())],'panique.png',{type:'image/png'})
-    const withCard={...payload,files:[file]}
-    if(navigator.canShare(withCard))payload.files=[file]
-   }
-   await navigator.share(payload)
-   notice.textContent=payload.files?L('Vérifiez que le lien figure dans la publication.','Check that your app included the link.'):L('Lien et texte uniquement. Utilisez « Enregistrer le PNG » pour joindre la carte.','Link and text only. Use Save PNG to attach the card.')
-  }catch(error){
-   notice.textContent=error.name==='AbortError'?'':L('Utilisez « Copier le lien » et joignez la carte.','Use Copy link and attach the card.')
-  }
- },
- async copyImage(){
-  const notice=document.querySelector('#copied'),canvas=drawCard()
-  try{
-   const png=cardBlob(canvas)
-   const link=document.querySelector('.share a').cloneNode(false)
-   link.textContent=playURL()
-   const image=document.createElement('img')
-   image.src=canvas.toDataURL('image/png');image.alt=postCaption();image.width=600
-   link.prepend(image,document.createElement('br'))
-   await navigator.clipboard.write([new ClipboardItem({'image/png':png,'text/html':new Blob([link.outerHTML],{type:'text/html'}),'text/plain':new Blob([document.querySelector('#summary').value],{type:'text/plain'})})])
-   metrics.copy()
-   notice.textContent=L('Collez la carte, puis utilisez « Copier le lien » si le texte manque.','Paste the card, then use Copy link if the caption is missing.')
-  }catch{
-   saveCard(canvas)
-   notice.textContent=L('Copie indisponible. Téléchargement du PNG lancé.','Clipboard unavailable. PNG download started.')
-  }
- },
  async copy(){
-   const field=document.querySelector('#summary'),notice=document.querySelector('#copied')
-   let copied=false
-   try{await navigator.clipboard.writeText(field.value);copied=true}
+  const field=document.querySelector('#summary'),notice=document.querySelector('#copied')
+  const url=playURL()
+  field.hidden=true
+  try{
+   if(!navigator.clipboard?.write||typeof ClipboardItem==='undefined')throw Error('Text only')
+   const canvas=drawCard(),link=document.createElement('a'),image=document.createElement('img')
+   link.href=url
+   image.src=canvas.toDataURL('image/png');image.alt=postCaption();image.width=600
+   link.append(image,document.createElement('br'),url)
+   // One item lets the destination choose the PNG, a linked image or the plain URL.
+   await navigator.clipboard.write([new ClipboardItem({
+    'image/png':cardBlob(canvas),
+    'text/html':new Blob([link.outerHTML],{type:'text/html'}),
+    'text/plain':new Blob([url],{type:'text/plain'})
+   })])
+   notice.textContent=L('Carte et lien copiés !','Card and link copied!')
+  }catch{
+   try{await navigator.clipboard.writeText(field.value)}
    catch{
-     const preview=field.closest?.('details')
-     if(preview)preview.open=true
-     field.focus()
-     field.select()
-     try{copied=document.execCommand('copy')}catch{}
+    field.hidden=false
+    field.focus()
+    field.select()
+    let copied=false
+    try{copied=document.execCommand('copy')}catch{}
+    if(!copied){
+     notice.textContent=L('Texte sélectionné. Utilisez la commande Copier.','Text selected. Use your device’s Copy command.')
+     return
+    }
+    field.hidden=true
    }
-   if(copied)metrics.copy()
-   notice.textContent=copied?L("Résultat copié !","Result copied!"):L("Texte sélectionné. Utilisez la commande Copier de votre appareil.","Text selected. Use your device’s Copy command.")
+   notice.textContent=L('Image indisponible. Résultats et lien copiés en texte.','Image unavailable. Results and link copied as text.')
+  }
+  metrics.copy()
  },
  privacy(){show(L('Comptage facultatif','Optional counts'),L(
   '<p>Avec votre accord, Abacus ajoute une unité à des compteurs publics lors de l’ouverture de la page, au début et à la fin des parties, lors des nouvelles parties et à la première copie réussie de chaque résultat.</p><p>Aucun identifiant, cookie, candidat, choix ou score envoyé par le jeu. Comme tout service web, Abacus reçoit votre adresse IP et les en-têtes du navigateur. Décochez la case pour arrêter. Votre accord expire au rechargement, sauf si vous choisissez de le mémoriser. Seule la date d’expiration est enregistrée localement pendant 90 jours.</p>',
@@ -436,10 +404,4 @@ function drawCard(){
   line(url,1152,860,29,ink,748,'right')
  }
  return canvas
-}
-function saveCard(canvas){
- const a=document.createElement('a')
- a.href=canvas.toDataURL('image/png')
- a.download='panique-'+(expert?'expert':'standard')+'.png'
- a.click()
 }
