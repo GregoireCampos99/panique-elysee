@@ -263,3 +263,11 @@ section{padding:0;min-width:0}
 #copied:not(:empty){display:block;padding-top:12px}
 .recap .verdict{margin-top:4px;color:var(--gold)}
 .privacy [hidden]{display:none}
+
+#board .invitation{grid-column:1/-1;width:min(100%,740px);margin:0 auto}
+.invitation .skyline{margin-bottom:16px}
+.invitation .link{margin:12px auto}
+.invitation .share{margin:18px 4px}
+.invitation .primary{display:block;margin:16px auto 20px;font-size:18px}
+.invitation .recap .portrait{width:72px;height:80px}
+@media(max-width:600px){.invitation .recap .portrait{width:44px;height:54px}}

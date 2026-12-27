@@ -1,6 +1,7 @@
 'use strict'
 const board=document.querySelector('#board'),modal=document.querySelector('#modal'),dialog=document.querySelector('dialog'),tip=document.querySelector('#tip')
-let expert=false
+let invitation=readScore(location.hash),target=null,seed=0
+let expert=invitation?.expert??false
 let state=startRace(9),lobby=true,filter=-1,armed=false,response=null
 const pct=n=>isEnglish?n.toFixed(2)+"%":n.toFixed(2).replace('.',',')+' %'
 const sign=n=>n>0?'+'+n:String(n)
@@ -142,20 +143,42 @@ function meeting(){
  ${passive(i)}<button class="link" data-do="ability">${L("Effet du pouvoir","What does this power do?")}</button> ${previous()}`
 }
 const publicGame='https://gregoirecampos99.github.io/panique-elysee/'
-function resultCard(r){
- const id=player(),k=state.finalists.indexOf(id),stats=campaignStats(state,isEnglish?english:data)
+function challengePage(x){
+ return `<section class="invitation">${skyline()}
+ <div class="label">${L('Défi présidentiel','Presidential challenge')}</div>
+ <h1>${L('Pouvez-vous faire mieux ?','Can you beat this score?')}</h1>
+ ${resultCard(x,true)}
+ <p>${L('Même candidature, mêmes questions, mêmes aléas. À vous de choisir les réponses.','Same candidate, same questions, same twists. You choose the answers.')}</p>
+ <div><button class="link" data-do="home">${L('Choisir une autre candidature','Choose another candidate')}</button></div>
+ ${privacyControl()}</section>`
+}
+function challengeBar(){
+ if(!target)return ''
+ const round=target.rank<=2?L('2e tour','Runoff'):L('1er tour','Round 1')
+ const goal=round+' · '+pct((target.rank<=2?target.final:target.first)/100)
+ if(state.phase!=='done')return `<div class="blind">${L('Défi à battre','Score to beat')} · ${goal}</div>`
+ const diff=compareScore(scoreSheet(state,transfer(state),seed,expert),target)
+ const label=diff>0?L('Défi remporté !','You beat the score!'):diff===0?L('Égalité !','You matched the score!'):L('Défi perdu','Challenge lost')
+ return `<div class="blind">${label} · ${L('Objectif','Target')} · ${goal}</div>`
+}
+function resultCard(x,shared=false){
+ const {id,rank}=x,k=rank<=2
+ const groups=scoreLabels(x)
  const labels=L(['Faction','Sexe','Âge'],['Faction','Gender','Age'])
- const delta=Number(stats.swing.toFixed(2))
- const status=k<0?L('Élimination','Eliminated'):r.winner===null?L('Égalité','Tie'):r.winner===id?L('Victoire','Winner'):L('Finaliste','Runner-up')
+ const delta=Number((x.first/100-opening[id]).toFixed(2))
+ const status=scoreStatus(x)
+ const coalition=groupNames(x.coalition,textFactions())
  return `<div class="share">
- <div class="recap">${photo(id)}<div><small>${L('Panique à l’Élysée !','Panic at the Élysée!')} · ${expert?'★ Expert':L('Classique','Standard')}</small><strong>${names[id]}</strong><small class="verdict">${status}</small></div>
- <b>${pct(k<0?score(id):r.shares[k])}<small>${k<0?L('1er tour','Round 1'):L('2e tour','Runoff')}</small></b></div>
- <div class="rankline">${L('1er tour','Round 1')} · #${stats.rank}/${names.length} · ${pct(score(id))} · ${sign(delta).replace('.',L(',','.'))} pts ${L('depuis le départ','since launch')}</div>
+ <div class="recap">${photo(id)}<div><small>${L('Panique à l’Élysée !','Panic at the Élysée!')} · ${x.expert?'★ Expert':L('Classique','Standard')}</small><strong>${names[id]}</strong><small class="verdict">${status}</small></div>
+ <b>${pct((k?x.final:x.first)/100)}<small>${!k?L('1er tour','Round 1'):L('2e tour','Runoff')}</small></b></div>
+ <div class="rankline">${L('1er tour','Round 1')} · #${rank}/${names.length} · ${pct(x.first/100)} · ${sign(delta).replace('.',L(',','.'))} pts ${L('depuis le départ','since launch')}</div>
+ ${shared?`<button class="primary" data-do="accept">${L('Relever le défi','Play against this score')} →</button>`: ''}
  <b>${L('Mes meilleurs scores au premier tour','My strongest groups in round 1')}</b>
- <div class="bestGroups">${stats.groups.map((g,j)=>`<div><small>${labels[j]}</small><b>${g.name}</b><strong>${pct(g.value)}</strong></div>`).join('')}</div>
- <div class="copyTools"><button class="primary" data-do="copy">${L('Copier mes résultats','Copy my results')}</button></div>
+ <div class="bestGroups">${groups.map((g,j)=>`<div><small>${labels[j]}</small><b>${g.name}</b><strong>${pct(g.value)}</strong></div>`).join('')}</div>
+ ${coalition?`<p class="note"><b>${L('Coalition gagnante','Winning coalition')} · ${names[x.winner]}</b><br>${coalition}</p>`:''}
+ ${shared?'':`<div class="copyTools"><button class="primary" data-do="copy">${L('Copier mes résultats','Copy my results')}</button></div>
  <small id="copied" aria-live="polite"></small>
- <textarea hidden readonly id="summary" aria-label="${L('Résumé du résultat','Result summary')}"></textarea></div>`
+ <textarea hidden readonly id="summary" aria-label="${L('Résumé du résultat','Result summary')}"></textarea>`}</div>`
 }
 function runoff(){
  const [a,b]=state.finalists,r=transfer(state),done=state.phase==='done',me=player()
@@ -165,7 +188,7 @@ function runoff(){
  <div class="duel">${[a,b].map((id,k)=>`<div>${photo(id)}<b>${names[id]}</b><strong>${pct(r.shares[k])}</strong><small>${L("Premier tour · ","First round · ")}${pct(score(id))}</small></div>`).join('')}</div>
  <p class="note">${done?L("Suffrages exprimés","Share of valid votes"):L("Projection avant décision","Projection before your decision")} · ${L("Abstention parmi les votants du premier tour","Abstention among first-round voters")} ${pct(r.totals[2])}</p>
  <div class="actions">${done?L("<button data-do=\"restart\">Changer de candidat</button><button class=\"primary\" data-do=\"start\">Rejouer</button>","<button data-do=\"restart\">Change candidate</button><button class=\"primary\" data-do=\"start\">Play again</button>"):qualified()?L("<button class=\"primary\" data-do=\"debate\">Dernier débat →</button>","<button class=\"primary\" data-do=\"debate\">Final debate →</button>"):[a,b].map(id=>`<button data-back="${id}">${L("Soutenir ","Back ")}${names[id]}</button>`).join('')+L("<button data-back=\"-1\">Vote libre</button>","<button data-back=\"-1\">No endorsement</button>")}</div>
- ${done?resultCard(r):''}
+ ${done?resultCard(scoreSheet(state,r,seed,expert)):''}
  ${groupResults(r,a,b)}
  <h2>${L("Reports de voix","Vote transfers")}</h2><p class="note">${L("La colonne « 1er tour » donne le score national du candidat. Les trois dernières colonnes répartissent ses électeurs entre les deux finalistes et l’abstention.","Round 1 shows each candidate’s national share. The last three columns show how their voters split between the two finalists and abstention.")}</p>
  <div class="scroll"><table><thead><tr><th>${L("Candidat","Candidate")}</th><th>${L("1er tour","Round 1")}</th><th>${L("Consigne","Endorsement")}</th><th>${names[a]}</th><th>${names[b]}</th><th>Abst.</th></tr></thead><tbody>
@@ -182,12 +205,13 @@ function transferRow(label,values,extra=''){
 }
 function render(top=false){
  tip.hidden=true
+ if(invitation){board.innerHTML=challengePage(invitation);return}
  const pos=board.querySelector('.list')?.scrollTop||0
- board.innerHTML=`<section>${lobby?choose():['first','debate'].includes(state.phase)?meeting():runoff()}${lobby?'':privacyControl()}</section>${polls()}`
+ board.innerHTML=`<section>${challengeBar()}${lobby?choose():['first','debate'].includes(state.phase)?meeting():runoff()}${lobby?'':privacyControl()}</section>${polls()}`
  const summary=board.querySelector('#summary')
  if(summary){
    const url=playURL()
-   summary.value=resultText(state,url,isEnglish?english:null,expert)
+   summary.value=shareMessage(scoreSheet(state,transfer(state),seed,expert),url,state.log)
  }
  board.querySelector('.list').scrollTop=pos
  if(top)window.scrollTo(0,0)
@@ -208,53 +232,53 @@ function playURL(){
  if(canonical&&isEnglish&&/^https:\/\/[^/]+\.github\.io\//.test(canonical))return canonical.replace(/\/?$/,'/en.html')
  if(canonical&&/^https:\/\//.test(canonical))return canonical
  if(location.protocol==='https:'&&location.hostname.endsWith('.github.io'))return new URL(isEnglish?'./en.html':'./',location.href).href
- try{
-   const from=new URL(document.referrer)
-   if(from.protocol==='https:'&&from.hostname.endsWith('.itch.io')&&from.pathname.length>1)return from.origin+from.pathname
- }catch{}
  return publicGame+(isEnglish?'en.html':'')
 }
-function cardBlob(canvas){
- return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(),'image/png'))
+function beginChallenge(){
+ if(!invitation)return
+ target=invitation
+ invitation=null
+ expert=target.expert
+ state.player=target.id
+ commands.start()
 }
 const commands={
  standard(){if(lobby){expert=false;render()}},
  expert(){if(lobby){expert=true;render()}},
  language(){setLanguage(!isEnglish);render()},
+ accept:beginChallenge,
  async copy(){
   const field=document.querySelector('#summary'),notice=document.querySelector('#copied')
   field.hidden=true
-  try{
-   if(!navigator.clipboard?.write||typeof ClipboardItem==='undefined')throw Error('Text only')
-   // Chat clients may discard the image if a text or HTML alternative is offered.
-   const item=new ClipboardItem({'image/png':cardBlob(drawCard())})
-   await navigator.clipboard.write([item])
-   notice.textContent=L('Carte copiée ! Collez-la dans la conversation.','Card copied! Paste it into your chat.')
-  }catch{
-   try{await navigator.clipboard.writeText(field.value)}
-   catch{
-    field.hidden=false
-    field.focus()
-    field.select()
-    let copied=false
-    try{copied=document.execCommand('copy')}catch{}
-    if(!copied){
-     notice.textContent=L('Texte sélectionné. Utilisez la commande Copier.','Text selected. Use your device’s Copy command.')
-     return
-    }
-    field.hidden=true
+  try{await navigator.clipboard.writeText(field.value)}
+  catch{
+   field.hidden=false
+   field.focus()
+   field.select()
+   let copied=false
+   try{copied=document.execCommand('copy')}catch{}
+   if(!copied){
+    notice.textContent=L('Texte sélectionné. Utilisez la commande Copier.','Text selected. Use your device’s Copy command.')
+    return
    }
-   notice.textContent=L('Image indisponible. Résultats et lien copiés en texte.','Image unavailable. Results and link copied as text.')
+   field.hidden=true
   }
+  notice.textContent=L('Résultats et lien du défi copiés !','Results and challenge link copied!')
   metrics.copy()
  },
  privacy(){show(L('Comptage facultatif','Optional counts'),L(
   '<p>Avec votre accord, Abacus ajoute une unité à des compteurs publics lors de l’ouverture de la page, au début et à la fin des parties, lors des nouvelles parties et à la première copie réussie de chaque résultat.</p><p>Aucun identifiant, cookie, candidat, choix ou score envoyé par le jeu. Comme tout service web, Abacus reçoit votre adresse IP et les en-têtes du navigateur. Décochez la case pour arrêter. Votre accord expire au rechargement, sauf si vous choisissez de le mémoriser. Seule la date d’expiration est enregistrée localement pendant 90 jours.</p>',
   '<p>If you opt in, Abacus increments public totals for page opens, campaign starts, finishes, replays and the first successful copy of each result.</p><p>The game sends no identifiers, cookies, candidates, choices or scores. Like any web service, Abacus receives your IP address and browser headers. Uncheck the box to stop. Consent resets on reload unless you choose to remember it. Only the expiry date is stored locally for 90 days.</p>')+
   '<a href="https://v2.jasoncameron.dev/abacus/" target="_blank" rel="noreferrer">Abacus</a>')},
- start(){metrics.start();lobby=false;step(startRace(player()))},
+ start(){
+  seed=target?.seed??Math.floor(Math.random()*4294967296)
+  metrics.start();lobby=false;step(startRace(player(),campaignRandom(seed)))
+ },
  restart(){if(!lobby&&state.phase!=='done')show(L("Abandonner cette campagne ?","Abandon this campaign?"),L("<button data-do=\"home\">Retour au choix du candidat</button>","<button data-do=\"home\">Choose a different candidate</button>"));else commands.home()},
- home(){lobby=true;step(startRace(player()))},
+ home(){
+  if(location.hash)history.replaceState(null,'',location.pathname+location.search)
+  target=invitation=null;lobby=true;step(startRace(player()))
+ },
  power(){armed=!armed;render()},
  smear(){smearTarget=smearTarget===null?ranking(state.votes).find(r=>r.id!==player()).id:null;render()},
  next(){step(answer(state,response,armed,smearTarget))},
@@ -324,71 +348,10 @@ function leave(e){
 for(const event of ['mouseover','focusin'])board.addEventListener(event,hover)
 for(const event of ['mouseout','focusout'])board.addEventListener(event,leave)
 document.addEventListener('scroll',()=>tip.hidden=true,true)
+if(typeof window.addEventListener==='function')window.addEventListener('hashchange',()=>{
+ const next=readScore(location.hash)
+ if(next){invitation=next;target=null;lobby=true;expert=next.expert;render(true)}
+ else if(invitation||target)commands.home()
+})
 setLanguage(isEnglish)
 render()
-
-// Draw the shareable score sheet locally. No external images or tracking pixels.
-function drawCard(){
- const canvas=document.createElement('canvas')
- const url=playURL(),matrix=gameCodes[url]
- canvas.width=1200;canvas.height=matrix?1000:900
- const ctx=canvas.getContext('2d'),ink='#152445',paper='#fff9e8',gold='#ffdb62',mint='#70edbd'
- const me=player(),r=transfer(state),k=state.finalists.indexOf(me),win=r.winner===me
- const stats=campaignStats(state,isEnglish?english:data)
- const box=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
- function line(value,x,y,size,color,max,align='left'){
-  ctx.textAlign=align;ctx.fillStyle=color
-  ctx.font='bold '+size+'px "Courier New",monospace'
-  ctx.fillText(value,x,y,max)
- }
- box(0,0,1200,canvas.height,ink)
- for(let i=0;i<3;i++)box(i*400,0,400,14,['#3969ea',paper,'#f05149'][i])
- line(L('PANIQUE À L’ÉLYSÉE !','PANIC AT THE ÉLYSÉE!'),54,85,48,paper,780)
- box(870,38,276,62,gold)
- line(expert?'★ EXPERT':L('CLASSIQUE','STANDARD'),1008,81,34,ink,252,'center')
- const verdict=k<0?L('ÉLIMINATION · 1ER TOUR','ELIMINATED · ROUND 1'):r.winner===null?L('ÉGALITÉ','TIE'):win?L('VICTOIRE · 2E TOUR','ELECTED · RUNOFF'):L('FINALISTE · 2E TOUR','RUNNER-UP · RUNOFF')
- line(verdict,54,179,34,gold,680)
- line(names[me],50,260,67,paper,695)
- line(pct(k<0?score(me):r.shares[k]),1146,244,92,mint,373,'right')
- const quote=win?L('Les promesses seront livrées séparément.','Campaign promises sold separately.'):L('Je quitte la politique. Jusqu’à lundi.','I’m leaving politics. Until Monday.')
- line(quote,54,321,33,paper,1090)
- box(44,365,1112,174,'#253c65')
- const points=[opening[me],...state.log.slice(0,8).map(x=>x.after)]
- const delta=Number(stats.swing.toFixed(2))
- line(L('1ER TOUR','ROUND 1')+'  #'+stats.rank+'/'+names.length,74,421,34,paper,375)
- line(pct(score(me)),74,496,56,gold,245)
- line(sign(delta).replace('.',L(',','.'))+' pts',328,490,30,mint,152)
- const high=Math.max(...points,1),y=v=>Math.round(507-v/high*106)
- points.forEach((v,i)=>{
-  const x=520+74*i,h=y(v)
-  box(x-1,396,2,118,'#48628d')
-  if(i){
-   const prev=y(points[i-1])
-   box(x-74,prev-3,74,6,mint)
-   box(x-3,Math.min(h,prev),6,Math.abs(prev-h),mint)
-  }
-  box(x-8,h-8,16,16,i===8?gold:paper)
- })
- line(L('MES MEILLEURS SCORES AU 1ER TOUR','MY STRONGEST GROUPS IN ROUND 1'),48,598,32,paper,1100)
- stats.groups.forEach((g,i)=>{
-  const x=44+i*375
-  box(x,626,362,132,paper)
-  line(g.name,x+181,676,31,ink,335,'center')
-  line(pct(g.value),x+181,733,45,'#1a46ae',335,'center')
- })
- box(0,800,1200,canvas.height-800,gold)
- if(matrix){
-  const pitch=Math.floor(188/(matrix.length+8)),side=pitch*(matrix.length+8)
-  const left=1156-side,top=900-side/2
-  box(left,top,side,side,'white')
-  matrix.forEach((row,y)=>[...row].forEach((bit,x)=>{
-   if(bit==='1')box(left+(x+4)*pitch,top+(y+4)*pitch,pitch,pitch,'black')
-  }))
-  line(L('À VOUS DE JOUER →','YOUR TURN →'),44,885,52,ink,880)
-  line(url,44,948,30,ink,905)
- }else{
-  line(L('À VOUS DE JOUER →','YOUR TURN →'),44,861,34,ink,325)
-  line(url,1152,860,29,ink,748,'right')
- }
- return canvas
-}

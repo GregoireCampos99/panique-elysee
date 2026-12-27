@@ -228,7 +228,7 @@ function campaignStats(s,labels=data){
  const shares=labels.demographics.map((_,g)=>100*split[me][g]/sum(split.map(row=>row[g])))
  function best(names,values){
   const value=Math.max(...values)
-  return {name:names.filter((_,i)=>value-values[i]<1e-9).join(' / '),value}
+  return {mask:values.reduce((mask,n,i)=>value-n<1e-9?mask|(1<<i):mask,0),name:names.filter((_,i)=>value-values[i]<1e-9).join(' / '),value}
  }
  return {
   rank:1+ranking(s.votes).findIndex(row=>row.id===me),
@@ -238,27 +238,4 @@ function campaignStats(s,labels=data){
    best(labels.demographics.slice(2),shares.slice(2))]
  }
 }
-function resultText(s,link='',en=null,expert=false){
- if(s.phase!=='done')throw Error('Scrutin en cours')
- const r=transfer(s),me=s.player,k=s.finalists.indexOf(me),win=s.finalists.indexOf(r.winner)
- const choose=(fr,eng)=>en?eng:fr
- const pct=x=>en?x.toFixed(2)+'%':x.toFixed(2).replace('.',',')+' %'
- const stats=campaignStats(s,en||data)
- const camp=(en||data).factions.filter((_,f)=>win>=0&&r.byFaction[f][win]>r.byFaction[f][1-win])
- const won=r.winner===me
- const headline=won?choose('Victoire !','Elected!'):k<0?choose('Élimination','Eliminated'):win<0?choose('Égalité','Tie'):choose('Finaliste','Runner-up')
- const delta=Number(stats.swing.toFixed(2))
- const change=(delta>0?'+':'')+(en?String(delta):String(delta).replace('.',','))+' pts'
- return [
-  choose('🇫🇷 Panique à l’Élysée !','🇫🇷 Panic at the Élysée!')+' · '+(expert?'★ Expert':choose('Classique','Standard')),
-  (won?'🏆 ':'')+data.names[me]+' · '+headline+(k<0?'':' · '+pct(r.shares[k])),
-  choose('1er tour','Round 1')+' · #'+stats.rank+'/'+data.names.length+' · '+pct(sum(s.votes[me]))+' ('+change+')'+(k>=0?choose(' · qualification',' · Qualified'):''),
-  k<0?choose('Ma consigne · ','My endorsement · ')+(data.names[s.endorsements[me]]||choose('vote libre','No endorsement')):choose('2e tour · ','Runoff · ')+data.names[s.finalists[1-k]]+' '+pct(r.shares[1-k]),
-  k>=0?'':win<0?choose('Égalité au second tour','Runoff tie'):choose('Victoire de ','Winner · ')+data.names[r.winner]+' · '+pct(r.shares[win]),
-  '\n'+choose('Mes meilleurs scores au 1er tour','My strongest groups in round 1'),
-  stats.groups.map(g=>g.name+' '+pct(g.value)).join(' · '),
-  win<0?'':choose('Coalition gagnante · ','Winning coalition · ')+camp.join(', '),
-  link?'\n'+choose('À vous de jouer → ','Your turn → ')+link:''
- ].filter(Boolean).join('\n')
-}
-if(typeof module!=='undefined')module.exports={campaignStats,attackChance,efficiency,splitVotes,resultText,startRace,ranking,answer,proceed,transfer,change,sum}
+if(typeof module!=='undefined')module.exports={campaignStats,attackChance,efficiency,splitVotes,startRace,ranking,answer,proceed,transfer,change,sum}
