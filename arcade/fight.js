@@ -37,6 +37,7 @@ function translateGame(){
  $('launch').textContent=L('Lancer le duel ▶','Start duel ▶')
  $('exit').textContent=L('Changer de duel','Select fighters')
  $('rules').textContent=L('Deux manches gagnantes. Une touche rapide rapporte 1 point, une lourde 2. À 5 points, lancez votre super. Une attaque bloquée ne rapporte rien.','First to two rounds. Land a quick hit for 1 point or a heavy hit for 2. Spend 5 on a super. Blocked hits earn nothing.')
+ $('mouseHelp').textContent=L('Souris J1 · Déplacez le curseur dans le ring pour marcher. Clic gauche / droit / molette = rapide / lourde / super. Molette ↑ saut, ↓ garde.','P1 mouse · Move across the ring to walk. Left / right / middle click = quick / heavy / super. Scroll up to jump, down to guard.')
  $('keys').textContent=L('Déplacement · saut · garde · rapide / lourde / super','Move · jump · guard · quick / heavy / super')+' — '+L('J1','P1')+'  A/Q D · W/Z · S · F G H'+(solo?L(' ou ',' or '):'  |  '+sideName(1)+' ')+'← → · ↑ · ↓ · J K L'+'  |  P · Pause'
  if(phase==='select')choose()
  else{controls();use($('ring'),480,232);paint()}
@@ -93,6 +94,7 @@ function controls(){
  }
 }
 function begin(reset){
+ releaseMouse()
  $('intermission').close();$('setup').hidden=true;$('match').hidden=false
  if(reset){wins=[0,0];round=0}
  round++;time=60;intro=1.35;phase='fight';freeze=shake=elapsed=decision=0;ai={};held={};queue=[{},{}];objects=[];sparks=[]
@@ -101,6 +103,7 @@ function begin(reset){
 }
 $('launch').onclick=()=>begin(true)
 function stop(state,w=-1){
+ releaseMouse()
  phase=state;held={};queue=[{},{}]
  down.clear()
  document.querySelectorAll('.pad .active').forEach(b=>b.classList.remove('active'))
@@ -124,6 +127,7 @@ window.onblur=$('pause').onclick
 function press(code){
  if(code==='KeyP'){if(phase==='pause')$('next').click();else $('pause').click();return}
  if(phase!=='fight'||held[code])return
+ if(bindings[0].includes(code))releaseMouse()
  held[code]=true
  bindings.forEach((list,i)=>{
   const j=list.indexOf(code)
@@ -193,23 +197,100 @@ window.onkeyup=e=>{
   highlight(code,false)
  }
 }
+// Mouse steering is confined to the arena. Keyboard and pad input take priority.
+const mouse={x:null,guard:0}
+function releaseMouse(){mouse.x=null;mouse.guard=0}
+const ring=$('ring')
+function aim(e){
+ if(e.pointerType!=='mouse'||phase!=='fight')return
+ const rect=ring.getBoundingClientRect()
+ const scale=Math.min(rect.width/480,rect.height/232)
+ mouse.x=Math.max(28,Math.min(452,240+(e.clientX-rect.left-rect.width/2)/scale))
+}
+ring.onpointermove=aim
+ring.onpointerleave=releaseMouse
+ring.oncontextmenu=e=>e.preventDefault()
+ring.onauxclick=e=>e.preventDefault()
+ring.onpointerdown=e=>{
+ if(e.pointerType!=='mouse'||phase!=='fight')return
+ e.preventDefault()
+ ring.focus({preventScroll:true})
+ aim(e)
+ mouse.guard=0
+ const n=[0,2,1][e.button]
+ if(n!==undefined)queue[0].attack=n
+}
+ring.addEventListener('wheel',e=>{
+ if(phase!=='fight'||e.ctrlKey||!e.deltaY)return
+ e.preventDefault()
+ if(e.deltaY<0){mouse.guard=0;queue[0].jump=true}
+ else mouse.guard=.7
+},{passive:false})
+
+// Super ranges depend on actual projectile paths. Each fighter has a preferred
+// spacing and a different willingness to commit to a heavy attack.
+const tactics=[
+ [62,235,.38],[46,320,.49],[62,340,.34],[88,193,.43],[45,250,.29],
+ [40,118,.53],[132,300,.34],[65,264,.38],[52,290,.51]
+]
+function plan(a,b){
+ const d=Math.abs(a.x-b.x),toward=Math.sign(b.x-a.x)||a.f
+ const [min,max,heavyChance]=tactics[a.id]
+ const reach=n=>kits[a.id][n][2]+kits[a.id][n][5]-5
+ const quick=reach(0),heavy=reach(1)
+ const room=toward>0?a.x-28:452-a.x
+ const behind=a.hp+12<b.hp||time<10&&a.hp<b.hp
+ const leading=a.hp>b.hp+15&&!behind
+ const ready=a.charge===cost
+ const r=Math.random()
+ const action=(dir,duration,extra={})=>{
+  decision=duration
+  return {dir,...extra}
+ }
+ if(a.stun>0)return action(0,.09)
+ if(a.move)return action(0,.09)
+ // Respond to attacks already visible, never the player's queued inputs.
+ const danger=objects.find(o=>o.owner===b&&!o.spent&&Math.abs(o.x-a.x)<o.w/2+100&&
+  (!o.vx||(a.x-o.x)*o.vx>0))
+ const swing=b.move&&!b.move.sent&&b.move.t>.10&&d<b.move.reach+42
+ if((danger||swing)&&r<.72){
+  if(danger&&danger.y>ground-28&&r<.35)return action(toward,.35,{jump:true})
+  if(!danger&&room>50&&d>quick&&r<.3)return action(-toward,.27)
+  return action(0,.26+Math.random()*.22,{guard:true})
+ }
+ if(ai.reset){
+  if(room>40&&d<heavy+25)return action(-toward,.21+Math.random()*.21)
+  return action(0,.19,{guard:true})
+ }
+ if(ready&&d>=min&&d<=max&&!b.guard&&r<.7)return action(0,.22,{attack:2,reset:true})
+ if(ready&&d<min&&room>55&&r<.55)return action(-toward,.34)
+ if(b.move?.sent&&d<=quick&&r<.77)return action(0,.16,{attack:0,reset:true})
+ if(d>heavy){
+  if(!behind&&r<(leading?.42:.23))return action(0,.21+Math.random()*.28)
+  if(d<heavy+48&&room>60&&!behind&&r>.88)return action(-toward,.19)
+  return action(toward,Math.min(.21+Math.random()*.22,(d-quick+8)/134))
+ }
+ if(d<53&&room<45&&r<.22)return action(toward,.64,{jump:true})
+ if(d<quick+8&&room>42&&r<(leading?.36:.17))return action(-toward,.26)
+ if(r>.86)return action(0,.23,{guard:true})
+ if(b.guard&&r<.45)return action(room>54?-toward:0,.27)
+ if(d>quick&&r<.48)return action(toward,.15)
+ const n=d>quick||Math.random()<heavyChance?1:0
+ return action(0,.16,{attack:n,reset:n===1||Math.random()<.65})
+}
 function input(a,b,dt){
  if(solo&&a.i===1){
   decision-=dt
-  if(decision<=0){
-   decision=.14+Math.random()*.18
-   const d=Math.abs(a.x-b.x),r=Math.random()
-   ai={dir:d>70?a.f:r<.16?-a.f:0,guard:d<120&&b.move&&r<.38}
-   if(d>100&&r<.12)ai.jump=true
-   if(!ai.guard&&!a.move){
-    if(a.charge===cost&&r<.8)ai.attack=2
-    else if(d<82&&r>.16)ai.attack=r<.55?1:0
-   }
-  }
+  if(decision<=0&&!(ai.reset&&a.move))ai=plan(a,b)
   const cmd={...ai};delete ai.attack;delete ai.jump;return cmd
  }
  const keys=bindings[a.i],cmd=queue[a.i];queue[a.i]={}
- return {...cmd,dir:Number(!!held[keys[1]])-Number(!!held[keys[0]]),guard:held[keys[3]]}
+ let dir=Number(!!held[keys[1]])-Number(!!held[keys[0]])
+ if(a.i===0){
+  mouse.guard=Math.max(0,mouse.guard-dt)
+  if(mouse.x!==null&&!dir&&Math.abs(mouse.x-a.x)>6)dir=Math.sign(mouse.x-a.x)
+ }
+ return {...cmd,dir,guard:held[keys[3]]||a.i===0&&mouse.guard>0}
 }
 function act(a,b,cmd,dt){
  a.stun-=dt;a.flash-=dt;a.guard=false;a.walk=0
@@ -386,6 +467,10 @@ function paint(){
  objects.forEach(effect)
  sparks.forEach(q=>box(q.x,q.y,4,3,q.color))
  c.restore()
+ if(mouse.x!==null){
+  const x=mouse.x
+  for(let i=0;i<5;i++)box(x-5+i,207+i,11-2*i,1,sides[0])
+ }
  box(0,0,480,56,'#0c1027ef')
  fighters.forEach((a,i)=>{
   const k=sides[i],x=i?268:12
