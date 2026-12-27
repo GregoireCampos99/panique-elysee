@@ -10,7 +10,7 @@ function touchControls(canvas, fight, codes, release, playing){
  stick.id='moveStick'
  stick.hidden=true
  stick.setAttribute('aria-hidden','true')
- stick.innerHTML='<i>◀</i><i>▶</i><b></b>'
+ stick.innerHTML='<i>◀</i><i>▶</i><i>▲</i><i>▼</i><b></b>'
  const pad=document.createElement('div')
  pad.className='fixedPad'
  surface.append(pad)
@@ -22,7 +22,7 @@ function touchControls(canvas, fight, codes, release, playing){
  }
  stick.hidden=false
  pad.append(stick)
- const actionKeys=fight?[4,5,6,2,3]:[2]
+ const actionKeys=fight?[4,5,6]:[]
  const buttons=actionKeys.map(n=>{
   const button=document.createElement('button')
   button.className='act'+n
@@ -44,12 +44,9 @@ function touchControls(canvas, fight, codes, release, playing){
   return button
  })
  function center(){
-  stick.dataset.x=0
+  stick.dataset.x=stick.dataset.y=0
   stick.lastChild.style.transform='none'
  }
- const pref='fixed-'+canvas.id
- let enabled=true
- try{enabled=localStorage[pref]!=='buttons'}catch{}
  function set(f,key){
   if(f.key===key)return
   const old=f.key
@@ -58,23 +55,22 @@ function touchControls(canvas, fight, codes, release, playing){
   if(key)press(key)
  }
  function reset(){
-  for(const f of fingers.values())set(f,null)
+  for(const f of fingers.values()){if(f.jump)release(codes[2]);set(f,null)}
   fingers.clear()
   center();buttons.forEach(b=>b.classList.remove("pressed"))
  }
  function update(){
   reset()
   const available=coarse.matches&&(!fight||solo)
-  const on=available&&enabled
+  const on=available
   document.body.classList.toggle('gestures',on)
   document.body.classList.toggle('sharedRing',fight&&coarse.matches&&!solo)
-  buttons.forEach((b,i)=>b.textContent=fight?L(['Vif','Fort','Super','Saut','Garde'],['Quick','Strong','Super','Jump','Guard'])[i]:L('Saut','Jump'))
-  const hint=fight?L('Joystick ↔ pour marcher, Saut pour sauter, maintenez Garde pour bloquer. Vif ou Fort pour frapper. Super à 5 points.','Joystick ↔ to move. Tap Jump or hold Guard to block. Tap Quick or Strong. Super costs 5 points.'):
-   L('Joystick ↔ pour courir. Touchez le bouton Saut.','Move the joystick ↔ to run. Tap Jump to clear obstacles.')
-  for(const {box,label,button} of panels){
+  buttons.forEach((b,i)=>b.textContent=L(['Vif','Fort','Super'],['Quick','Strong','Super'])[i])
+  const hint=fight?L('← → Déplacement · ↑ Saut · ↓ Garde','← → Move · ↑ Jump · ↓ Guard'):
+   L('← → Déplacement · ↑ Saut · ↓ Frein','← → Move · ↑ Jump · ↓ Stop')
+  for(const {box,label} of panels){
    box.hidden=!available
-   label.textContent=on?hint:''
-   button.textContent=enabled?L('Commandes séparées','Separate buttons'):L('Joystick fixe','Fixed joystick')
+   label.textContent=hint
   }
   if(!fight&&available){
    const el=document.querySelector('#instructions')
@@ -82,16 +78,11 @@ function touchControls(canvas, fight, codes, release, playing){
   }
  }
  for(const id of fight?['launch','next']:['proceed','resume']){
-  const box=document.createElement('div'),label=document.createElement('p'),button=document.createElement('button')
+  const box=document.createElement('div'),label=document.createElement('p')
   box.className='gestureOptions'
-  box.append(label,button)
+  box.append(label)
   document.getElementById(id).before(box)
-  panels.push({box,label,button})
-  button.onclick=()=>{
-   enabled=!enabled
-   try{localStorage[pref]=enabled?'on':'buttons'}catch{}
-   update()
-  }
+  panels.push({box,label})
  }
  coarse.addEventListener('change',update)
  let owner=null
@@ -102,10 +93,19 @@ function touchControls(canvas, fight, codes, release, playing){
   const dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2
   const rotated=matchMedia('(orientation:portrait)').matches
   const x=Math.max(-32,Math.min(32,rotated?dy:dx))
+  const y=Math.max(-32,Math.min(32,rotated?-dx:dy))
   const dir=Math.abs(x)>10?Math.sign(x):0
-  set(f,dir?codes[dir>0?1:0]:null)
-  stick.dataset.x=dir
-  stick.lastChild.style.transform='translateX('+x+'px)'
+  const vertical=Math.abs(y)>17?Math.sign(y):0
+  const guard=vertical>0
+  const jump=vertical<0
+  if(jump&&!f.jump)press(codes[2])
+  if(!jump&&f.jump)release(codes[2])
+  f.jump=jump
+  set(f,guard?codes[3]:dir?codes[dir>0?1:0]:null)
+  stick.dataset.x=guard?0:dir
+  stick.dataset.y=vertical
+  stick.lastChild.style.transform='translate('+x+'px,'+y+'px)'
+
  }
  stick.onpointerdown=e=>{
   if(!playing()||fingers.has(owner))return
@@ -119,7 +119,7 @@ function touchControls(canvas, fight, codes, release, playing){
  stick.onpointercancel=stick.onpointerup=stick.onlostpointercapture=e=>{
   if(e.pointerId!==owner)return
   const f=fingers.get(owner)
-  if(f){set(f,null);fingers.delete(owner)}
+  if(f){if(f.jump)release(codes[2]);set(f,null);fingers.delete(owner)}
   owner=null
   center()
  }

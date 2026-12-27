@@ -18,7 +18,6 @@ const places=['Quartier néon','Colline des vergers','Toits sous la pluie','Les 
 const tips=['Évitez les lasers des drones.','Sautez par-dessus les pommes et les fruits rebondissants.','Attention aux nuages et à la pluie !','Évitez les robots et les étincelles.','Sautez au-dessus des chats et des vagues.','Évitez les livres volants et les jets d’encre.','Attention aux avions de papier et aux étoiles filantes !','Esquivez les caméras et les flashs.','Sautez au-dessus des haut-parleurs et des ondes.']
 function translateGame(){
  if(simulation){language.hidden=true;return}
- back.textContent=L('← Candidat','← Hero')
  resume.textContent=L('Reprendre','Resume')
  again.textContent=L('Rejouer','Restart')
  change.textContent=L('Changer de duel','Change cast')
@@ -116,15 +115,20 @@ speech.oncancel=e=>{e.preventDefault();continueGame()}
 
 function select(second){
  active=false;paused=false;finish.close();document.body.classList.remove('playing')
- training.mode(false);training.menu.hidden=!second;training.translate()
+ training.mode(false);training.translate()
  setup.hidden=false;run.hidden=true;picking=second
- step.textContent=second?'02 / 02   ·   '+cast[hero][0]+L(' contre',' vs.'):'01 / 02   ·   '+L('Campagne','Campaign trail')
- question.textContent=second?L('Votre adversaire','Choose your rival'):L('Votre candidat','Choose your candidate')
- back.hidden=!second;go.textContent=second?L('Lancer la campagne ▶','Start campaign ▶'):L('Choisir un adversaire →','Choose rival →')
- if(contenders){
-  back.hidden=true;choices.hidden=true;question.textContent=L('Finale · Entrer en douce','Final · Sneak in')
-  step.textContent=cast[hero][0]+' vs '+cast[rival][0]
-  go.textContent=L('Jouer la finale ▶','Play final ▶')
+ step.textContent=L('La Course à l’Élysée !','Race to the Élysée!')
+ question.textContent=contenders?L('Finale · Entrer en douce','Final · Sneak in'):L('Choisissez votre duel','Choose your matchup')
+ go.textContent=contenders?L('Jouer la finale ▶','Play final ▶'):L('Lancer la campagne ▶','Start campaign ▶')
+ choices.hidden=!!contenders
+ for(const [slot,card] of Array.from(document.querySelectorAll('.courseCorner')).entries()){
+  const id=slot?rival:hero
+  card.disabled=!!contenders
+  card.classList.toggle('current',Boolean(slot)===second)
+  card.setAttribute('aria-pressed',String(Boolean(slot)===second))
+  card.innerHTML='<canvas></canvas><small>'+ (slot?L('Adversaire','Rival'):L('Joueur','Player'))+'</small><strong>'+cast[id][0]+'</strong><span>'+ (slot?L(places[id],cast[id][2]):L(powers[id],cast[id][1]))+'</span>'
+  card.onclick=()=>select(Boolean(slot))
+  use(card.firstChild,152,88);world(152,88,id,0,0);sprite(id,76,81,2.65,0,slot?-1:1)
  }
  choices.replaceChildren()
  cast.forEach(([name,power,place,color],i)=>{
@@ -134,8 +138,13 @@ function select(second){
   const img=new Image()
   img.src=portrait(i);img.alt=''
   b.prepend(img)
-  b.disabled=second&&i===hero
-  b.onclick=()=>{if(second)rival=i;else{hero=i;if(hero===rival)rival=(hero+1)%cast.length}preview()}
+  b.onclick=()=>{
+   if(i===(second?hero:rival))[hero,rival]=[rival,hero]
+   else if(second)rival=i
+   else hero=i
+   select(second)
+   choices.children[i].focus({preventScroll:true})
+  }
   choices.append(b);use(b.querySelector('canvas'),48,36);box(0,0,48,36,'#13152c');disc(24,18,15,cast[i][4]);sprite(i,24,31,1,0,1,second)
  })
  preview()
@@ -149,8 +158,7 @@ function preview(){
  if(french){detail.textContent=picking?places[id]+' · '+tips[id]:L(...mascotNames[id])+' · '+powers[id];return}
  detail.textContent=picking?cast[id][8]+' patrol '+cast[id][2]+'. '+['Dodge laser bursts.','Watch for bouncing fruit.','Avoid falling rain.','Leap over sparks.','Jump over waves.','Dodge bouncing ink.','Watch for falling stars.','Avoid rapid flashes.','Jump over sound waves.','Leap over amps.','Dodge spotlights.'][id]:L(...mascotNames[id])+' · '+cast[id][1]
 }
-go.onclick=()=>picking?start():select(true)
-back.onclick=()=>select(false)
+go.onclick=()=>start()
 if(simulation)language.hidden=true
 
 // Each district has a clear landing, a patrol, a trap and a ferry.

@@ -74,10 +74,11 @@ function choose(){
   const b=document.createElement('button')
   b.innerHTML='<canvas></canvas>'+name
   b.className='p'+selection.indexOf(id)
+  b.setAttribute('aria-pressed',String(selection[selecting]===id))
   b.onclick=()=>{
    if(selection[1-selecting]===id)selection.reverse()
    else selection[selecting]=id
-   selecting=1-selecting;choose()
+   choose()
   }
   $('roster').append(b);use(b.firstChild,48,32);sprite(id,24,29)
  })
