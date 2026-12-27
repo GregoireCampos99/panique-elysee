@@ -10,13 +10,19 @@ function touchControls(canvas, fight, codes, release, playing){
  stick.id='moveStick'
  stick.hidden=true
  stick.setAttribute('aria-hidden','true')
- stick.innerHTML='<i>◀</i><i>▶</i><i>▲</i>'+(fight?'<i>▼</i>':'')+'<b></b>'
+ stick.innerHTML='<i>◀</i><i>▶</i><b></b>'
  const pad=document.createElement('div')
  pad.className='fixedPad'
  surface.append(pad)
+ // Suppress synthetic double taps on the playfield without swallowing menu clicks.
+ for(const area of [pad,canvas]){
+  area.addEventListener('touchend',e=>{
+   if(e.cancelable&&playing())e.preventDefault()
+  },{passive:false})
+ }
  stick.hidden=false
  pad.append(stick)
- const actionKeys=fight?[4,5,6]:[2]
+ const actionKeys=fight?[4,5,6,2,3]:[2]
  const buttons=actionKeys.map(n=>{
   const button=document.createElement('button')
   button.className='act'+n
@@ -38,7 +44,7 @@ function touchControls(canvas, fight, codes, release, playing){
   return button
  })
  function center(){
-  stick.dataset.x=stick.dataset.y=0
+  stick.dataset.x=0
   stick.lastChild.style.transform='none'
  }
  const pref='fixed-'+canvas.id
@@ -52,7 +58,7 @@ function touchControls(canvas, fight, codes, release, playing){
   if(key)press(key)
  }
  function reset(){
-  for(const f of fingers.values()){set(f,null);if(f.jump)release(codes[2])}
+  for(const f of fingers.values())set(f,null)
   fingers.clear()
   center();buttons.forEach(b=>b.classList.remove("pressed"))
  }
@@ -62,9 +68,9 @@ function touchControls(canvas, fight, codes, release, playing){
   const on=available&&enabled
   document.body.classList.toggle('gestures',on)
   document.body.classList.toggle('sharedRing',fight&&coarse.matches&&!solo)
-  buttons.forEach((b,i)=>b.textContent=fight?L(['Vif','Fort','Super'],['Quick','Strong','Super'])[i]:L('Saut','Jump'))
-  const hint=fight?L('Joystick ↔ pour marcher, ↑ pour sauter, ↓ pour bloquer. Vif ou Fort pour frapper. Super à 5 points.','Joystick ↔ to move, ↑ to jump, ↓ to block. Tap Quick or Strong. Super costs 5 points.'):
-   L('Joystick ↔ pour courir. Touchez Saut ou poussez ↑ pour sauter.','Move the joystick ↔ to run. Tap Jump or push ↑ to jump.')
+  buttons.forEach((b,i)=>b.textContent=fight?L(['Vif','Fort','Super','Saut','Garde'],['Quick','Strong','Super','Jump','Guard'])[i]:L('Saut','Jump'))
+  const hint=fight?L('Joystick ↔ pour marcher, Saut pour sauter, maintenez Garde pour bloquer. Vif ou Fort pour frapper. Super à 5 points.','Joystick ↔ to move. Tap Jump or hold Guard to block. Tap Quick or Strong. Super costs 5 points.'):
+   L('Joystick ↔ pour courir. Touchez le bouton Saut.','Move the joystick ↔ to run. Tap Jump to clear obstacles.')
   for(const {box,label,button} of panels){
    box.hidden=!available
    label.textContent=on?hint:''
@@ -95,16 +101,11 @@ function touchControls(canvas, fight, codes, release, playing){
   const r=stick.getBoundingClientRect()
   const dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2
   const rotated=matchMedia('(orientation:portrait)').matches
-  const scale=Math.max(1,Math.hypot(dx,dy)/32)
-  const x=(rotated?dy:dx)/scale,y=(rotated?-dx:dy)/scale
+  const x=Math.max(-32,Math.min(32,rotated?dy:dx))
   const dir=Math.abs(x)>10?Math.sign(x):0
-  const guard=fight&&y>17
-  if(y< -17&&!f.jump){press(codes[2]);f.jump=true}
-  else if(y> -8&&f.jump){release(codes[2]);f.jump=false}
-  set(f,guard?codes[3]:dir?codes[dir>0?1:0]:null)
-  stick.dataset.x=guard?0:dir
-  stick.dataset.y=guard?1:f.jump?-1:0
-  stick.lastChild.style.transform=`translate(${x}px,${y}px)`
+  set(f,dir?codes[dir>0?1:0]:null)
+  stick.dataset.x=dir
+  stick.lastChild.style.transform='translateX('+x+'px)'
  }
  stick.onpointerdown=e=>{
   if(!playing()||fingers.has(owner))return
@@ -118,7 +119,7 @@ function touchControls(canvas, fight, codes, release, playing){
  stick.onpointercancel=stick.onpointerup=stick.onlostpointercapture=e=>{
   if(e.pointerId!==owner)return
   const f=fingers.get(owner)
-  if(f){if(f.jump)release(codes[2]);set(f,null);fingers.delete(owner)}
+  if(f){set(f,null);fingers.delete(owner)}
   owner=null
   center()
  }
