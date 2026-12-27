@@ -217,32 +217,19 @@ function playURL(){
 function cardBlob(canvas){
  return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(),'image/png'))
 }
-function postCaption(){
- const me=player(),k=state.finalists.indexOf(me),r=transfer(state)
- const outcome=k<0?L('1er tour','Round 1'):r.winner===me?L('Victoire','Victory'):L('2e tour','Runoff')
- return names[me]+' · '+outcome+' · '+pct(k<0?score(me):r.shares[k])+(expert?' · ★ Expert':'')+'\n'+L('À vous de jouer !','Your turn!')
-}
 const commands={
  standard(){if(lobby){expert=false;render()}},
  expert(){if(lobby){expert=true;render()}},
  language(){setLanguage(!isEnglish);render()},
  async copy(){
   const field=document.querySelector('#summary'),notice=document.querySelector('#copied')
-  const url=playURL()
   field.hidden=true
   try{
    if(!navigator.clipboard?.write||typeof ClipboardItem==='undefined')throw Error('Text only')
-   const canvas=drawCard(),link=document.createElement('a'),image=document.createElement('img')
-   link.href=url
-   image.src=canvas.toDataURL('image/png');image.alt=postCaption();image.width=600
-   link.append(image,document.createElement('br'),url)
-   // One item lets the destination choose the PNG, a linked image or the plain URL.
-   await navigator.clipboard.write([new ClipboardItem({
-    'image/png':cardBlob(canvas),
-    'text/html':new Blob([link.outerHTML],{type:'text/html'}),
-    'text/plain':new Blob([url],{type:'text/plain'})
-   })])
-   notice.textContent=L('Carte et lien copiés !','Card and link copied!')
+   // Chat clients may discard the image if a text or HTML alternative is offered.
+   const item=new ClipboardItem({'image/png':cardBlob(drawCard())})
+   await navigator.clipboard.write([item])
+   notice.textContent=L('Carte copiée ! Collez-la dans la conversation.','Card copied! Paste it into your chat.')
   }catch{
    try{await navigator.clipboard.writeText(field.value)}
    catch{
