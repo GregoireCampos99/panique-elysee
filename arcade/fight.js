@@ -37,7 +37,7 @@ function translateGame(){
  $('launch').textContent=L('Lancer le duel ▶','Start duel ▶')
  $('exit').textContent=L('Changer de duel','Select fighters')
  $('rules').textContent=L('Deux manches gagnantes. Une touche rapide rapporte 1 point, une lourde 2. À 5 points, lancez votre super. Une attaque bloquée ne rapporte rien.','First to two rounds. Land a quick hit for 1 point or a heavy hit for 2. Spend 5 on a super. Blocked hits earn nothing.')
- $('keys').textContent=L('Déplacement · saut · garde · rapide / lourde / super','Move · jump · guard · quick / heavy / super')+' — '+L('J1','P1')+'  A/Q D · W/Z · S · F G H'+(solo?'':'  |  '+sideName(1)+'  ← → · ↑ · ↓ · J K L')+'  |  P · Pause'
+ $('keys').textContent=L('Déplacement · saut · garde · rapide / lourde / super','Move · jump · guard · quick / heavy / super')+' — '+L('J1','P1')+'  A/Q D · W/Z · S · F G H'+(solo?L(' ou ',' or '):'  |  '+sideName(1)+' ')+'← → · ↑ · ↓ · J K L'+'  |  P · Pause'
  if(phase==='select')choose()
  else{controls();use($('ring'),480,232);paint()}
 }
@@ -66,7 +66,7 @@ function choose(){
   }
   $('roster').append(b);use(b.firstChild,48,32);sprite(id,24,29)
  })
- $('selectTip').textContent=sideName(selecting)+L(' · Choisissez votre mascotte',' · Choose your mascot')
+ $('selectTip').textContent=sideName(selecting)+L(' · Flèches pour naviguer · Entrée pour choisir · Espace pour jouer',' · Arrows to browse · Enter to pick · Space to fight')
  $('selectTip').style.color=sides[selecting]
 }
 $('solo').onclick=()=>{solo=true;translateGame()}
@@ -80,7 +80,11 @@ function controls(){
   const texts=['◀','▶','↑',L('Garde','Guard'),...labels()]
   texts.forEach((text,j)=>{
    const b=document.createElement('button'),code=bindings[i][j]
-   b.textContent=text;b.id='pad'+i+j
+   b.textContent=text
+   const hint=document.createElement('kbd')
+   hint.textContent=(solo?['←','→','↑','↓','F / J','G / K','H / L']:i?['←','→','↑','↓','J','K','L']:['A/Q','D','W/Z','S','F','G','H'])[j]
+   if(j>=2||(!solo&&!i))b.append(hint)
+   b.id='pad'+i+j
    b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(code);b.classList.add('active')}
    b.onlostpointercapture=()=>{held[code]=false;b.classList.remove('active')}
    pad.append(b)
@@ -93,11 +97,13 @@ function begin(reset){
  if(reset){wins=[0,0];round=0}
  round++;time=60;intro=1.35;phase='fight';freeze=shake=elapsed=decision=0;ai={};held={};queue=[{},{}];objects=[];sparks=[]
  fighters=selection.map((id,i)=>({id,i,x:i?358:122,y:ground,vy:0,f:i?-1:1,hp:100,charge:0,stun:0,flash:0,guard:false,move:null,walk:0}))
- controls();use($('ring'),480,232);paint();window.scrollTo(0,0)
+ controls();use($('ring'),480,232);paint();$('ring').focus({preventScroll:true});window.scrollTo(0,0)
 }
 $('launch').onclick=()=>begin(true)
 function stop(state,w=-1){
  phase=state;held={};queue=[{},{}]
+ down.clear()
+ document.querySelectorAll('.pad .active').forEach(b=>b.classList.remove('active'))
  if(w>=0)wins[w]++
  $('result').textContent=L('Manche ','Round ')+round
  $('winner').textContent=state==='pause'?'Pause':w<0?L('Égalité','Draw'):names[selection[w]]+(state==='over'?L(' remporte le duel !',' wins the match!'):L(' gagne la manche',' takes the round'))
@@ -106,7 +112,7 @@ function stop(state,w=-1){
  $('intermission').showModal();$('next').focus()
 }
 $('next').onclick=()=>{
- if(phase==='pause'){$('intermission').close();phase='fight'}
+ if(phase==='pause'){$('intermission').close();phase='fight';$('ring').focus()}
  else begin(phase==='over')
 }
 $('exit').onclick=()=>{
@@ -125,12 +131,68 @@ function press(code){
   if(j>=4)queue[i].attack=j-4
  })
 }
-const norm=k=>({KeyQ:'KeyA',KeyZ:'KeyW'}[k]||k)
-window.onkeydown=e=>{
- if(phase==='fight'&&e.code.startsWith('Arrow'))e.preventDefault()
- if(!e.repeat)press(norm(e.code))
+function keyCode(e){
+ const key=e.key||''
+ let code=/^[a-z]$/i.test(key)?'Key'+key.toUpperCase():key===' '?'Space':e.code||key
+ code=({KeyQ:'KeyA',KeyZ:'KeyW'})[code]||code
+ if(solo&&phase==='fight'){
+  if(code==='Space')return 'KeyW'
+  const index=bindings[1].indexOf(code)
+  if(index>=0)return bindings[0][index]
+ }
+ return code
 }
-window.onkeyup=e=>held[norm(e.code)]=false
+function navigate(e,code){
+ const tiles=Array.from($('roster').children)
+ const i=tiles.indexOf(document.activeElement)
+ const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-3,ArrowDown:3}[code]
+ if(delta){
+  e.preventDefault()
+  const start=i<0?selection[selecting]:i
+  tiles[(start+delta+tiles.length)%tiles.length].focus()
+ }else if(code==='Space'||(code==='Enter'&&document.activeElement===document.body)){
+  e.preventDefault()
+  if(!e.repeat)begin(true)
+ }else if(code==='Enter'&&i>=0){
+  e.preventDefault()
+  if(!e.repeat){
+   tiles[i].click()
+   $('roster').children[selection[selecting]].focus()
+  }
+ }
+}
+const down=new Map()
+function highlight(code,on){
+ bindings.forEach((list,i)=>{
+  const j=list.indexOf(code)
+  if(j>=0)$('pad'+i+j)?.classList.toggle('active',on)
+ })
+}
+window.onkeydown=e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey||e.isComposing)return
+ const code=keyCode(e)
+ if(phase==='select')return navigate(e,code)
+ if(code==='KeyP'||(code==='Escape'&&phase==='fight')){
+  e.preventDefault()
+  if(!e.repeat)press('KeyP')
+  return
+ }
+ if(phase!=='fight'||!bindings.some(list=>list.includes(code)))return
+ e.preventDefault()
+ if(e.repeat)return
+ down.set(e.code||e.key,code)
+ highlight(code,true)
+ press(code)
+}
+window.onkeyup=e=>{
+ const id=e.code||e.key,code=down.get(id)
+ if(!code)return
+ down.delete(id)
+ if(!Array.from(down.values()).includes(code)){
+  held[code]=false
+  highlight(code,false)
+ }
+}
 function input(a,b,dt){
  if(solo&&a.i===1){
   decision-=dt
