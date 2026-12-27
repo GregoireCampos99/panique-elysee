@@ -436,3 +436,22 @@ body:has(#quickTour[open]){padding-bottom:100dvh}
  #quickTour p{font-size:13px;line-height:1.25;margin:4px 0}
  #quickTour button{min-height:36px;padding:4px 9px}
 }
+
+/* Compact candidate cards on phones, with separate tap targets for previews. */
+@media(max-width:600px), (max-width:760px) and (orientation:landscape) and (max-height:500px){
+ #board:has(.roster){margin-block:10px}
+ #board .roster{padding-top:6px}
+ #board .roster h1{font-size:clamp(25px,7vw,38px);margin:10px 0 6px}
+ #board .roster p{font-size:13px;line-height:1.35;margin:6px 0}
+ .rosterGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0}
+ .rosterCard{gap:2px}
+ .rosterGrid [data-person]{gap:3px;padding:4px 2px;border-top-width:4px;font-size:11px}
+ .rosterGrid strong{line-height:1.15;text-wrap:balance}
+ .rosterGrid .portrait{width:34px;height:36px;margin:0 auto;border-radius:4px}
+ .rosterGrid [data-person]>span:last-child{font-size:11px}
+ .rosterGrid [data-person]>.bill{font-size:9px}
+ .rosterGrid [data-power]{font-size:11px}
+}
+@media(max-width:760px) and (orientation:landscape) and (max-height:500px){
+ .rosterGrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
