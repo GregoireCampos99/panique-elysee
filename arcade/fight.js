@@ -4,15 +4,15 @@ const names=['Macron','Chirac','Hollande','Sarkozy','Le Pen','Zemmour','de Ville
 // Quick and heavy entries give reach, damage, startup seconds and forward travel.
 // Specials have their own timing and effects in release().
 const kits=[
- [['Pivot','Pivot',65,7,.10,9],['Contrepoids','Counterweight',79,15,.32,17],['En même temps','Both ways']],
- [['Pépin','Pip',60,8,.12,6],['Coup de cidre','Cider smash',68,19,.39,15],['Avalanche de pommes','Apple avalanche']],
+ [['Pivot','Pivot',65,7,.12,8],['Contrepoids','Counterweight',79,15,.32,17],['En même temps','Both ways']],
+ [['Pépin','Pip',64,8,.115,9],['Coup de cidre','Cider smash',73,19,.345,20],['Avalanche de pommes','Apple avalanche']],
  [['Baleine','Umbrella rib',74,6,.11,4],['Parapluie','Canopy pop',90,15,.36,6],['Déluge','Cloudburst']],
- [['Jet court','Quick spray',78,6,.12,3],['Haute pression','Power wash',104,14,.4,0],['Grand nettoyage','Jet stream']],
- [['Griffe','Claw',55,7,.075,12],['Bond félin','Cat leap',62,15,.31,42],['Neuf vies','Nine lives']],
+ [['Jet court','Quick spray',75,6,.135,3],['Haute pression','Power wash',100,14,.4,0],['Grand nettoyage','Jet stream']],
+ [['Griffe','Claw',55,7,.095,11],['Bond félin','Cat leap',62,15,.335,38],['Neuf vies','Nine lives']],
  [['Pique','Barb',58,8,.13,11],['Coup de gueule','Outburst',82,17,.35,9],['Polémique','Uproar']],
- [['Plume','Quill',80,6,.13,2],['Veto','Veto',88,16,.38,10],['Pont aérien','Airlift']],
- [['Manchette','Headline',70,7,.105,5],['Édition spéciale','Extra edition',74,16,.33,22],['Presse en boucle','News cycle']],
- [['Faucille','Sickle',62,8,.14,7],['Marteau','Hammer',73,21,.46,16],['Séisme social','Shockwave']]
+ [['Plume','Quill',78,6,.13,2],['Veto','Veto',88,16,.37,10],['Pont aérien','Airlift']],
+ [['Manchette','Headline',68,7,.12,5],['Édition spéciale','Extra edition',74,16,.34,20],['Presse en boucle','News cycle']],
+ [['Faucille','Sickle',64,8,.125,9],['Marteau','Hammer',75,21,.39,20],['Séisme social','Shockwave']]
 ]
 const superTips=[
  ['Deux rayons décalés','Two staggered beams'],
@@ -231,7 +231,7 @@ ring.addEventListener('wheel',e=>{
 // spacing and a different willingness to commit to a heavy attack.
 const tactics=[
  [62,235,.38],[46,320,.49],[62,340,.34],[88,193,.43],[45,250,.29],
- [40,118,.53],[132,300,.34],[65,264,.38],[52,290,.51]
+ [40,118,.53],[104,275,.34],[65,264,.38],[52,290,.51]
 ]
 function plan(a,b){
  const d=Math.abs(a.x-b.x),toward=Math.sign(b.x-a.x)||a.f
@@ -257,6 +257,11 @@ function plan(a,b){
   if(danger&&danger.y>ground-28&&r<.35)return action(toward,.35,{jump:true})
   if(!danger&&room>50&&d>quick&&r<.3)return action(-toward,.27)
   return action(0,.26+Math.random()*.22,{guard:true})
+ }
+ // Punish predictable strings after seeing the same move twice.
+ if(b.repeat>=2&&d<heavy+10&&b.lastAttack!==2&&elapsed-b.lastTime<1.2){
+  if(b.move?.sent&&d<=quick&&r<.58)return action(0,.18,{attack:0})
+  if(!b.move?.sent&&r<.47)return action(0,.24,{guard:true})
  }
  if(ai.reset){
   if(room>40&&d<heavy+25)return action(-toward,.21+Math.random()*.21)
@@ -303,6 +308,8 @@ function act(a,b,cmd,dt){
    if(n!==undefined&&(n!==2||a.charge===cost)){
     if(n===2)a.charge=0
     const [,,reach,damage,wind,travel]=n===2?[0,0,0,0,.32,0]:kits[a.id][n]
+    a.repeat=n===a.lastAttack&&elapsed-a.lastTime<1.4?a.repeat+1:1
+    a.lastAttack=n;a.lastTime=elapsed
     a.move={n,reach,damage,wind,travel,t:0,sent:false,aim:b.x}
    }else{a.walk=cmd.dir;a.x+=a.walk*134*dt}
   }
@@ -313,7 +320,7 @@ function act(a,b,cmd,dt){
   const m=a.move;m.t+=dt
   if(m.t<=m.wind)a.x+=a.f*m.travel*dt/m.wind
   if(m.t>=m.wind&&!m.sent){m.sent=true;release(a,m)}
-  if(m.t>m.wind+[.22,.39,.52][m.n])a.move=null
+  if(m.t>m.wind+(m.recovery||0)+[.265,.36,.49][m.n])a.move=null
  }
 }
 function release(a,m){
@@ -331,7 +338,7 @@ function release(a,m){
   spawn('beam',18,12,355,0,46,12,13,1.5)
   spawn('beam',18,-15,355,0,46,12,13,1.5,.28);break
  case 1:
-  for(let i=-1;i<=1;i++)spawn('fruit',(m.aim-x)*f+i*46,24-y,0,300,26,27,18,.59,(i+1)*.08)
+  for(let i=-1;i<=1;i++)spawn('fruit',(m.aim-x)*f+i*46,24-y,0,300,26,27,22,.59,(i+1)*.08)
   break
  case 2:spawn('bolt',(m.aim-x)*f,109-y,0,0,74,168,29,.2,.24);break
  case 3:spawn('jet',102,1,0,0,202,29,25,.33);break
@@ -340,24 +347,29 @@ function release(a,m){
   break
  case 5:spawn('shout',54,-2,0,0,124,85,32,.19);break
  case 6:
-  for(let i=0;i<2;i++)spawn('plane',-10,-80,286,112,30,19,16,1.54,i*.24)
+  for(let i=0;i<2;i++)spawn('plane',-10,-80,286,Math.min(178,22880/Math.max(1,Math.abs(m.aim-x)+10)),30,19,14,1.54,i*.24)
   break
- case 7:spawn('paper',24,3,350,0,28,30,17,1.65);break
+ case 7:spawn('paper',24,3,350,0,28,30,14,1.65);break
  case 8:spawn('wave',20,ground-y-10,247,0,38,21,30,2);break
  }
 }
 function hit(o,b){
  const a=o.owner,blocked=b.guard
- const damage=blocked?Math.floor(o.damage*.15):o.damage
+ const damage=blocked?Math.max(1,Math.floor(o.damage*.15)):o.damage
  b.hp=Math.max(0,b.hp-damage)
  if(!blocked){
   if(o.n<2)a.charge=Math.min(cost,a.charge+o.n+1)
-  b.stun=o.n===0?.15:.22
-  if(b.move?.n!==2)b.move=null
+  // Late heavy swings can trade with a jab. They still take full damage.
+  const trade=o.n===0&&b.move?.n===1&&!b.move.sent&&b.move.t>=b.move.wind*.55
+  if(!trade){
+   b.stun=o.n===0?.15:.22
+   if(b.move?.n!==2)b.move=null
+  }
   b.flash=.09
   if(o.n===1&&[1,2,8].includes(a.id))b.vy=-150
  }
- b.x+=Math.sign(b.x-a.x)*(blocked?5:o.n===1?26:10)
+ if(blocked&&o.n<2&&a.move)a.move.recovery=.08
+ b.x+=Math.sign(b.x-a.x)*(blocked?7:o.n===1?26:o.n===0?16:10)
  freeze=blocked?.025:o.n===0?.045:.085
  shake=blocked?0:o.n===0?2:5
  for(let i=0;i<12;i++)sparks.push({x:b.x,y:b.y-25,vx:Math.random()*260-130,vy:Math.random()*250-150,t:.22,color:blocked?'#98faff':i%2?cream:'#ff9345'})
