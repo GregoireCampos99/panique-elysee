@@ -11,22 +11,22 @@ function campaignRandom(seed){
 function scoreSheet(s,r,seed,expert){
  const id=s.player,k=s.finalists.indexOf(id),stats=campaignStats(s)
  const units=n=>Math.round(n*100)
- return {id,expert,seed,rank:stats.rank,first:units(sum(s.votes[id])),
+ return {id,expert,seed,deck:s.deck,rank:stats.rank,first:units(sum(s.votes[id])),
   final:k<0?0:units(r.shares[k]),winner:r.winner??names.length,
   coalition:r.byFaction.reduce((mask,pair,f)=>r.winner!==null&&pair[s.finalists.indexOf(r.winner)]>pair[1-s.finalists.indexOf(r.winner)]?mask|(1<<f):mask,0),
   groups:stats.groups.map(g=>[g.mask,units(g.value)])}
 }
 // Versioned, numeric URL fragment. No player-provided text or answer history.
 function scoreHash(x){
- return '#r1-'+[x.seed,x.id,+x.expert,x.rank,x.first,x.final,x.winner,x.coalition,...x.groups.flat()].map(n=>n.toString(36)).join('-')
+ return (x.deck===1?'#r1-':'#r2-')+[x.seed,x.id,+x.expert,x.rank,x.first,x.final,x.winner,x.coalition,...x.groups.flat()].map(n=>n.toString(36)).join('-')
 }
 function readScore(hash){
- if(!/^#r1-[a-z0-9]{1,7}(-[a-z0-9]{1,3}){13}$/.test(hash))return null
+ if(!/^#r[12]-[a-z0-9]{1,7}(-[a-z0-9]{1,3}){13}$/.test(hash))return null
  const [seed,id,mode,rank,first,final,winner,coalition,...groups]=hash.slice(4).split('-').map(n=>parseInt(n,36))
  if(seed>0xffffffff||id>=names.length||mode>1||rank<1||rank>names.length||first>10000||final>10000||winner>names.length||coalition>63)return null
  if(rank>2?(final!==0||winner===id):(final>5000&&winner!==id||final<5000&&(winner===id||winner===names.length)))return null
  if(groups.some((v,i)=>i%2?v>10000:v===0||v>(i===0?63:3)))return null
- return {seed,id,expert:!!mode,rank,first,final,winner,coalition,groups:[[groups[0],groups[1]],[groups[2],groups[3]],[groups[4],groups[5]]]}
+ return {seed,id,deck:Number(hash[2]),expert:!!mode,rank,first,final,winner,coalition,groups:[[groups[0],groups[1]],[groups[2],groups[3]],[groups[4],groups[5]]]}
 }
 function groupNames(mask,labels){
  return labels.filter((_,i)=>mask&(1<<i)).join(' / ')

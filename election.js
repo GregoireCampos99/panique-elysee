@@ -51,12 +51,17 @@ data.events.forEach((event,id)=>{
  if(!foreign.has(partner))foreign.set(partner,[])
  foreign.get(partner).push(id)
 })
-function startRace(player,random=Math.random){
+const originalDeckSize=75
+function startRace(player,random=Math.random,deck=2){
+ // Old challenge links replay the original deck in the original order.
+ const domesticPool=deck===1?domestic.filter(id=>id<originalDeckSize):domestic
+ const foreignPools=[...foreign.values()].map(pool=>deck===1?pool.filter(id=>id<originalDeckSize):pool).filter(pool=>pool.length)
+
  // Reserve a fresh domestic topic for the debate. No delegation appears twice.
- const home=shuffle(domestic,random).slice(0,6)
- const visits=shuffle([...foreign.values()],random).slice(0,3).map(pool=>pool[Math.floor(random()*pool.length)])
+ const home=shuffle(domesticPool,random).slice(0,6)
+ const visits=shuffle(foreignPools,random).slice(0,3).map(pool=>pool[Math.floor(random()*pool.length)])
  const schedule=shuffle([...home.slice(0,5),...visits],random).concat(home[5])
- return {player,cells:initial.map(row=>row.map((mass,f)=>sizes[f].map(n=>mass*n/data.weights[f]))),phase:'first',turn:0,schedule,order:schedule.map(()=>shuffle([0,1,2],random)),ratings:copyGrid(data.profiles),votes:initial.map(row=>row.slice()),
+ return {player,deck,cells:initial.map(row=>row.map((mass,f)=>sizes[f].map(n=>mass*n/data.weights[f]))),phase:'first',turn:0,schedule,order:schedule.map(()=>shuffle([0,1,2],random)),ratings:copyGrid(data.profiles),votes:initial.map(row=>row.slice()),
  used:[],timing:data.names.map(()=>Math.floor(random()*8)),spotlight:schedule.map(()=>Math.floor(random()*6)),attackRoll:random(),attack:null,log:[],finalists:[],endorsements:[]}
 }
 function ranking(votes){

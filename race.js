@@ -383,7 +383,7 @@ const commands={
   '<a href="https://v2.jasoncameron.dev/abacus/" target="_blank" rel="noreferrer">Abacus</a>')},
  start(){
   seed=target?.seed??Math.floor(Math.random()*4294967296)
-  review={};metrics.start();lobby=false;step(startRace(player(),campaignRandom(seed)))
+  review={};metrics.start();lobby=false;step(startRace(player(),campaignRandom(seed),target?.deck??2))
   board.querySelector('.kickoff')?.classList.add('picked')
  },
  restart(){if(!lobby&&state.phase!=='done')show(L("Abandonner cette campagne ?","Abandon this campaign?"),L("<button data-do=\"home\">Retour au choix du candidat</button>","<button data-do=\"home\">Choose a different candidate</button>"));else commands.home()},
