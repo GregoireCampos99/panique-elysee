@@ -52,7 +52,7 @@ function privacyControl(){
 }
 function choose(){
  const i=player()
- return `${skyline()}<div class="label">${L("Élection présidentielle · 2027","French presidential election · 2027")}</div><h1>${L("À vous de faire campagne","Hit the campaign trail")}</h1>
+ return `${skyline(i)}${headquarters(i)}<div class="label">${L("Élection présidentielle · 2027","French presidential election · 2027")}</div><h1>${L("À vous de faire campagne","Hit the campaign trail")}</h1>
  <p>${L("Choisissez votre candidat dans le classement. Huit événements, deux places au second tour et un seul fauteuil.","Pick a candidate from the polls. Eight events, two spots in the runoff and one very comfortable chair.")}</p>
  <div class="candidate">${photo(i)}<div>${campaignRibbon(i)}<h2>${names[i]}</h2>${signature(i)}<strong>${pct(score(i))}${L(" au départ"," at the start")}</strong>${ability(i)}</div></div>
  <div class="difficulty" role="group" aria-label="${L('Difficulté','Difficulty')}">
@@ -133,7 +133,7 @@ function previous(){
 function meeting(){
  const t=state.turn,e=textEvents()[state.schedule[t]],i=player(),debate=state.phase==='debate'
  const place=ranking(state.votes).findIndex(r=>r.id===i)+1
- return `${trail()}${t===0?kickoff(i):''}<div class="status">${debate?L("Face à ","Against ")+names[state.finalists.find(id=>id!==i)]:L('Classement ','Rank ')+rankLabel(place)+' / 27'}</div>
+ return `${headquarters(i)}${trail()}${t===0?kickoff(i):''}<div class="status">${debate?L("Face à ","Against ")+names[state.finalists.find(id=>id!==i)]:L('Classement ','Rank ')+rankLabel(place)+' / 27'}</div>
  <div class="label">${debate?L("Débat du second tour","Runoff debate"):L("Tour ","Turn ")+(t+1)+' / 8'}${e[5]?' · '+e[5]:''}</div>
  <h1>${e[0]}</h1><p>${e[1]}</p>
  <div class="answers">${state.order[t].map((id,k)=>`<button data-answer="${id}" aria-pressed="${response===id}"><b>${'ABC'[k]}</b>${e[2+id][0]}</button>`).join('')}</div>
@@ -144,7 +144,7 @@ function meeting(){
 }
 const publicGame='https://gregoirecampos99.github.io/panique-elysee/'
 function challengePage(x){
- return `<section class="invitation">${skyline()}
+ return `<section class="invitation">${skyline(x.id)}
  <div class="label">${L('Défi présidentiel','Presidential challenge')}</div>
  <h1>${L('Pouvez-vous faire mieux ?','Can you beat this score?')}</h1>
  ${resultCard(x,true)}
@@ -180,21 +180,65 @@ function resultCard(x,shared=false){
  <small id="copied" aria-live="polite"></small>
  <textarea hidden readonly id="summary" aria-label="${L('Résumé du résultat','Result summary')}"></textarea>`}</div>`
 }
+// Paste the public Integration URL here. Never include an account key.
+const feedbackEndpoint='https://formspree.io/f/myejlvbk'
+let review={}
 function feedbackForm(){
+ if(!feedbackEndpoint)return ''
  return `<details class="feedback">
  <summary>${L('Donner mon avis sur le jeu','Give feedback on the game')}</summary>
- <form action="https://github.com/GregoireCampos99/panique-elysee/issues/new" method="get" target="_blank" rel="noopener noreferrer" accept-charset="UTF-8">
- <input type="hidden" name="title" value="${L('Avis sur le jeu','Game feedback')}">
- <label for="feedbackText">${L('Que faut-il garder ou changer ?','What should we keep or change?')}</label>
- <textarea id="feedbackText" name="body" rows="4" maxlength="500" required aria-describedby="feedbackHelp" placeholder="${L('Une idée, un bug, une réplique qui vous a fait rire…','An idea, a bug, a line that made you laugh…')}"></textarea>
- <p id="feedbackHelp">${L('Votre message s’ouvrira dans GitHub pour relecture. Un compte GitHub est nécessaire pour le publier. Il sera public avec votre nom de compte. Ne partagez aucune information personnelle.','Review your message on GitHub before posting. You’ll need a GitHub account to publish it. Your feedback and username will be public. Leave out personal details.')}</p>
- <button type="submit" disabled>${L('Relire sur GitHub','Review on GitHub')} ↗</button>
- </form></details>`
+ <form>
+ <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" hidden>
+ <fieldset><legend>${L('Votre note','Your rating')}</legend>
+ <div class="stars">${[1,2,3,4,5].map(n=>`<label><input type="radio" required name="rating" value="${n}" aria-label="${n}${L(' sur 5',' out of 5')}" ${review.rating==n?'checked':''}><span aria-hidden="true">★</span></label>`).join('')}</div></fieldset>
+ <label for="feedbackText">${L('Votre commentaire (facultatif)','Your comment (optional)')}</label>
+ <textarea id="feedbackText" name="message" rows="4" maxlength="500" aria-describedby="feedbackHelp"></textarea>
+ <p id="feedbackHelp">${L('Sans compte. Formspree transmet votre avis et le nom du personnage au créateur du jeu en privé. Évitez les informations personnelles.','No account needed. Formspree sends your feedback and character name privately to the game creator. Leave out personal information.')} (${names[player()]})</p>
+ <button class="primary" type="submit">${L('Envoyer mon avis','Send feedback')}</button>
+ </form><p role="status"></p></details>`
 }
+function updateReview(){
+ const panel=board.querySelector('.feedback')
+ if(!panel)return
+ const form=panel.querySelector('form')
+ form.hidden=!!review.sent
+ form.elements.message.value=review.message||''
+ for(const field of form.elements)field.disabled=!!review.pending
+ panel.querySelector('[role=status]').textContent=review.sent?L('Merci pour votre avis !','Thanks for your feedback!'):
+  review.pending?L('Envoi en cours…','Sending…'):
+  review.failed?L('Envoi non confirmé. Réessayez.','Delivery unconfirmed. Please try again.'):''
+}
+board.addEventListener('input',e=>{
+ if(e.target.closest('.feedback'))review[e.target.name]=e.target.value
+})
+board.addEventListener('submit',async e=>{
+ if(!e.target.closest('.feedback'))return
+ e.preventDefault()
+ if(!feedbackEndpoint||review.sent||review.pending)return
+ const data=new FormData(e.target)
+ data.set('candidate',names[player()])
+ const current=review
+ current.pending=true
+ updateReview()
+ const controller=new AbortController()
+ const timeout=setTimeout(()=>controller.abort(),15000)
+ try{
+  const res=await fetch(feedbackEndpoint,{method:'POST',body:data,headers:{Accept:'application/json'},signal:controller.signal})
+  if(!res.ok)throw Error('Submission failed')
+  current.sent=true
+  current.message=''
+ }catch{
+  current.failed=true
+ }finally{
+  clearTimeout(timeout)
+  current.pending=false
+  if(current===review)updateReview()
+ }
+})
 function runoff(){
  const [a,b]=state.finalists,r=transfer(state),done=state.phase==='done',me=player()
  const title=done?r.winner===null?L("Égalité parfaite","A perfect tie"):r.winner===me?L("À vous l’Élysée !","The Élysée is yours!"):names[r.winner]+L(" remporte la présidentielle"," wins the presidency"):qualified()?L("Vous êtes au second tour !","You made the runoff!"):L("Votre consigne de vote","Who gets your endorsement?")
- return `${state.attack?.turn===7?attackSummary(state.attack):''}<div class="label">${done?L("Résultats définitifs","Final results"):L("Entre les deux tours","Between rounds")}</div><h1>${title}</h1>
+ return `${skyline(me)}${headquarters(me)}${state.attack?.turn===7?attackSummary(state.attack):''}<div class="label">${done?L("Résultats définitifs","Final results"):L("Entre les deux tours","Between rounds")}</div><h1>${title}</h1>
  <p>${done?r.winner===me?L("Les cartons sont prêts. Les promesses restent sur le trottoir.","The boxes are packed. The promises are still on the pavement."):L("Vous annoncez votre retrait définitif. Jusqu’à lundi.","You announce your permanent retirement from politics. Until Monday."):qualified()?L("Dernier débat en vue. Les voix du premier tour sont acquises, les reports restent à convaincre.","One debate left. Your first-round voters are staying. Everyone else is up for grabs."):L("Vous êtes éliminé. Vos électeurs écouteront votre consigne. Certains en feront même quelque chose.","You’re out. Your voters will listen to your endorsement. A few might even follow it.")}</p>
  <div class="duel">${[a,b].map((id,k)=>`<div>${photo(id)}<b>${names[id]}</b><strong>${pct(r.shares[k])}</strong><small>${L("Premier tour · ","First round · ")}${pct(score(id))}</small></div>`).join('')}</div>
  <p class="note">${done?L("Suffrages exprimés","Share of valid votes"):L("Projection avant décision","Projection before your decision")} · ${L("Abstention parmi les votants du premier tour","Abstention among first-round voters")} ${pct(r.totals[2])}</p>
@@ -230,18 +274,13 @@ function render(top=false){
  tip.hidden=true
  applyCampaign(invitation?.id??player())
  const oldFeedback=board.querySelector('.feedback')
- const draft=oldFeedback?.querySelector('textarea').value
  if(invitation){board.innerHTML=challengePage(invitation);return}
  const pos=board.querySelector('.list')?.scrollTop||0
  board.innerHTML=`<section>${challengeBar()}${lobby?choose():['first','debate'].includes(state.phase)?meeting():runoff()}${lobby?'':privacyControl()}</section>${polls()}`
  const summary=board.querySelector('#summary')
  if(summary){
-   if(oldFeedback){
-    const panel=board.querySelector('.feedback')
-    panel.open=oldFeedback.open
-    panel.querySelector('textarea').value=draft
-    panel.querySelector('button').disabled=!draft.trim()
-   }
+   if(oldFeedback)board.querySelector('.feedback').open=oldFeedback.open
+   updateReview()
    const url=playURL()
    summary.value=shareMessage(scoreSheet(state,transfer(state),seed,expert),url,state.log)
  }
@@ -304,7 +343,7 @@ const commands={
   '<a href="https://v2.jasoncameron.dev/abacus/" target="_blank" rel="noreferrer">Abacus</a>')},
  start(){
   seed=target?.seed??Math.floor(Math.random()*4294967296)
-  metrics.start();lobby=false;step(startRace(player(),campaignRandom(seed)))
+  review={};metrics.start();lobby=false;step(startRace(player(),campaignRandom(seed)))
   board.querySelector('.kickoff')?.classList.add('picked')
  },
  restart(){if(!lobby&&state.phase!=='done')show(L("Abandonner cette campagne ?","Abandon this campaign?"),L("<button data-do=\"home\">Retour au choix du candidat</button>","<button data-do=\"home\">Choose a different candidate</button>"));else commands.home()},
@@ -348,9 +387,6 @@ document.addEventListener('click',e=>{
  }else if('answer' in d){response=+d.answer;render()}
  else if('back' in d)step(proceed(state,+d.back<0?null:+d.back))
  else commands[d.do]?.()
-})
-board.addEventListener('input',e=>{
- if(e.target.id==='feedbackText')e.target.form.querySelector('button').disabled=!e.target.value.trim()
 })
 board.addEventListener('change',e=>{
  if(e.target.id==='countGames'){

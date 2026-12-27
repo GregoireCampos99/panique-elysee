@@ -353,3 +353,25 @@ body[data-lettering="bold"]{--display:"Arial Black",Arial,sans-serif}
 #board .trail{border-bottom:5px solid var(--highlight);box-shadow:3px 3px var(--campaign)}
 #board .answers button:not(:hover):not(:focus-visible){border-color:var(--campaign)}
 #board .primary:not(:hover):not(:focus-visible){box-shadow:3px 3px var(--highlight),5px 5px var(--campaign)}
+
+#board .skyline{margin:0;border-color:var(--campaign)}
+.headquarters{
+ display:flex;align-items:center;justify-content:center;gap:6px;
+ background:var(--campaign);color:var(--highlight);padding:7px 8px;
+ font:bold 14px var(--mono);letter-spacing:.06em;text-transform:uppercase;
+ border-bottom:4px solid var(--highlight);margin-bottom:14px;
+}
+.headquarters:before,.headquarters:after{
+ content:"";flex:1;border-block:1px solid;height:3px;margin:0 6px;opacity:.6;
+}
+.feedback fieldset{padding:0;border:0;margin:0 0 10px}
+.stars{display:flex;width:fit-content}
+.stars label{position:relative;cursor:pointer}
+.stars input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.stars span{display:block;text-align:center;width:min(44px,14vw);font:32px/44px Arial;color:#777}
+.stars label:has(input:checked) span,.stars label:has(~ label input:checked) span{
+ color:var(--highlight);background:var(--campaign)
+}
+.stars input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.feedback [role=status]{padding:0 16px;font-weight:bold}
+.feedback [role=status]:empty{display:none}

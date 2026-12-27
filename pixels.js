@@ -27,18 +27,72 @@ function symbol(kind){
  const rows=art[kind]
  return `<svg class="symbol" aria-hidden="true" viewBox="0 0 7 7" shape-rendering="crispEdges">${rows.map((line,y)=>[...line].map((v,x)=>+v?`<rect x="${x}" y="${y}" width="1" height="1" fill="${colors[v]}"/>`:'').join('')).join('')}</svg>`
 }
-function skyline(){
+// Sky, horizon, scenery and campaign headquarters in roster order.
+const scenery=[
+ ['4275ba','ffe7a0','rays','Le salon des équilibres','The balancing act'],
+ ['233670','92ddff','stars','Le cabinet des chats','The cat cabinet'],
+ ['ce3945','ffb86c','rays','La place des tribuns','Speakers’ square'],
+ ['23387d','79ccff','storm','Le QG haute tension','High voltage HQ'],
+ ['777194','f7b5cd','rain','Le bureau des éclaircies','The sunny spells bureau'],
+ ['72b8a6','fff397','orchard','Le verger présidentiel','The presidential orchard'],
+ ['843b39','fba755','factory','L’atelier de campagne','The campaign workshop'],
+ ['47345b','dc9277','stars','La bibliothèque nationale','The national library'],
+ ['f7746d','fff097','rays','La cité solaire','Solar city'],
+ ['29829a','b4f3dc','cloud','Le salon des poètes','The poets’ salon'],
+ ['46244d','ff9153','beams','Le tapis rouge','The red carpet'],
+ ['393968','e79b84','cloud','Le bureau des départs','Departures lounge'],
+ ['8472b0','ffdada','stars','Le club des élégants','The gentlemen’s club'],
+ ['314962','b8c8d3','radio','Le studio de Londres','London calling'],
+ ['553477','ffae44','rays','Le quartier impérial','Imperial headquarters'],
+ ['211552','b761ff','grid','Le direct de l’Élysée','Élysée live'],
+ ['581959','ff66b7','music','La scène présidentielle','The presidential stage'],
+ ['d84a58','ffc481','beams','Le café-théâtre','The comedy club'],
+ ['203d92','eabc72','stars','Le café de l’Europe','Café Europa'],
+ ['157190','8bedef','cloud','La capitainerie','The harbour office'],
+ ['398acf','bfeaff','grid','La salle de classe','The classroom'],
+ ['29395a','91aad7','rain','Le poste de garde','The guardhouse'],
+ ['a71d2e','ffc640','factory','Le piquet de grève','The picket line'],
+ ['b45732','ffca76','orchard','La grande tablée','The banquet hall'],
+ ['354998','ef9d99','radio','La tribune tricolore','The tricolour podium'],
+ ['126256','ffda55','beams','Le dojo national','The national dojo'],
+ ['477841','dbf599','grid','Le bureau des comptes','The accounts office']
+]
+function headquarters(id){
+ const [,,,fr,en]=scenery[id]
+ return `<div class="headquarters">${campaignBadge(id)}${L(fr,en)}</div>`
+}
+function skyArt(mode,id){
+ const repeat=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('')
+ const light=d=>`<path fill="var(--highlight)" opacity=".68" d="${d}"/>`
+ const rain=()=>repeat(50,i=>light(`M${i*6} ${i*13%22}h1l-2 5h-1z`))
+ switch(mode){
+ case 'storm':return rain()+light('M101 0H93L85 12H92L87 24L103 8H96ZM205 0H211L201 10H207L194 20L199 7H194Z')
+ case 'rain':return rain()
+ case 'rays':return repeat(14,i=>light(`M143 32L${i*24-20} 0h12z`))
+ case 'grid':return repeat(25,i=>light(`M${i*12} 0h.5v26h-.5z`))+repeat(5,i=>light(`M0 ${i*6}h286v.5H0z`))
+ case 'beams':return light('M32 38L72 0H92ZM256 38L214 0H194ZM55 38L7 0H22ZM230 38L264 0H282Z')
+ case 'music':return repeat(57,i=>light(`M${i*5} 26h3v-${4+i*17%22}h-3z`))
+ case 'factory':return repeat(5,i=>`<path fill="var(--campaign)" d="M${5+i*58} 28V8h5v13l10-6v6l10-6v13z"/>`+light(`M${6+i*58} 6V3h5V1h9v3h-7v2z`))
+ case 'orchard':return repeat(9,i=>`<g transform="translate(${i*33} ${i%3*3+7})"><path fill="#427543" d="M0 20V5h4V0h12v5h4v15z"/><path fill="#ff7257" d="M5 5h3v3H5zM13 9h3v3h-3z"/></g>`)
+ case 'radio':return repeat(5,i=>`<circle cx="143" cy="4" r="${14+i*16}" fill="none" stroke="var(--highlight)" opacity=".65"/>`)
+ case 'stars':return repeat(31,i=>light(`M${i*9+2} ${(i*7+id)%18}h1v1h1v1h-1v1h-1v-1h-1v-1h1z`))
+ default:return ''
+ }
+}
+function skyline(id){
+ const [sky,horizon,mode]=scenery[id]
  let buildings=''
  for(let i=0;i<22;i++){
   const x=i*13,h=7+(i*7)%11
-  buildings+=`<g transform="translate(${x} ${38-h})"><path fill="#555288" d="M0 0h12v${h}H0zM1 -2h10v2H1zm2 -2h6v2H3zm5 -2h2v3H8z"/>`
+  buildings+=`<g transform="translate(${x} ${38-h})"><path fill="var(--campaign)" d="M0 0h12v${h}H0zM1 -2h10v2H1zm2 -2h6v2H3zm5 -2h2v3H8z"/>`
   for(let y=2;y<h-1;y+=4)for(let j=2;j<12;j+=4)buildings+=`<path fill="${(i+j+y)%3?'#efada7':'#ffe498'}" d="M${j} ${y}h2v2h-2z"/>`
   buildings+='</g>'
  }
  return `<svg class="skyline" viewBox="0 0 286 38" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true">
- <path fill="#76bce5" d="M0 0h286v38H0z"/><path fill="#ffbd98" d="M0 12h286v26H0z"/><path fill="#fd9874" d="M0 20h286v18H0z"/>
+ <path fill="${sky}" d="M0 0h286v38H0z"/><path fill="${horizon}" d="M0 12h286v26H0z"/><path fill="var(--highlight)" d="M0 20h286v18H0z"/>
  <path fill="#fff0b1" d="M57 4h9v2h4v3h2v10H52V9h2V6h3z"/>
- <path fill="#fff2d3" d="M9 9h5V6h6V4h8v3h6v2h9v2H9zM91 6h10V3h8v2h5v2h8v1H91zM169 9h8V5h11v2h7v2h6v2h-32zM235 4h6V2h12v2h9v2h-27z"/>
+ ${skyArt(mode,id)}
+ <path opacity="${mode==='cloud'?1:.32}" fill="#fff2d3"  d="M9 9h5V6h6V4h8v3h6v2h9v2H9zM91 6h10V3h8v2h5v2h8v1H91zM169 9h8V5h11v2h7v2h6v2h-32zM235 4h6V2h12v2h9v2h-27z"/>
  ${buildings}
  <path fill="#252852" d="M40 1h1v8h2v8h2v5h2v3h-1v3h2v3h2v3h3v4h-6v-3h-3v-2h-7v2h-3v3h-6v-4h3v-3h2v-3h2v-3h-1v-3h2v-5h2V9h2zM0 36h286v2H0z"/>
  <path fill="#fff2c4" d="M92 23h102v13H92z"/><path fill="#272d57" d="M90 23h106v-3h-3v-4h-3v-2H96v2h-3v4h-3z"/>
@@ -48,6 +102,7 @@ function skyline(){
  ${[127,133,139,145,151,157].map(x=>`<path fill="#fff9de" d="M${x} 23h3v13h-3z"/>`).join('')}
  <path fill="#1f367c" d="M143 1h4v6h-4z"/><path fill="white" d="M147 1h4v6h-4z"/><path fill="#f4435c" d="M151 1h4v6h-4z"/>
  <path fill="#252852" d="M221 37V21h-2v-3h3v-4h3v3h16v-3h3v4h3v3h-2v16h-6V26h-2v-2h-8v2h-2v11z"/>
+ ${[103,173].map(x=>`<g transform="translate(${x} 20)"><path fill="var(--campaign)" d="M0 0h10v14l-5-3-5 3z"/><path fill="var(--highlight)" transform="translate(1 1)" d="${badgePath(id)}"/></g>`).join('')}
  </svg>`
 }
 
@@ -109,12 +164,16 @@ const campaigns=[
  // Nicolas · receipt
  ['3e5336','def788','ff81bd81b581ff55','Qui paie le bulletin ?','Who’s paying for the ballot?','edf3cb','pixel','M0 8H48M0 40H48M8 24H24M32 24H40']
 ]
-function campaignBadge(id){
+function badgePath(id){
  const bits=campaigns[id][2]
  let path=''
  for(let y=0;y<8;y++)for(let x=0;x<8;x++){
   if(parseInt(bits.slice(2*y,2*y+2),16)&(128>>x))path+='M'+x+' '+y+'h1v1h-1z'
  }
+ return path
+}
+function campaignBadge(id){
+ const path=badgePath(id)
  return `<svg class="badge" aria-hidden="true" viewBox="0 0 8 8" shape-rendering="crispEdges"><path fill="currentColor" d="${path}"/></svg>`
 }
 function campaignRibbon(id){
