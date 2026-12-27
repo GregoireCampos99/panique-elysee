@@ -2,6 +2,7 @@
 const board=document.querySelector('#board'),modal=document.querySelector('#modal'),dialog=document.querySelector('dialog'),tip=document.querySelector('#tip')
 let invitation=readScore(location.hash),target=null,seed=0
 let expert=invitation?.expert??false
+let pickingCandidate=true
 let state=startRace(9),lobby=true,filter=-1,armed=false,response=null
 const pct=n=>isEnglish?n.toFixed(2)+"%":n.toFixed(2).replace('.',',')+' %'
 const sign=n=>n>0?'+'+n:String(n)
@@ -44,17 +45,24 @@ function matrix(){
 }
 function privacyControl(){
  if(!metrics.available)return ''
- return `<div class="privacy"><label><input type="checkbox" id="countGames" ${metrics.enabled?'checked':''}> ${L('Autoriser le comptage anonyme pour ce jeu','Allow anonymous counts for this game')}</label>
+ return `<div class="privacy"><label><input type="checkbox" id="countGames" ${metrics.enabled?'checked':''}> ${L('Autoriser le comptage pour cet onglet Arcade','Allow counts across this Arcade tab')}</label>
  <button class="link" data-do="privacy">${L('Confidentialité','Privacy details')}</button>
  <div id="saveConsent" ${metrics.enabled?'':'hidden'}><label><input id="rememberCounts" type="checkbox" ${metrics.remembered?'checked':''}> ${L('Mémoriser mon accord 90 jours sur ce navigateur','Remember my consent for 90 days in this browser')}</label>
  <small id="saveError" hidden>${L('Impossible de modifier la préférence enregistrée.','Could not update the saved preference.')}</small></div>
  <small id="countWarning" role="status" ${metrics.failed&&metrics.enabled?'':'hidden'}>${L('Comptage indisponible. Vous pouvez continuer à jouer.','Counting unavailable. You can keep playing.')}</small></div>`
 }
+function roster(){
+ return `<section class="roster"><div class="label">${L('Présidentielle 2027 · 27 candidats','2027 election · 27 candidates')}</div>
+ <h1>${L('Choisissez votre personnage','Pick your character')}</h1>
+ <p>${L('Comparez les intentions de vote, puis choisissez un candidat pour découvrir son pouvoir.','Compare starting polls, then pick a candidate to see their power.')}</p>
+ <div class="rosterGrid">${ranking(state.votes).map(({id})=>`<button data-person="${id}" style="--stripe:#${campaigns[id][0]}">
+ ${photo(id)}<strong>${names[id]}</strong><span>${pct(score(id))}</span></button>`).join('')}</div>
+ ${privacyControl()}</section>`
+}
 function choose(){
  const i=player()
  return `${skyline(i)}${headquarters(i)}<div class="label">${L("Élection présidentielle · 2027","French presidential election · 2027")}</div><h1>${L("À vous de faire campagne","Hit the campaign trail")}</h1>
- <p>${L("Choisissez votre candidat dans le classement. Huit événements, deux places au second tour et un seul fauteuil.","Pick a candidate from the polls. Eight events, two spots in the runoff and one very comfortable chair.")}</p>
- <button class="pickFromPolls" data-do="pollList">${L("Voir les 27 candidats ↓","Browse all 27 candidates ↓")}</button>
+ <button data-do="roster">← ${L('Tous les candidats','All candidates')}</button>
  <div class="candidate">${photo(i)}<div>${campaignRibbon(i)}<h2>${names[i]}</h2>${signature(i)}<strong>${pct(score(i))}${L(" au départ"," at the start")}</strong>${ability(i)}</div></div>
  <div class="difficulty" role="group" aria-label="${L('Difficulté','Difficulty')}">
  <button data-do="standard" aria-pressed="${!expert}">${L('Classique','Standard')}</button><button data-do="expert" aria-pressed="${expert}">★ Expert</button>
@@ -276,6 +284,11 @@ function render(top=false){
  applyCampaign(invitation?.id??player())
  const oldFeedback=board.querySelector('.feedback')
  if(invitation){board.innerHTML=challengePage(invitation);return}
+ if(lobby&&pickingCandidate){
+  board.innerHTML=roster()
+  if(top)window.scrollTo(0,0)
+  return
+ }
  const pos=board.querySelector('.list')?.scrollTop||0
  board.innerHTML=`<section>${challengeBar()}${lobby?choose():['first','debate'].includes(state.phase)?meeting():runoff()}${lobby?'':privacyControl()}</section>${polls()}`
  const summary=board.querySelector('#summary')
@@ -315,7 +328,7 @@ function beginChallenge(){
  commands.start()
 }
 const commands={
- pollList(){board.querySelector('aside').scrollIntoView({block:'start'})},
+ roster(){pickingCandidate=true;render(true)},
  standard(){if(lobby){expert=false;render()}},
  expert(){if(lobby){expert=true;render()}},
  language(){setLanguage(!isEnglish);render()},
@@ -340,8 +353,8 @@ const commands={
   metrics.copy()
  },
  privacy(){show(L('Comptage facultatif','Optional counts'),L(
-  '<p>Avec votre accord, Abacus ajoute une unité à des compteurs publics lors de l’ouverture de la page, au début et à la fin des parties, lors des nouvelles parties et à la première copie réussie de chaque résultat.</p><p>Aucun identifiant, cookie, candidat, choix ou score envoyé par le jeu. Comme tout service web, Abacus reçoit votre adresse IP et les en-têtes du navigateur. Décochez la case pour arrêter. Votre accord expire au rechargement, sauf si vous choisissez de le mémoriser. Seule la date d’expiration est enregistrée localement pendant 90 jours.</p>',
-  '<p>If you opt in, Abacus increments public totals for page opens, campaign starts, finishes, replays and the first successful copy of each result.</p><p>The game sends no identifiers, cookies, candidates, choices or scores. Like any web service, Abacus receives your IP address and browser headers. Uncheck the box to stop. Consent resets on reload unless you choose to remember it. Only the expiry date is stored locally for 90 days.</p>')+
+  '<p>Avec votre accord, Abacus ajoute une unité à des compteurs publics lors de l’ouverture de la page, au début et à la fin des parties, lors des nouvelles parties et à la première copie réussie de chaque résultat.</p><p>Aucun identifiant, cookie, candidat, choix ou score envoyé par le jeu. Comme tout service web, Abacus reçoit votre adresse IP et les en-têtes du navigateur. Décochez la case pour arrêter. Le comptage couvre la bibliothèque et les trois jeux. Votre accord expire à la fermeture de cet onglet, sauf si vous choisissez de le mémoriser. Si vous mémorisez votre accord, seule la date d’expiration est enregistrée localement pendant 90 jours.</p>',
+  '<p>If you opt in, Abacus increments public totals for page opens, campaign starts, finishes, replays and the first successful copy of each result.</p><p>The game sends no identifiers, cookies, candidates, choices or scores. Like any web service, Abacus receives your IP address and browser headers. Uncheck the box to stop. Counting covers the library and all three games. Consent ends when this tab closes unless you choose to remember it. If remembered, only the expiry date is stored locally for 90 days.</p>')+
   '<a href="https://v2.jasoncameron.dev/abacus/" target="_blank" rel="noreferrer">Abacus</a>')},
  start(){
   seed=target?.seed??Math.floor(Math.random()*4294967296)
@@ -351,7 +364,7 @@ const commands={
  restart(){if(!lobby&&state.phase!=='done')show(L("Abandonner cette campagne ?","Abandon this campaign?"),L("<button data-do=\"home\">Retour au choix du candidat</button>","<button data-do=\"home\">Choose a different candidate</button>"));else commands.home()},
  home(){
   if(location.hash)history.replaceState(null,'',location.pathname+location.search)
-  target=invitation=null;lobby=true;step(startRace(player()))
+  target=invitation=null;pickingCandidate=true;lobby=true;step(startRace(player()))
  },
  power(){armed=!armed;render()},
  smear(){smearTarget=smearTarget===null?ranking(state.votes).find(r=>r.id!==player()).id:null;render()},
@@ -381,10 +394,13 @@ document.addEventListener('click',e=>{
  if(dialog.open)dialog.close()
  if('person' in d){
   if(lobby){
+   const fromRoster=pickingCandidate
+   pickingCandidate=false
    state.player=+d.person
-   render(innerWidth<900)
+   render(fromRoster||innerWidth<900)
    board.querySelector('.candidate').classList.add('picked')
-   if(innerWidth<900)board.querySelector('.candidate').scrollIntoView({block:'start'})
+   if(fromRoster)board.querySelector('[data-do=roster]').focus({preventScroll:true})
+   if(innerWidth<900&&!fromRoster)board.querySelector('.candidate').scrollIntoView({block:'start'})
   }
   else show(L("Profil électoral","Voter profile"),profile(+d.person))
  }else if('answer' in d){response=+d.answer;render()}
@@ -411,7 +427,7 @@ function hover(e){
  const b=e.target.closest('button')
  if(!b)return
  if(!expert&&b.hasAttribute('data-answer'))document.querySelector('#effects').innerHTML=preview(+b.dataset.answer)
- if(!b.hasAttribute('data-person')||innerWidth<900)return
+ if(b.closest('.roster')||!b.hasAttribute('data-person')||innerWidth<900)return
  tip.innerHTML=profile(+b.dataset.person)
  tip.hidden=false
  const rect=b.getBoundingClientRect()

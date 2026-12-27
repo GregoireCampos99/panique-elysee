@@ -398,3 +398,16 @@ body[data-lettering="bold"]{--display:"Arial Black",Arial,sans-serif}
  .actions button{max-width:100%}
  .label{max-width:100%;overflow-wrap:anywhere}
 }
+
+#board .roster{grid-column:1/-1}
+.rosterGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(128px,45%),1fr));gap:12px;margin:24px 0}
+.rosterGrid button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-top:6px solid var(--stripe);overflow-wrap:anywhere}
+.rosterGrid .portrait{width:76px;height:84px;object-fit:cover;margin:auto;border-radius:6px}
+.rosterGrid strong{flex:1;line-height:1.2}
+.rosterGrid button>span:last-child{font:bold 14px monospace;color:var(--stripe)}
+.rosterGrid button:is(:hover,:focus-visible){transform:translateY(-3px);box-shadow:3px 5px var(--stripe)}
+@media(max-width:480px){
+ .rosterGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .rosterGrid button{font-size:12px}
+ .rosterGrid .portrait{width:62px;height:68px}
+}

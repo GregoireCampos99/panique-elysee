@@ -2,10 +2,10 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Campaign statistics · Panique à l’Élysée !</title>
-<link rel="stylesheet" href="style.css?v=5">
+<title>République Arcade · Statistics</title>
+<link rel="stylesheet" href="style.css?v=15">
 <style>
-article{max-width:860px;margin:6vh auto;padding:20px;text-align:left}
+article{max-width:1100px;margin:6vh auto;padding:20px;text-align:left}
 h1{margin:20px 0}dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
 dl div{padding:18px;background:var(--paper);border:2px solid;box-shadow:4px 4px var(--ink)}
 dt{font:bold 16px monospace}dd{margin:10px 0 0;font:bold 34px monospace;color:var(--blue)}
@@ -13,57 +13,45 @@ dl div:first-child{background:var(--gold)}
 p{max-width:72ch}#status{font-size:14px}
 </style>
 <article>
-<a href="en.html">← Panic at the Élysée!</a>
-<h1>Campaign statistics</h1>
-<p>Totals since the counter update on 26 December 2026 for players who opt in on GitHub Pages. A reload can count as another open. These numbers cannot tell you how many different people played.</p>
+<a href="arcade/">← République Arcade</a>
+<h1>Arcade statistics</h1>
+<p>Opt-in totals for the library and all three games. Panique includes historical counts from before the arcade rollout. Opens are page loads with consent, not unique visitors.</p>
 <dl>
-<div><dt>Page opens</dt><dd>—</dd></div>
-<div><dt>Campaigns started</dt><dd>—</dd></div>
-<div><dt>Campaigns finished</dt><dd>—</dd></div>
-<div><dt>Replay starts</dt><dd>—</dd></div>
-<div><dt>Results copied</dt><dd>—</dd></div>
+<div><dt>All page opens</dt><dd>—</dd></div>
+<div><dt>Games started</dt><dd>—</dd></div>
+<div><dt>Games finished</dt><dd>—</dd></div>
 <div><dt>Completion rate</dt><dd>—</dd></div>
 </dl>
+<div style="overflow:auto"><table style="width:100%;white-space:nowrap"><thead><tr><th>Page</th><th>Opens</th><th>Starts</th><th>Finishes</th><th>Replays</th><th>Copies</th><th>Completion</th></tr></thead><tbody></tbody></table></div>
 <button class="primary" id="refresh">Refresh totals</button>
 <p id="status" role="status"></p>
 <p>Select <b>Refresh totals</b> for a new reading. The timestamp is your local refresh time. Viewing this dashboard adds no plays.</p>
-<details>
-<summary>How to read the six figures</summary>
-<ul>
-<li><b>Page opens</b> counts the first opt-in on each loaded game page. Switching languages keeps the same page.</li>
-<li><b>Campaigns started</b> includes replays and games where the player opts in partway through.</li>
-<li><b>Campaigns finished</b> counts reaching the final results screen with counting active, including after first-round elimination.</li>
-<li><b>Replay starts</b> counts each additional counted start before reloading, even with a different candidate.</li>
-<li><b>Results copied</b> counts the first successful copy per counted result. The game cannot tell whether it was posted.</li>
-<li><b>Completion rate</b> is finishes divided by starts, shown as a percentage.</li>
-</ul>
-<p>For example, finish one campaign, copy the result twice, then start another on the same page. That adds two starts, one finish, one replay and one copy. Those two campaigns alone give a 50.0% completion rate.</p>
-</details>
-<details>
-<summary>Why are some numbers missing?</summary>
-<p><b>0</b> means zero or no counter yet. <b>No starts</b> means both starts and finishes are zero. A <b>dash</b> means a request failed or the completion rate cannot be calculated reliably, for example if finishes exceed starts.</p>
-<p>Wait a moment and refresh the totals. If the game showed “Counting unavailable”, it could not confirm an update. Refreshing the dashboard reads existing totals and cannot recover missed plays.</p>
-</details>
-<details>
-<summary>What gets sent when I opt in?</summary>
-<p>The French and English games share five public <a href="https://v2.jasoncameron.dev/abacus/" rel="noreferrer">Abacus</a> counters. The game sends a counter name without cookies, a referrer or a player ID. Abacus receives your IP address and browser headers. Candidates, answers, scores and copied text stay out of the counters.</p>
-<p>Uncheck the box to stop counting. Previous totals remain. Consent resets on reload unless you explicitly save it for 90 days in this browser. Only the expiry date is stored. Do Not Track and Global Privacy Control disable counting, as do offline and itch.io games. Public counts are approximate because requests can be missed or repeated.</p>
-</details>
+<details><summary>Counting rules and privacy</summary>
+<p>Each game counts one start per run, campaign or full match. Additional starts on the same page count as replays. Pauses and individual fight rounds are excluded. Finishes include defeats. Panique counts the first successful copy per result. Its embedded version counts once. Completion is finishes divided by starts.</p>
+<p>Dots indicate inapplicable metrics. A dash indicates missing data or an undefined rate. Totals requiring missing data stay blank until all contributing counters respond. Public Abacus counters are approximate.</p>
+<p>Consent covers the current tab unless saved for 90 days. Do Not Track and Global Privacy Control disable counting. Abacus receives counter names, IP addresses and browser headers. The arcade sends no cookies, player identifiers, choices or scores.</p></details>
 </article>
-<script src="stats.js?v=5"></script>
+<script src="stats.js?v=6"></script>
 <script>
 const refresh=document.querySelector('#refresh'),statusLine=document.querySelector('#status')
 async function readTotals(){
  refresh.disabled=true
  statusLine.textContent='Reading totals…'
- const values=await metrics.totals()
- const [,starts,ends]=values
- const rate=starts===0&&ends===0?'No starts':starts&&ends!==null&&ends<=starts?(100*ends/starts).toFixed(1)+'%':'—'
- document.querySelectorAll('dd').forEach((cell,i)=>cell.textContent=i===5?rate:values[i]?.toLocaleString()??'—')
- statusLine.textContent=values.includes(null)?'Some counters are blocked or unavailable. Dashes mean missing data. Check back later.':'Updated '+new Date().toLocaleString()
+ const rows=await Promise.all(['library','panique','course','fight'].map(game=>metrics.totals(game)))
+ const labels=['Arcade library','Panique à l’Élysée !','La Course à l’Élysée !','Débat K.-O. !']
+ const fmt=n=>n===undefined?'·':n===null?'—':n.toLocaleString()
+ const rate=([,starts,ends])=>starts===undefined?'·':starts&&ends!==null&&ends<=starts?(100*ends/starts).toFixed(1)+'%':'—'
+ document.querySelector('tbody').innerHTML=rows.map((row,i)=>`<tr><th scope="row">${labels[i]}</th>${[0,1,2,3,4].map(j=>`<td>${fmt(row[j])}</td>`).join('')}<td>${rate(row)}</td></tr>`).join('')
+ const values=[0,1,2].map(i=>{
+  const counts=rows.map(r=>r[i]).filter(n=>n!==undefined)
+  return counts.includes(null)?null:counts.reduce((a,b)=>a+b,0)
+ })
+ document.querySelectorAll('dd').forEach((cell,i)=>cell.textContent=i===3?rate(values):fmt(values[i]))
+ statusLine.textContent=rows.flat().includes(null)?'Some counters are blocked or unavailable. Dashes mean missing data. Check back later.':'Updated '+new Date().toLocaleString()
  refresh.disabled=false
 }
 refresh.onclick=readTotals
 if(location.protocol==='https:')readTotals()
 </script>
 </html>
+

@@ -98,13 +98,14 @@ function controls(){
 function begin(reset){
  releaseMouse()
  $('intermission').close();$('setup').hidden=true;$('match').hidden=false
- if(reset){wins=[0,0];round=0}
+ if(reset){metrics.start();wins=[0,0];round=0}
  round++;time=60;intro=1.35;phase='fight';freeze=shake=elapsed=decision=0;ai={};held={};queue=[{},{}];objects=[];sparks=[]
  fighters=selection.map((id,i)=>({id,i,x:i?358:122,y:ground,vy:0,f:i?-1:1,hp:100,charge:0,stun:0,flash:0,guard:false,move:null,walk:0}))
  controls();use($('ring'),480,232);paint();$('ring').focus({preventScroll:true});window.scrollTo(0,0)
 }
 $('launch').onclick=()=>begin(true)
 function stop(state,w=-1){
+ if(state==='over')metrics.finish()
  releaseMouse()
  gestures.reset();phase=state;held={};queue=[{},{}]
  down.clear()

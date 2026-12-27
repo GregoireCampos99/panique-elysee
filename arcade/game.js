@@ -207,6 +207,7 @@ function drawHazards(){
 
 const W=400,H=208,floor=179,maxHearts=5
 function start(){
+ metrics.start()
  finish.close();setup.hidden=true;run.hidden=false;document.body.classList.add('playing')
  stage.style.borderColor=cast[hero][3]
  score.style.color=cast[hero][3]
@@ -218,6 +219,7 @@ function start(){
  active=true;paused=false;window.scrollTo(0,0);draw();speak(hero,false)
 }
 function end(label){
+ if(label!=='Paused')metrics.finish()
  gestures.reset();paused=label==='Paused';active=false;keys={}
  outcome.textContent=cast[hero][0]+' vs '+cast[rival][0]
  headline.textContent=L(paused?'Pause':p.hp<=0?'Fin de campagne':'À vous l’Élysée !',label);resume.hidden=!paused
