@@ -74,7 +74,7 @@ function showGuide(boss){
   const entry=document.createElement('div'),icon=document.createElement('canvas')
   const title=document.createElement('b'),action=document.createElement('span')
   title.textContent=L(...(good?healthNames[hero]:foeNames[rival]))
-  action.textContent=good?L('Ramassez pour gagner un cœur.','Walk over it for +1 heart.'):L('Évitez ou sautez dessus.','Avoid or stomp from above.')
+  action.textContent=good?L('Ramassez pour +1 cœur (max. '+maxHearts+').','Walk over it for +1 heart (max '+maxHearts+').'):L('Évitez ou sautez dessus.','Avoid or stomp from above.')
   entry.append(icon,title,action);guide.append(entry)
   use(icon,32,28)
   if(good)healthIcon(15,25,hero)
@@ -201,7 +201,7 @@ function drawHazards(){
  }
 }
 
-const W=400,H=208,floor=179
+const W=400,H=208,floor=179,maxHearts=5
 function start(){
  finish.close();setup.hidden=true;run.hidden=false;document.body.classList.add('playing')
  stage.style.borderColor=cast[hero][3]
@@ -411,11 +411,11 @@ function tick(dt){
  if(hit||p.y>H+8)hurt(true)
  if(!active)return
  cam=Math.min(2400,Math.max(0,p.x-140))
- if(!healing.used&&p.hp<(hero===1?4:3)&&Math.abs(p.x-healing.x)<15&&p.y>=floor-20&&p.y<=floor){
+ if(!healing.used&&p.hp<maxHearts&&Math.abs(p.x-healing.x)<15&&p.y>=floor-20&&p.y<=floor){
   healing.used=true;p.hp++;burst(healing.x,floor-12,'#53ffab')
  }
  for(let v of votes)if(!v.got&&Math.abs(v.x-p.x)<(hero===5?36:11)&&Math.abs(v.y-p.y+11)<(hero===5?36:16)){
-  points++;if(hero===8&&points%15===0)p.hp=Math.min(3,p.hp+1);v.got=true;burst(v.x,v.y,'#ffdc66')
+  points++;if(hero===8&&points%15===0)p.hp=Math.min(maxHearts,p.hp+1);v.got=true;burst(v.x,v.y,'#ffdc66')
  }
  for(let m of mobs){
   if(m.dead)continue
