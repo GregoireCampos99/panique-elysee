@@ -25,6 +25,11 @@ const superTips=[
  ['Journal boomerang','Boomerang newspaper'],
  ['Onde au ras du sol','Ground shockwave']
 ]
+names.push('Hallyday','Dion')
+kits.push([['Accord','Chord',68,7,.115,7],['Solo','Solo',82,17,.34,12],['Mur du son','Sound wall']],
+ [['Vibrato','Vibrato',73,6,.11,5],['Crescendo','Crescendo',88,16,.36,9],['Note de cristal','Crystal note']])
+superTips.push(['Onde amplifiée','Amplified wave'],['Double rayon','Twin beams'])
+if(contenders)for(const i of contenders)if(i>=9)names[i]=cast[i][0].split(' ').at(-1)
 const sides=['#67e5ff','#ff8094'],selection=[0,8],cost=5,ground=193
 const bindings=[['KeyA','KeyD','KeyW','KeyS','KeyF','KeyG','KeyH'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyJ','KeyK','KeyL']]
 let selecting=0,solo=true,phase='select',wins,round,fighters,objects,sparks,held={},queue=[],time,intro,freeze,stamp,elapsed,decision,ai,shake
@@ -32,11 +37,18 @@ const moveName=(id,n)=>L(...kits[id][n])
 const labels=()=>L(['Rapide','Lourde','Super'],['Quick','Heavy','Super'])
 const sideName=i=>solo&&i?L('Ordi','CPU'):L('J','P')+(i+1)
 function translateGame(){
+ const venue=$('venue'),lastVenue=venue.value
+ venue.onchange=choose
+ $('venueLabel').firstChild.textContent=L('Arène','Arena')
+ const venues=L(['Quartier néon','Verger','Toits sous la pluie','Fonderie','Port de nuit','Bibliothèque','Jardins','Promenade','Place du meeting','Avenue électrique','Scène de cristal'],cast.map(a=>a[2]))
+ venue.replaceChildren(new Option(L('Selon le rival','Rival’s stage'),''),...venues.map((v,i)=>new Option(v,i)))
+ venue.value=lastVenue
+
  gestures.update()
  $('solo').textContent=L('Solo · contre l’ordi','Solo · vs CPU')
  $('duo').textContent=L('Duel local · 2 joueurs','Local duel · 2 players')
- $('launch').textContent=L('Lancer le duel ▶','Start duel ▶')
- $('exit').textContent=L('Changer de duel','Select fighters')
+ $('launch').textContent=contenders?L('Jouer la finale ▶','Play final ▶'):L('Lancer le duel ▶','Start duel ▶')
+ $('exit').textContent=contenders?'Arcade':L('Changer de duel','Select fighters')
  $('rules').textContent=L('Deux manches gagnantes. Une touche rapide rapporte 1 point, une lourde 2. À 5 points, lancez votre super. Une attaque bloquée ne rapporte rien.','First to two rounds. Land a quick hit for 1 point or a heavy hit for 2. Spend 5 on a super. Blocked hits earn nothing.')
  $('mouseHelp').textContent=L('Souris J1 · Déplacez le curseur dans le ring pour marcher. Clic gauche / droit / molette = rapide / lourde / super. Molette ↑ saut, ↓ garde.','P1 mouse · Move across the ring to walk. Left / right / middle click = quick / heavy / super. Scroll up to jump, down to guard.')
  $('keys').textContent=L('Déplacement · saut · garde · rapide / lourde / super','Move · jump · guard · quick / heavy / super')+' — '+L('J1','P1')+'  A/Q D · W/Z · S · F G H'+(solo?L(' ou ',' or '):'  |  '+sideName(1)+' ')+'← → · ↑ · ↓ · J K L'+'  |  P · Pause'
@@ -55,7 +67,7 @@ function choose(){
   card.classList.toggle('current',selecting===i)
   card.innerHTML='<canvas></canvas><small>'+sideName(i)+'</small><strong>'+cast[id][0]+'</strong>'+moves(i)+'<span class="hint">'+L(...superTips[id])+'</span>'
   card.onclick=()=>{selecting=i;choose()}
-  use(card.firstChild,152,88);world(152,88,id,0,0);sprite(id,76,81,2.65,0,i?-1:1)
+  use(card.firstChild,152,88);world(152,88,$('venue').value===''?id:venueId(),0,0);sprite(id,76,81,2.65,0,i?-1:1)
  }
  $('roster').replaceChildren()
  names.forEach((name,id)=>{
@@ -70,7 +82,8 @@ function choose(){
   $('roster').append(b);use(b.firstChild,48,32);sprite(id,24,29)
  })
  $('selectTip').textContent=sideName(selecting)+L(' · Flèches pour naviguer · Entrée pour choisir · Espace pour jouer',' · Arrows to browse · Enter to pick · Space to fight')
- if(matchMedia('(pointer:coarse)').matches)$('selectTip').textContent=sideName(selecting)+L(' · Touchez une mascotte pour la choisir',' · Tap a mascot to select it')
+ if(contenders)$('selectTip').textContent=L('Finale · Se battre comme une bête','Final · Fight like an animal')
+ else if(matchMedia('(pointer:coarse)').matches)$('selectTip').textContent=sideName(selecting)+L(' · Touchez une mascotte pour la choisir',' · Tap a mascot to select it')
  $('selectTip').style.color=sides[selecting]
 }
 $('solo').onclick=()=>{solo=true;translateGame()}
@@ -120,6 +133,10 @@ function stop(state,w=-1){
  $('winner').textContent=state==='pause'?'Pause':w<0?L('Égalité','Draw'):names[selection[w]]+(state==='over'?L(' remporte le duel !',' wins the match!'):L(' gagne la manche',' takes the round'))
  $('tally').textContent=names[selection[0]]+'  '+wins.join(' – ')+'  '+names[selection[1]]
  $('next').textContent=state==='pause'?L('Reprendre','Resume'):state==='over'?L('Revanche','Rematch'):L('Manche suivante','Next round')
+ if(state==='over'){
+  podium($('intermission'),selection[w],selection[1-w],venueId())
+  if(contenders)$('winner').textContent=cast[selection[w]][0]+L(' gagne la présidentielle !',' wins the presidency!')
+ }else $('intermission').querySelector('.podium')?.setAttribute('hidden','')
  $('intermission').showModal();$('next').focus()
 }
 $('next').onclick=()=>{
@@ -127,6 +144,7 @@ $('next').onclick=()=>{
  else begin(phase==='over')
 }
 $('exit').onclick=()=>{
+ if(contenders){location.assign('./');return}
  training.mode(false)
  $('intermission').close();phase='select';$('match').hidden=true;$('setup').hidden=false;selecting=0;translateGame()
 }
@@ -185,7 +203,7 @@ function highlight(code,on){
 window.onkeydown=e=>{
  if(e.altKey||e.metaKey||e.ctrlKey||e.isComposing)return
  const code=keyCode(e)
- if(phase==='select'&&e.target.closest?.('.practiceMenu'))return
+ if(phase==='select'&&(contenders||e.target.closest?.('.practiceMenu,select')))return
  if(phase==='select')return navigate(e,code)
  if(code==='KeyP'||(code==='Escape'&&phase==='fight')){
   e.preventDefault()
@@ -244,6 +262,7 @@ const tactics=[
  [62,235,.38],[46,320,.49],[62,340,.34],[88,193,.43],[45,250,.29],
  [40,118,.53],[104,275,.34],[65,264,.38],[52,290,.51]
 ]
+tactics.push([42,260,.44],[55,300,.37])
 function plan(a,b){
  const d=Math.abs(a.x-b.x),toward=Math.sign(b.x-a.x)||a.f
  const [min,max,heavyChance]=tactics[a.id]
@@ -346,6 +365,8 @@ function release(a,m){
   return
  }
  switch(a.id){
+ case 9:spawn('wave',16,4,278,0,40,42,27,1.7);break
+ case 10:spawn('beam',14,9,320,0,48,12,14,1.5);spawn('beam',14,-12,354,0,50,14,14,1.5,.25);break
  case 0: // Two heights, separated in time.
   spawn('beam',18,12,355,0,46,12,13,1.5)
   spawn('beam',18,-15,355,0,46,12,13,1.5,.28);break
@@ -366,6 +387,7 @@ function release(a,m){
  }
 }
 function hit(o,b){
+ beep(o.n===2?100:190,.14)
  const a=o.owner,blocked=b.guard
  const damage=blocked?Math.max(1,Math.floor(o.damage*.15)):o.damage
  b.hp=Math.max(0,b.hp-damage)
@@ -459,10 +481,12 @@ function effect(o){
  }else sprite(a.id,0,14,1.35)
  c.restore()
 }
+function venueId(){return $('venue').value===''?selection[1]:Number($('venue').value)}
 function paint(){
  c.save()
- world(480,226,selection[1],0,elapsed)
- palace(132,ground,selection[1])
+ const arenaId=venueId()
+ world(480,226,arenaId,0,elapsed)
+ palace(132,ground,arenaId)
  box(0,56,480,137,'#18102e57')
  for(let i=0;i<25;i++){
   const x=i*20,y=183+Math.round(2*Math.sin(elapsed*4+i))
@@ -508,6 +532,10 @@ function paint(){
   for(let j=0;j<cost;j++)box(x+(i?181-j*21:j*21),38,19,9,a.charge>j?'#ffcf56':'#545472')
   textAt(a.charge===cost?'★ SUPER ★':a.charge+' / 5',x+(i?45:155),47,11,cream)
   const b=$('pad'+i+'6')
+  if(!i&&solo){
+   const superButton=document.querySelector('.fixedPad .act6')
+   if(superButton)superButton.disabled=a.charge<cost
+  }
   if(b){b.disabled=a.charge<cost;b.classList.toggle('ready',!b.disabled)}
  })
  textAt(practicing?'∞':Math.max(0,Math.ceil(time)),240,35,24,cream)
@@ -527,4 +555,11 @@ function loop(now){
 }
 const gestures=touchControls(ring,true,bindings[0],code=>held[code]=false,()=>phase==='fight')
 const training=practiceMenu(true,()=>begin(true,true),()=>begin(true))
+if(contenders){
+ selection.splice(0,2,...contenders)
+ $('modes').hidden=true;$('roster').hidden=true
+ $('blue').disabled=$('red').disabled=true
+ document.querySelector('.versus').style.gridTemplateColumns='1fr 1fr'
+}
+soundSwitch($('setup'))
 locale();requestAnimationFrame(loop)

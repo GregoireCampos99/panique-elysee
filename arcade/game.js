@@ -2,12 +2,17 @@ const simulation=location.search.includes('game=panique')
 document.querySelector('#title').textContent=simulation?'Panique à l’Élysée !':'La Course à l’Élysée !'
 if(simulation){
  const frame=document.createElement('iframe')
- frame.title='Panique à l’Élysée !';frame.src=L('../','../?lang=en');document.body.append(frame)
+ frame.title='Panique à l’Élysée !';frame.src='../?lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
 }else document.querySelector('main').hidden=false
 
 let hero=0,rival=1,picking=false,active=false,paused=false,keys={},p,enemy,blocks,votes,mobs,shots,checkpoint,cam,clock,points,particles
-const portraits=[0,5,4,3,1,7,9,10,2]
-const portrait=id=>'../photos/'+portraits[id]+'.jpg'
+const portraits=originalIds
+function portrait(id){
+ if(portraits[id]!=null&&portraits[id]!==26)return '../photos/'+portraits[id]+'.jpg'
+ const prev=c,icon=document.createElement('canvas')
+ use(icon,36,36);box(0,0,36,36,ink);sprite(id,18,32);c=prev
+ return icon.toDataURL()
+}
 const powers=['Double saut','Un cœur en plus','Maintenez le saut pour planer','Sprint rapide','Protection prolongée','Aimant à bulletins','Saut en hauteur','Accélération rapide','Un cœur tous les 15 bulletins']
 const places=['Quartier néon','Colline des vergers','Toits sous la pluie','Les fonderies','Port au clair de lune','Grande bibliothèque','Jardins suspendus','La Croisette','Place du meeting']
 const tips=['Évitez les lasers des drones.','Sautez par-dessus les pommes et les fruits rebondissants.','Attention aux nuages et à la pluie !','Évitez les robots et les étincelles.','Sautez au-dessus des chats et des vagues.','Évitez les livres volants et les jets d’encre.','Attention aux avions de papier et aux étoiles filantes !','Esquivez les caméras et les flashs.','Sautez au-dessus des haut-parleurs et des ondes.']
@@ -39,12 +44,19 @@ const healthNames=[
  ['Café serré','Espresso'],['Bol de lait','Milk bowl'],['Encrier','Inkwell'],
  ['Parchemin','Scroll'],['Pop-corn','Popcorn'],['Quinoa','Quinoa bowl']
 ]
+powers.push('Sprint rapide','Saut en hauteur')
+places.push('Avenue électrique','Scène de cristal')
+tips.push('Sautez au-dessus des amplis.','Évitez les projecteurs.')
+foeNames.push(['Ampli','Amp'],['Projecteur','Spotlight'])
+healthNames.push(['Disque d’or','Gold record'],['Cristal','Crystal'])
 function healthIcon(x,y,id){
  const white='#fff8e8',pink='#ff7bb2',gold='#ffba35',mint='#53ffab'
  c.save();c.translate(Math.round(x),Math.round(y))
  // The same green cross marks every healing item.
  disc(0,-10,12,ink);disc(0,-10,11,mint);disc(0,-10,10,'#14554c')
- if(id===0){
+ if(id===9){disc(0,-10,7,gold);disc(0,-10,3,ink)}
+ else if(id===10){for(let j=-7;j<=7;j++)box(-6+Math.abs(j)*.7,j-10,13-Math.abs(j)*1.4,1,j<0?white:'#6acaff')}
+ else if(id===0){
   disc(0,-10,6,pink);box(-7,-12,15,3,white);box(-5,-14,5,1,white)
  }else if(id===1){
   box(-2,-18,5,5,gold);box(-4,-14,9,11,'#dfa12b');box(-4,-11,9,5,white);box(-1,-10,3,3,'#d84e3c')
@@ -92,7 +104,7 @@ function speak(id,boss){
  speaker.src=portrait(id)
  speakerName.textContent=cast[id][0]
  speechLabel.textContent=boss?L('Duel final','Final showdown'):L('Départ de la campagne','Campaign kickoff')
- lineText.innerHTML=signature(portraits[id])
+ lineText.innerHTML=portraits[id]!=null?signature(portraits[id]):id===9?L('Rock • Le scrutin passe à fond.','Rock • Turn the polls up loud.'):L('Pop • Les urnes montent dans les aigus.','Pop • The polls hit a high note.')
  speechTip.textContent=L(...mascotNames[id])+' · '+(boss?L('Quatre coups par le haut. Attendez la fin du bouclier doré.','Stomp four times. Wait for the gold shield to drop.'):L(powers[id],cast[id][1]))
  proceed.textContent=boss?L('Affronter le boss ▶','Face the boss ▶'):L('En route ▶','Let’s go ▶')
  speech.showModal()
@@ -109,6 +121,11 @@ function select(second){
  step.textContent=second?'02 / 02   ·   '+cast[hero][0]+L(' contre',' vs.'):'01 / 02   ·   '+L('Campagne','Campaign trail')
  question.textContent=second?L('Votre adversaire','Choose your rival'):L('Votre candidat','Choose your candidate')
  back.hidden=!second;go.textContent=second?L('Lancer la campagne ▶','Start campaign ▶'):L('Choisir un adversaire →','Choose rival →')
+ if(contenders){
+  back.hidden=true;choices.hidden=true;question.textContent=L('Finale · Entrer en douce','Final · Sneak in')
+  step.textContent=cast[hero][0]+' vs '+cast[rival][0]
+  go.textContent=L('Jouer la finale ▶','Play final ▶')
+ }
  choices.replaceChildren()
  cast.forEach(([name,power,place,color],i)=>{
   let b=document.createElement('button')
@@ -130,7 +147,7 @@ function preview(){
  sprite(hero,87,79,3)
  if(picking){sprite(rival,311,79,2.8,0,-1,true);foe(236,74,rival,0)}
  if(french){detail.textContent=picking?places[id]+' · '+tips[id]:L(...mascotNames[id])+' · '+powers[id];return}
- detail.textContent=picking?cast[id][8]+' patrol '+cast[id][2]+'. '+['Dodge laser bursts.','Watch for bouncing fruit.','Avoid falling rain.','Leap over sparks.','Jump over waves.','Dodge bouncing ink.','Watch for falling stars.','Avoid rapid flashes.','Jump over sound waves.'][id]:L(...mascotNames[id])+' · '+cast[id][1]
+ detail.textContent=picking?cast[id][8]+' patrol '+cast[id][2]+'. '+['Dodge laser bursts.','Watch for bouncing fruit.','Avoid falling rain.','Leap over sparks.','Jump over waves.','Dodge bouncing ink.','Watch for falling stars.','Avoid rapid flashes.','Jump over sound waves.','Leap over amps.','Dodge spotlights.'][id]:L(...mascotNames[id])+' · '+cast[id][1]
 }
 go.onclick=()=>picking?start():select(true)
 back.onclick=()=>select(false)
@@ -233,10 +250,13 @@ function end(label){
  let key='best-v5-'+hero+'-'+rival,best=points
  if(!practicing)try{best=Math.max(points,Number(localStorage[key])||0);localStorage[key]=best}catch{}
  summary.textContent=practicing?instructions.textContent:points+L(' bulletins · Record personnel ',' ballots · Personal best ')+best
+ if(paused)finish.querySelector('.podium')?.setAttribute('hidden','')
+ else podium(finish,p.hp>0?hero:rival,p.hp>0?rival:hero,rival)
+ if(contenders&&!paused)headline.textContent=cast[p.hp>0?hero:rival][0]+L(' gagne la présidentielle !',' wins the presidency!')
  finish.showModal()
 }
 resume.onclick=()=>{finish.close();paused=false;active=true;keys={}}
-again.onclick=()=>start(practicing);change.onclick=()=>select(false)
+again.onclick=()=>start(practicing);change.onclick=()=>contenders?location.assign('./'):select(false)
 finish.oncancel=e=>{e.preventDefault();if(paused)resume.click()}
 pause.onclick=()=>{if(active)end('Paused')}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)end('Paused')})
@@ -281,6 +301,7 @@ const lastMoves=[
  ['Paparazzi · À l’abri dans le vert','Paparazzi · Get inside the green zone'],
  ['Marteau final · Évitez le choc puis sautez','Hammer time · Dodge, then jump']
 ]
+lastMoves.push(['Retour de scène · Sautez les lasers','Feedback · Jump the lasers'],['Plein feu · Évitez les colonnes','Spotlight · Dodge the columns'])
 const warningTime=1.45,attackTime=2.2
 function lastStand(e){
  shots=[]
@@ -294,7 +315,7 @@ function hazards({time:t,target:x}){
  const add=(type,x,y,w,h)=>hits.push({type,x,y,w,h})
  const mark=(x,w)=>add('mark',x,38,w,floor-38)
  const u=Math.max(0,t)/attackTime
- switch(rival){
+ switch(rival===9?0:rival===10?2:rival){
  case 0:
   for(const d of [-1,1])add('laser',200+d*(195-390*u)-9,floor-17,18,13)
   break
@@ -399,11 +420,11 @@ function tick(dt){
  p.ride=null
  let dx=Number(!!(keys.ArrowRight||keys.KeyD))-Number(!!(keys.ArrowLeft||keys.KeyA||keys.KeyQ))
  if(dx)p.dir=dx
- p.vx+=(dx*(hero===3?152:123)-p.vx)*Math.min(1,dt*(hero===7?52:19))
+ p.vx+=(dx*(hero===3||hero===9?152:123)-p.vx)*Math.min(1,dt*(hero===7?52:19))
  p.shield-=dt;p.grace-=dt;p.buffer-=dt
  if(p.buffer>0&&(p.grace>0||hero===0&&p.extra)){
   if(p.grace<=0)p.extra--
-  p.buffer=p.grace=0;p.vy=hero===6?-285:-249;p.ground=false
+  beep(640,.11);p.buffer=p.grace=0;p.vy=hero===6||hero===10?-285:-249;p.ground=false
   burst(p.x,p.y,cast[hero][3])
  }
  p.x=Math.max(7,Math.min(practicing?W-8:2790,p.x+p.vx*dt))
@@ -429,7 +450,7 @@ function tick(dt){
   healing.used=true;p.hp++;burst(healing.x,floor-12,'#53ffab')
  }
  for(let v of votes)if(!v.got&&Math.abs(v.x-p.x)<(hero===5?36:11)&&Math.abs(v.y-p.y+11)<(hero===5?36:16)){
-  points++;if(hero===8&&points%15===0)p.hp=Math.min(maxHearts,p.hp+1);v.got=true;burst(v.x,v.y,'#ffdc66')
+  beep(1130);points++;if(hero===8&&points%15===0)p.hp=Math.min(maxHearts,p.hp+1);v.got=true;burst(v.x,v.y,'#ffdc66')
  }
  for(let m of mobs){
   if(m.dead)continue
@@ -459,7 +480,7 @@ function tick(dt){
   if(!e.last&&e.timer<=0){
    const [interval,speed,lift]=[
     [1.65,96,0],[2.1,78,-115],[1.35,0,96],[1.9,109,0],
-    [1.45,86,0],[2,93,-115],[1.6,0,122],[1.95,134,0],[1.25,79,0]
+    [1.45,86,0],[2,93,-115],[1.6,0,122],[1.95,134,0],[1.25,79,0],[1.5,114,0],[1.34,0,110]
    ][rival]
    e.timer=interval*(.92-.105*(4-e.hp))
    shots.push({x:speed?e.x:p.x,y:speed?floor-12:0,v:(Math.sign(p.x-e.x)||-1)*speed,vy:lift})
@@ -495,6 +516,8 @@ function foe(x,y,id,t){
  if(id===5){box(x-10,y-13,20,12,k);box(x-1,y-14,2,14,ink)}
  if(id===6){for(let i=0;i<7;i++)box(x-10+i*2,y-15+i,20-i*2,2,cream)}
  if(id===7){box(x-9,y-13,18,13,ink);box(x-5,y-16,7,3,k);disc(x,y-7,6,k)}
+ if(id===9){box(x-10,y-17,20,17,k);disc(x,y-8,8,ink)}
+ if(id===10){disc(x,y-8,9,k);disc(x,y-8,6,cream)}
  if(id===8){box(x-10,y-12,18,9,k);box(x-10,y-16,4,16,k);box(x+3,y-5,3,6,ink)}
  box(x-5,y-11,10,6,ink);box(x-3,y-9,2,2,cream);box(x+2,y-9,2,2,cream)
 }
@@ -546,4 +569,8 @@ function frame(now){
 }
 const gestures=!simulation&&touchControls(stage,false,['ArrowLeft','ArrowRight','Space'],code=>keys[code]=false,()=>active)
 const training=!simulation&&practiceMenu(false,()=>start(true),()=>start())
-if(!simulation){locale();requestAnimationFrame(frame)}
+if(!simulation){
+ if(contenders){[hero,rival]=contenders;picking=true}
+ soundSwitch(setup);locale();
+ if(contenders)change.textContent='Arcade'
+ requestAnimationFrame(frame)}

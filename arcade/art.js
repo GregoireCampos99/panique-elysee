@@ -9,6 +9,7 @@ const cast=[
  ['David Lisnard','Faster acceleration','Cannes promenade','#ffe571','#543498','#ff8394',null,null,'Cameras'],
  ['Jean-Luc Mélenchon','Heal every 15 ballots','Rally square','#ff866e','#7b183b','#ffae56',null,null,'Loudspeakers']
 ]
+cast.push(['Johnny Hallyday','Fast sprint','Electric avenue','#ff954e','#401532','#ff624e',null,null,'Amplifiers'],['Céline Dion','High jump','Crystal stage','#98faff','#35246a','#cb8cff',null,null,'Spotlights'])
 const ink='#171633',cream='#fff1bc'
 let c
 function use(el,w,h){el.width=w;el.height=h;c=el.getContext('2d');c.imageSmoothingEnabled=false}
@@ -79,6 +80,7 @@ const mascotNames=[
  ['La une de la Croisette','The Cannes front page'],
  ['La faucille et le marteau','The hammer and sickle']
 ]
+mascotNames.push(['Guitare électrique','Electric guitar'],['Micro de cristal','Crystal mic'])
 function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
  const a=cast[id][3],gold='#ffcd45',red='#ed3c50',white='#fffae1'
  c.save();c.translate(Math.round(x),Math.round(y));c.scale(dir*s,s)
@@ -87,6 +89,22 @@ function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
  for(let d of [-1,1]){
   const foot=d*4+step*d
   rect(foot-2,-6,3,5,ink);panel(foot-2,-3-(step*d>0?1:0),5,2,a)
+ }
+ if(id>=9){
+  if(cast[id].badge){
+   panel(-9,-20,18,16,a);panel(-6,-25,12,6,white)
+   c.fillStyle=ink;c.font='bold 8px monospace';c.textAlign='center';c.fillText(cast[id].badge,0,-9)
+  }else if(id===9){
+   for(let j=0;j<14;j++)panel(j-2,-13-j,4,3,gold)
+   disc(-3,-11,9,ink);disc(-3,-11,8,red);disc(-2,-12,4,ink)
+   box(-7,-8,7,1,white);panel(9,-27,5,5,red)
+  }else{
+   panel(-3,-15,7,12,a);disc(0,-18,9,ink);disc(0,-18,8,a)
+   for(let j=-23;j<-13;j+=3)box(-6,j,13,1,'#6848ac')
+   box(-1,-8,3,3,white)
+  }
+  if(!cast[id].badge){box(-6,-18,13,5,ink);box(-3,-17,2,2,white);box(3,-17,2,2,white)}
+  c.restore();return
  }
  if(id===0){
   panel(-6,-16,13,11,'#3158ba');rect(-5,-7,11,2,a)
@@ -205,6 +223,12 @@ function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
 function world(w,h,id,cam,t){
  let [,,,accent,sky,haze]=cast[id]
  grad(w,h,sky,haze)
+ if(id>=9)for(let j=0;j<14;j++){
+  const x=(j*46+640-cam*.12)%640
+  const rise=18+Math.sin(j+t*3)*12
+  for(let k=0;k<rise;k+=6)box(x,h-35-k,28,4,accent)
+  if(j%3===0){disc(x,12,5,accent);for(let k=0;k<h;k+=3)box(x-k*.24,k+15,k*.48,3,'#ffffff19')}
+ }
  disc(w*.68,h*.34,24,id===2?'#dbd7ff':'#ffe7a0')
  for(let i=0;i<38;i++){
  let x=(rand(i)*w+100*w-cam*.09)%w,y=rand(i+12)*h*.55

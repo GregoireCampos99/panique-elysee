@@ -51,10 +51,26 @@ function privacyControl(){
  <small id="saveError" hidden>${L('Impossible de modifier la préférence enregistrée.','Could not update the saved preference.')}</small></div>
  <small id="countWarning" role="status" ${metrics.failed&&metrics.enabled?'':'hidden'}>${L('Comptage indisponible. Vous pouvez continuer à jouer.','Counting unavailable. You can keep playing.')}</small></div>`
 }
+const marathon=new URLSearchParams(location.search).has('campaign')
+function finalRound(){
+ const other=state.finalists.find(i=>i!==player())
+ return `<div class="label">${L('Campagne · Finale','Campaign · Final')}</div>
+ <h1>${L('Vous êtes au second tour !','You made the runoff!')}</h1>
+ <div class="duel">${[player(),other].map(i=>`<div>${photo(i)}<b>${names[i]}</b><strong>${pct(score(i))}</strong></div>`).join('')}</div>
+ <h2>${L('Comment entrer à l’Élysée ?','How will you take the Élysée?')}</h2>
+ <div class="actions"><button class="primary" data-do="sneak">${L('Entrer en douce','Sneak in')} →<small>La Course</small></button>
+ <button class="primary" data-do="fight">${L('Se battre comme une bête','Fight like an animal')} →<small>Débat K.-O.</small></button></div>`
+}
+function launchFinal(fight){
+ if(!marathon||state.phase!=='between'||!qualified())return
+ const ids=[player(),state.finalists.find(i=>i!==player())]
+ metrics.finish()
+ window.top.location.href=new URL('arcade/',location.href).href+(fight?'fight.html?':'play.html?game=course&')+'lang='+L('fr','en')+'#final='+ids.join(',')
+}
 function roster(){
  return `<section class="roster"><div class="label">${L('Présidentielle 2027 · 27 candidats','2027 election · 27 candidates')}</div>
  <h1>${L('Choisissez votre personnage','Pick your character')}</h1>
- <p class="hoverHelp">${L('Survolez un candidat pour découvrir son pouvoir et son bonus passif.','Hover over a candidate to see their power and passive bonus.')}</p>
+ ${marathon?`<p><b>${L('Mode campagne · Terminez dans les deux premiers pour affronter votre rival sur les toits ou sur le ring.','Campaign mode · Finish in the top two to face your rival on the rooftops or in the ring.')}</b></p>`:''}<p class="hoverHelp">${L('Survolez un candidat pour découvrir son pouvoir et son bonus passif.','Hover over a candidate to see their power and passive bonus.')}</p>
  <p class="touchHelp">${L('Touchez « Pouvoir » pour comparer les bonus ou le portrait pour choisir.','Tap Power to compare bonuses or a portrait to choose.')}</p>
  <div class="rosterGrid">${ranking(state.votes).map(({id})=>`<div class="rosterCard" style="--stripe:#${campaigns[id][0]}">
  <button data-person="${id}" aria-describedby="tip">${photo(id)}<strong>${names[id]}</strong><span>${pct(score(id))}</span></button>
@@ -247,6 +263,7 @@ board.addEventListener('submit',async e=>{
  }
 })
 function runoff(){
+ if(marathon&&state.phase==='between'&&qualified()&&!target)return finalRound()
  const [a,b]=state.finalists,r=transfer(state),done=state.phase==='done',me=player()
  const title=done?r.winner===null?L("Égalité parfaite","A perfect tie"):r.winner===me?L("À vous l’Élysée !","The Élysée is yours!"):names[r.winner]+L(" remporte la présidentielle"," wins the presidency"):qualified()?L("Vous êtes au second tour !","You made the runoff!"):L("Votre consigne de vote","Who gets your endorsement?")
  return `${skyline(me)}${headquarters(me)}${state.attack?.turn===7?attackSummary(state.attack):''}<div class="label">${done?L("Résultats définitifs","Final results"):L("Entre les deux tours","Between rounds")}</div><h1>${title}</h1>
@@ -311,6 +328,7 @@ function show(title,html,wide=false){
  dialog.scrollTop=0
 }
 function step(s){
+ beep(s.phase==="first"?490:880,.14)
  if(s.phase==='done'&&state.phase!=='done')metrics.finish()
  state=s;response=null;armed=false;smearTarget=null;if(lobby)filter=-1;render(true)
 }
@@ -330,6 +348,7 @@ function beginChallenge(){
  commands.start()
 }
 const commands={
+ sneak(){launchFinal(false)},fight(){launchFinal(true)},
  tour:quickTour,
  roster(){pickingCandidate=true;render(true)},
  standard(){if(lobby){expert=false;render()}},
@@ -478,4 +497,5 @@ if(typeof window.addEventListener==='function')window.addEventListener('hashchan
  else if(invitation||target)commands.home()
 })
 setLanguage(isEnglish)
+soundSwitch(document.querySelector("header"))
 render()

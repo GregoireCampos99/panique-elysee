@@ -1,8 +1,8 @@
 paris(banner)
 const originals=[
  {id:'panique',title:'Panique à l’Élysée !',genre:'Simulation',description:'Choose one of 27 candidates. Navigate eight campaign events and fight for a place in the French runoff.',author:'FR / EN'},
- {id:'course',title:'La Course à l’Élysée !',genre:'Platformer',description:'Pick a hero and a rival. Collect ballots, dodge patrols and take the palace in 72 different matchups.',author:'FR / EN'},
- {id:'fight',title:'Débat K.-O. !',genre:'Fighting',description:'Take the debate to the ring. Pick one of nine mascots and fight the CPU or a friend on the same device.',author:'FR / EN'}
+ {id:'course',title:'La Course à l’Élysée !',genre:'Platformer',description:'Pick a hero and a rival. Collect ballots, dodge patrols and take the palace in 110 different matchups.',author:'FR / EN'},
+ {id:'fight',title:'Débat K.-O. !',genre:'Fighting',description:'Take the debate to the ring. Pick one of eleven mascots and fight the CPU or a friend on the same device.',author:'FR / EN'}
 ]
 const games=originals
 function renderCards(){
@@ -21,7 +21,7 @@ function renderCards(){
   play.textContent=L('▶  Jouer','▶  Play')
   card.querySelector('small').textContent=(genre==='Fighting'?L('Combat',genre):genre==='Platformer'?L('Plateforme',genre):genre)+'  ·  '+author
   card.querySelector('h3').textContent=title
-  card.querySelector('p').textContent=L(id==='fight'?'Neuf mascottes entrent sur le ring. Affrontez l’ordinateur ou un ami sur le même appareil.':id==='course'?'Choisissez votre candidat et votre adversaire. Ramassez les bulletins et prenez l’Élysée dans 72 duels possibles.':'Choisissez parmi 27 candidats et traversez huit événements de campagne pour atteindre le second tour.',description)
+  card.querySelector('p').textContent=L(id==='fight'?'Onze mascottes entrent sur le ring. Affrontez l’ordinateur ou un ami sur le même appareil.':id==='course'?'Choisissez votre candidat et votre adversaire. Ramassez les bulletins et prenez l’Élysée dans 110 duels possibles.':'Choisissez parmi 27 candidats et traversez huit événements de campagne pour atteindre le second tour.',description)
   const pic=cover.firstChild
   if(id==='fight'){
    use(pic,288,108);world(288,108,7,0,0)
@@ -49,7 +49,7 @@ function translateLibrary(){
  put('.hero small','★  L’arcade politique','★  The political arcade')
  document.querySelector('h1').innerHTML=L('À vous de<br><em>jouer !</em>','Play your way<br>to <em>power.</em>')
  put('.hero p','Gagnez la présidentielle dans les urnes, sur les toits de Paris ou sur le ring.','Win at the ballot box, race across Paris or take the debate to the ring.')
- put('.hero .gold','▶  Jouer à La Course','▶  Play La Course')
+ put('.hero .gold','▶  Mode campagne','▶  Campaign mode')
  put('.hero .btn:last-child','Tous les jeux ↓','All games ↓')
  put('#library h2','Les jeux','Game library')
  put('footer span','République Arcade · Édition de lancement','République Arcade · Launch edition')
