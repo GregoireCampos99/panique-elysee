@@ -2,7 +2,12 @@ const cast=[
  ['Emmanuel Macron','Double jump','Neon district','#5cf5ec','#3146ac','#b65ce7','#553046','#ffc592','Drones'],
  ['Jacques Chirac','Extra heart','Orchard hill','#c9f578','#3188a0','#ffcf85','#723544','#a75b42','Apples'],
  ['François Hollande','Hold jump to glide','Rainy rooftops','#ff93bd','#403775','#92a5ff','#151931','#e99b70','Storm clouds'],
- ['Nicolas Sarkozy','Fast sprint','Foundry row','#ffab45','#982956','#ff9771','#763647','#ffda9d','Gearbots']
+ ['Nicolas Sarkozy','Fast sprint','Foundry row','#ffab45','#982956','#ff9771','#763647','#ffda9d','Gearbots'],
+ ['Marine Le Pen','Longer protection after hits','Moonlit harbour','#90deff','#13254f','#529bc4',null,null,'Cat bots'],
+ ['Éric Zemmour','Ballot magnet','Grand library','#ffc888','#553159','#d38666',null,null,'Flying books'],
+ ['Dominique de Villepin','High jump','Cloud gardens','#92ffdf','#137b96','#c2eeea',null,null,'Paper planes'],
+ ['David Lisnard','Faster acceleration','Cannes promenade','#ffe571','#543498','#ff8394',null,null,'Cameras'],
+ ['Jean-Luc Mélenchon','Heal every 15 ballots','Rally square','#ff866e','#7b183b','#ffae56',null,null,'Loudspeakers']
 ]
 const ink='#171633',cream='#fff1bc'
 let c
@@ -65,6 +70,20 @@ function paris(el,poster=false){
 function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
  let [,,,a,,,hair,skin]=cast[id]
  c.save();c.translate(Math.round(x),Math.round(y));c.scale(dir*s,s)
+ if(id>=4){
+  // Each campaign uses a miniature ballot robot with its own pixel insignia.
+  const marks=['814224183c7e5a3c','0066ff999999ff18','071f3e7478689060','030eda7e00ff817e','01071f3fff701810']
+  box(-6,-4,5,4,ink);box(2,-4-step,5,4,ink)
+  box(-8,-20,16,17,ink);box(-7,-19,14,15,a)
+  box(-5,-18,10,4,ink);box(-1,-17,2,2,cream);box(3,-17,2,2,cream)
+  for(let j=0;j<8;j++){
+   const row=parseInt(marks[id-4].slice(2*j,2*j+2),16)
+   for(let i=0;i<8;i++)if(row&(128>>i))box(i-4,j-13,1,1,ink)
+  }
+  box(-5,-22,10,2,ink);box(-3,-24,6,3,cream)
+  if(boss){box(-7,-24,14,4,'#ffbf39');for(let i=-7;i<7;i+=6)box(i,-27,2,4,cream)}
+  c.restore();return
+ }
  let pixel=(u,v,w,h,k)=>box(u,v,w,h,k)
  pixel(-6,-19,12,10,ink);pixel(-5,-18,10,8,skin)
  pixel(-6,-20,11,4,hair);pixel(-6,-18,3,6,hair);pixel(-4,-21,7,2,hair)
@@ -96,6 +115,15 @@ function world(w,h,id,cam,t){
  if(id===0){let u=45+rand(i)*48;box(x,base-u,31,u,'#372968');box(x,base-u,31,2,accent);for(let j=5;j<u;j+=6)box(x+4,base-u+j,22,2,'#9572ee')}
  if(id===1){box(x,base-40,6,40,ink);disc(x,base-42,23,'#227857');disc(x-6,base-49,17,'#70b854');for(let j=0;j<5;j++)disc(x+rand(j)*26-14,base-40-rand(j+5)*19,2,'#ff5159')}
  if(id===3){box(x,base-66,13,66,'#692848');for(let j=0;j<3;j++){box(x,base-64+j*13,13,4,accent);disc(x+6+j*5,base-70-j*7,6,'#683551')}}
+ }
+ if(id===4)for(let i=0;i<12;i++)box(0,base-39+i*3,w,2,i%2?'#23698b':'#407fa6')
+ for(let i=0;i<7&&id>=4;i++){
+  const x=75*i-cam*.23%75,y=base-51-i%3*7
+  if(id===4){box(x,y,12,56,cream);box(x-2,y-6,16,7,ink);box(x+2,y-5,8,4,accent);box(x,y+14,12,9,'#d33c50')}
+  if(id===5){box(x,y,68,60,'#512840');for(let j=0;j<15;j++)box(x+3+j*4,y+6+j%4,3,19-j%4,[accent,'#af6662','#8270aa'][j%3])}
+  if(id===6){for(let j=0;j<4;j++)disc(x+j*8,y+4,8-j,cream);box(x+11,y+8,6,45,'#619b9e')}
+  if(id===7){box(x,y,4,70,ink);for(let j=-3;j<=3;j++)for(let n=1;n<9;n++)box(x+j*n,y+n*n/5-10+Math.abs(j)*2,5,4,'#174657')}
+  if(id===8){box(x,y-12,2,70,ink);box(x+2,y-12,34,21,'#d62f3a');box(x+7,y-7,23,3,cream);box(x+7,y,16,2,cream)}
  }
  skyline(w,base,cam*.4,ink,accent)
  box(0,base,w,16,ink)

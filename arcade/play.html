@@ -2,9 +2,9 @@
 <style>
 nav{min-height:56px}iframe{width:100%;height:calc(100dvh - 56px);border:0;display:block}
 main{max-width:1000px!important;text-align:center;padding:10px 0}
-#choices{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+#choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
 .pick{padding:12px 5px;display:grid;gap:6px;justify-items:center;border:2px solid var(--edge)}
-.pick canvas{max-width:120px}.pick span{font-size:14px;font-weight:400}
+.pick canvas{max-width:78px}.pick span{font-size:14px;font-weight:400}
 .pick[aria-pressed=true]{border-color:var(--gold);background:#36304a}
 .pick:disabled{opacity:.4;cursor:default}
 #stage{border:2px solid #494479;border-radius:10px;max-height:68dvh;object-fit:contain;background:ink}
@@ -14,7 +14,7 @@ main{max-width:1000px!important;text-align:center;padding:10px 0}
 #scene{max-height:26vh;object-fit:cover;border-radius:10px;margin-top:15px}
 #hud{font:bold 15px monospace;margin-bottom:10px}
 #finish{text-align:center}#finish button{margin:5px}
-@media(max-width:650px){#choices{grid-template-columns:1fr 1fr;gap:7px}.pick canvas{width:70px}.pick{gap:0;padding:6px}#scene{max-height:110px}#hud{font-size:12px;gap:5px}}
+@media(max-width:650px){#choices{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.pick canvas{width:50px}.pick{gap:0;padding:5px 2px;font-size:13px;overflow-wrap:anywhere}.pick span{font-size:11px}#scene{max-height:90px}#hud{font-size:12px;gap:5px}}
 @media(orientation:landscape) and (max-height:510px){body.playing nav,body.playing #instructions{display:none}#touch{position:fixed;bottom:0;left:1%;width:98%;opacity:.72}#stage{max-height:83dvh}#hud button{padding:4px}}
 </style>
 <nav class="wrap"><a href="./#library">← Arcade</a><strong id="title"></strong></nav>
@@ -25,4 +25,4 @@ main{max-width:1000px!important;text-align:center;padding:10px 0}
 <div id="touch"><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button data-key="Space" class="gold">Jump ↑</button></div>
 <p class="muted" id="instructions">Move with A/D or ← →. Jump with Space. Land on enemies from above. Hit the rival three times. P pauses.</p></section></main>
 <dialog id="finish"><small id="outcome"></small><h2 id="headline"></h2><p id="summary"></p><button id="resume" class="gold">Resume</button><button id="again">Restart</button><button id="change">Change cast</button></dialog>
-<script src="art.js?v=2"></script><script src="game.js"></script></html>
+<script src="art.js?v=3"></script><script src="game.js?v=3"></script></html>

@@ -17,7 +17,7 @@ function select(second){
   let b=document.createElement('button')
   b.className='pick';b.innerHTML='<canvas></canvas><b>'+name+'</b><span>'+(second?place:power)+'</span>'
   b.disabled=second&&i===hero
-  b.onclick=()=>{if(second)rival=i;else{hero=i;if(hero===rival)rival=(hero+1)%4}preview()}
+  b.onclick=()=>{if(second)rival=i;else{hero=i;if(hero===rival)rival=(hero+1)%cast.length}preview()}
   choices.append(b);use(b.firstChild,48,36);box(0,0,48,36,'#13152c');disc(24,18,15,cast[i][4]);sprite(i,24,31,1,0,1,second)
  })
  preview()
@@ -28,7 +28,7 @@ function preview(){
  use(scene,400,90);world(400,90,id,0,0);platform(0,79,400,11,id)
  sprite(hero,87,79,3)
  if(picking){sprite(rival,311,79,2.8,0,-1,true);foe(236,74,rival,0)}
- detail.textContent=picking?cast[id][8]+' patrol '+cast[id][2]+'. '+['Dodge laser bursts.','Watch for bouncing fruit.','Avoid falling rain.','Leap over sparks.'][id]:cast[id][0]+' · '+cast[id][1]
+ detail.textContent=picking?cast[id][8]+' patrol '+cast[id][2]+'. '+['Dodge laser bursts.','Watch for bouncing fruit.','Avoid falling rain.','Leap over sparks.','Jump over waves.','Dodge bouncing ink.','Watch for falling stars.','Avoid rapid flashes.','Jump over sound waves.'][id]:cast[id][0]+' · '+cast[id][1]
 }
 go.onclick=()=>picking?start():select(true)
 back.onclick=()=>select(false)
@@ -84,18 +84,18 @@ function burst(x,y,k){
 function hurt(fall=false){
  if(p.shield>0&&!fall)return
  if(--p.hp<=0){end('Campaign over');return}
- p.shield=1.6;p.vy=-125;p.vx=-p.dir*115
+ p.shield=hero===4?3:1.6;p.vy=-125;p.vx=-p.dir*115
  if(fall){p.x=checkpoint;p.y=150;p.vx=p.vy=0;shots=[]}
 }
 function tick(dt){
  clock+=dt
  let dx=Number(!!(keys.ArrowRight||keys.KeyD))-Number(!!(keys.ArrowLeft||keys.KeyA))
  if(dx)p.dir=dx
- p.vx+=(dx*(hero===3?152:123)-p.vx)*Math.min(1,dt*19)
+ p.vx+=(dx*(hero===3?152:123)-p.vx)*Math.min(1,dt*(hero===7?52:19))
  p.shield-=dt;p.grace-=dt;p.buffer-=dt
  if(p.buffer>0&&(p.grace>0||hero===0&&p.extra)){
   if(p.grace<=0)p.extra--
-  p.buffer=p.grace=0;p.vy=-249;p.ground=false
+  p.buffer=p.grace=0;p.vy=hero===6?-285:-249;p.ground=false
   burst(p.x,p.y,cast[hero][3])
  }
  p.x=Math.max(7,Math.min(1590,p.x+p.vx*dt))
@@ -111,13 +111,13 @@ function tick(dt){
  if(p.y>H+25)hurt(true)
  if(!active)return
  cam=Math.min(1198,Math.max(0,p.x-140))
- for(let v of votes)if(!v.got&&Math.abs(v.x-p.x)<11&&Math.abs(v.y-p.y+11)<16){
-  points++;v.got=true;burst(v.x,v.y,'#ffdc66')
+ for(let v of votes)if(!v.got&&Math.abs(v.x-p.x)<(hero===5?36:11)&&Math.abs(v.y-p.y+11)<(hero===5?36:16)){
+  points++;if(hero===8&&points%15===0)p.hp=Math.min(3,p.hp+1);v.got=true;burst(v.x,v.y,'#ffdc66')
  }
  for(let m of mobs){
   if(m.dead)continue
   m.x+=m.v*dt;if(m.x>m.b||m.x<m.a)m.v*=-1
-  m.y=floor-(rival===0||rival===2?10+7*Math.sin(clock*3+m.a):0)
+  m.y=floor-([0,2,5,6].includes(rival)?10+7*Math.sin(clock*3+m.a):0)
   if(Math.abs(m.x-p.x)<12&&p.y>m.y-14&&p.y<m.y+19){
    if(p.vy>0&&prev<=m.y-10){m.dead=true;p.vy=-193;burst(m.x,m.y,cream)}
    else hurt()
@@ -129,8 +129,12 @@ function tick(dt){
   e.shield-=dt;e.timer-=dt;e.x+=e.v*dt
   if(e.x<1340||e.x>1550)e.v*=-1
   if(e.timer<=0){
-   e.timer=[1.65,2.1,1.35,1.9][rival]
-   shots.push({x:rival===2?p.x:e.x,y:rival===2?0:floor-12,v:rival===2?0:Math.sign(p.x-e.x)*[96,78,0,109][rival],vy:[0,-115,96,0][rival]})
+   const [interval,speed,lift]=[
+    [1.65,96,0],[2.1,78,-115],[1.35,0,96],[1.9,109,0],
+    [1.45,86,0],[2,93,-115],[1.6,0,122],[1.95,134,0],[1.25,79,0]
+   ][rival]
+   e.timer=interval
+   shots.push({x:speed?e.x:p.x,y:speed?floor-12:0,v:(Math.sign(p.x-e.x)||-1)*speed,vy:lift})
   }
   if(e.shield<=0&&Math.abs(e.x-p.x)<19&&p.y>=floor-40){
    if(p.vy>0&&prev<=floor-34){
@@ -142,7 +146,7 @@ function tick(dt){
  shots=shots.filter(s=>s.x>1120&&s.x<1600&&s.y<185)
  for(let s of shots){
   s.x+=s.v*dt;s.y+=s.vy*dt
-  if(rival===1){s.vy+=300*dt;if(s.y>172)s.vy=-121}
+  if(rival===1||rival===5){s.vy+=300*dt;if(s.y>172)s.vy=-121}
   if(Math.abs(p.x-s.x)<9&&Math.abs(p.y-11-s.y)<13)hurt()
   if(!active)return
  }
@@ -155,6 +159,11 @@ function foe(x,y,id,t){
  if(id===1){disc(x,y-7,7,'#ff4946');box(x,y-16,5,3,k)}
  if(id===2){disc(x,y-10,7,'#c9bbff');disc(x-6,y-7,5,'#c9bbff');disc(x+6,y-7,5,'#c9bbff');box(x-2,y-3,3,5,'#ffff4f')}
  if(id===3){disc(x,y-7,8,k);for(let i=0;i<6;i++)box(x-2+8*Math.cos(i*1.047+t*3),y-9+8*Math.sin(i*1.047+t*3),4,4,k)}
+ if(id===4){disc(x,y-7,8,k);for(let side of [-7,4])box(x+side,y-17,4,7,k)}
+ if(id===5){box(x-10,y-13,20,12,k);box(x-1,y-14,2,14,ink)}
+ if(id===6){for(let i=0;i<7;i++)box(x-10+i*2,y-15+i,20-i*2,2,cream)}
+ if(id===7){box(x-9,y-13,18,13,ink);box(x-5,y-16,7,3,k);disc(x,y-7,6,k)}
+ if(id===8){box(x-10,y-12,18,9,k);box(x-10,y-16,4,16,k);box(x+3,y-5,3,6,ink)}
  box(x-5,y-11,10,6,ink);box(x-3,y-9,2,2,cream);box(x+2,y-9,2,2,cream)
 }
 function draw(){

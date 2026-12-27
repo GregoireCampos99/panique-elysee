@@ -1,7 +1,7 @@
 paris(banner)
 const originals=[
  {id:'panique',title:'Panique à l’Élysée !',genre:'Simulation',description:'Choose one of 27 candidates. Navigate eight campaign events and fight for a place in the French runoff.',author:'FR / EN'},
- {id:'course',title:'La Course à l’Élysée !',genre:'Platformer',description:'Pick a hero and a rival. Collect ballots, dodge patrols and take the palace in 12 different matchups.',author:'EN'}
+ {id:'course',title:'La Course à l’Élysée !',genre:'Platformer',description:'Pick a hero and a rival. Collect ballots, dodge patrols and take the palace in 72 different matchups.',author:'EN'}
 ]
 const games=originals
 function renderCards(){
