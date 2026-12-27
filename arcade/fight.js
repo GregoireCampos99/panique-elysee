@@ -32,6 +32,7 @@ const moveName=(id,n)=>L(...kits[id][n])
 const labels=()=>L(['Rapide','Lourde','Super'],['Quick','Heavy','Super'])
 const sideName=i=>solo&&i?L('Ordi','CPU'):L('J','P')+(i+1)
 function translateGame(){
+ gestures.update()
  $('solo').textContent=L('Solo · contre l’ordi','Solo · vs CPU')
  $('duo').textContent=L('Duel local · 2 joueurs','Local duel · 2 players')
  $('launch').textContent=L('Lancer le duel ▶','Start duel ▶')
@@ -105,7 +106,7 @@ function begin(reset){
 $('launch').onclick=()=>begin(true)
 function stop(state,w=-1){
  releaseMouse()
- phase=state;held={};queue=[{},{}]
+ gestures.reset();phase=state;held={};queue=[{},{}]
  down.clear()
  document.querySelectorAll('.pad .active').forEach(b=>b.classList.remove('active'))
  if(w>=0)wins[w]++
@@ -512,4 +513,5 @@ function loop(now){
  }
  stamp=now;requestAnimationFrame(loop)
 }
+const gestures=touchControls(ring,true,bindings[0],code=>held[code]=false,()=>phase==='fight')
 locale();requestAnimationFrame(loop)

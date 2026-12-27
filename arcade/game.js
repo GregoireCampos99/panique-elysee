@@ -19,8 +19,11 @@ function translateGame(){
  change.textContent=L('Changer de duel','Change cast')
  document.querySelector('[data-key=Space]').textContent=L('Saut ↑','Jump ↑')
  instructions.textContent=L('Q/D ou ← → pour avancer, Espace pour sauter, P pour la pause. Sautez sur les ennemis. Touchez votre adversaire quatre fois par le haut, quand le bouclier disparaît.','Move with A/D or ← →. Jump with Space. P pauses. Stomp enemies. Land four hits from above when the rival’s shield is down.')
- if(matchMedia('(pointer:coarse)').matches)instructions.textContent=L('Maintenez une flèche et touchez Saut pour franchir les obstacles. Sautez sur les ennemis et touchez le boss quatre fois par le haut quand son bouclier disparaît.','Hold an arrow and tap Jump to clear obstacles. Stomp enemies and land four hits on the boss when its shield drops.')
- instructions.textContent+=L(' Les pièges rouges coûtent un cœur et vous renvoient au drapeau. Prenez les plateformes jaunes.',' Red traps cost a heart and send you back to the flag. Ride the yellow platforms.')
+ instructions.dataset.rules=L('Sautez sur les ennemis. Frappez le boss quatre fois par le haut sans bouclier.','Stomp enemies. Land four hits from above when the boss drops its shield.')
+ const trapTip=L(' Les pièges rouges coûtent un cœur et vous renvoient au drapeau. Prenez les plateformes jaunes.',' Red traps cost a heart and send you back to the flag. Ride the yellow platforms.')
+ instructions.dataset.rules+=trapTip
+ instructions.textContent+=trapTip
+ gestures.update()
  stage.setAttribute('aria-label',L('Jeu de plateforme','Platform game'))
  document.querySelector('progress').setAttribute('aria-label',L('Progression','Campaign progress'))
  if(run.hidden)select(picking)
@@ -85,7 +88,7 @@ function showGuide(boss){
 }
 function speak(id,boss){
  showGuide(boss)
- active=false;keys={};p.buffer=0
+ gestures.reset();active=false;keys={};p.buffer=0
  speaker.src=portrait(id)
  speakerName.textContent=cast[id][0]
  speechLabel.textContent=boss?L('Duel final','Final showdown'):L('Départ de la campagne','Campaign kickoff')
@@ -215,7 +218,7 @@ function start(){
  active=true;paused=false;window.scrollTo(0,0);draw();speak(hero,false)
 }
 function end(label){
- paused=label==='Paused';active=false;keys={}
+ gestures.reset();paused=label==='Paused';active=false;keys={}
  outcome.textContent=cast[hero][0]+' vs '+cast[rival][0]
  headline.textContent=L(paused?'Pause':p.hp<=0?'Fin de campagne':'À vous l’Élysée !',label);resume.hidden=!paused
  let key='best-v5-'+hero+'-'+rival,best=points
@@ -532,4 +535,5 @@ function frame(now){
  }
  last=now;requestAnimationFrame(frame)
 }
+const gestures=!simulation&&touchControls(stage,false,['ArrowLeft','ArrowRight','Space'],code=>keys[code]=false,()=>active)
 if(!simulation){locale();requestAnimationFrame(frame)}
