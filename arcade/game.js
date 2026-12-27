@@ -101,6 +101,7 @@ function speak(id,boss){
  if(boss)setBossMusic(true)
  showGuide(boss)
  gestures.reset();active=false;keys={};p.buffer=0
+ speaker.hidden=false
  speaker.src=portrait(id)
  speakerName.textContent=cast[id][0]
  speechLabel.textContent=boss?L('Duel final','Final showdown'):L('Départ de la campagne','Campaign kickoff')
@@ -115,6 +116,7 @@ proceed.onclick=continueGame
 speech.oncancel=e=>{e.preventDefault();continueGame()}
 
 function select(second){
+ setCourseNight(false)
  setBossMusic(false)
  active=false;paused=false;finish.close();document.body.classList.remove('playing')
  training.mode(false);training.translate()
@@ -165,23 +167,25 @@ if(simulation)language.hidden=true
 
 // Each district has a clear landing, a patrol, a trap and a ferry.
 // Bound the random offsets so even the shortest jump can reach the ferry.
-const district=600,arena=4*district
+const district=600,districtsPerLevel=2,arena=district*districtsPerLevel
+const levelLength=arena+400
+let level=1
 let ferries,traps,healing
 function buildRoute(){
  const roll=(min,max)=>min+Math.floor(Math.random()*(max-min+1))
- // One pickup per run, on open ground between a trap and a ferry.
- healing={x:roll(1,3)*district+roll(370,380),used:false}
+ // Keep traversal distances stable for every hero.
+ healing={x:district+roll(370,380),used:false}
  blocks=[];mobs=[];traps=[];ferries=[]
- const order=[0,1,2,roll(0,2)]
- for(let i=3;i>0;i--){let j=roll(0,i);[order[i],order[j]]=[order[j],order[i]]}
- for(let n=0;n<4;n++){
+ const order=level===1?[0,roll(1,2)]:[3,4]
+ if(Math.random()<.5)order.reverse()
+ for(let n=0;n<districtsPerLevel;n++){
   const base=n*district,edge=base+roll(410,438)
   const a=base+roll(157,170),b=base+roll(203,220)
   blocks.push([base,floor,edge-base])
   const balcony=base+roll(48,59)
   blocks.push([balcony,roll(131,145),roll(60,72)])
   const kind=rival
-  mobs.push({a,b,x:roll(a,b),y:floor,v:roll(42,65)*(Math.random()<.5?-1:1),kind})
+  mobs.push({a,b,x:roll(a,b),y:floor,v:roll(42,65)*(Math.random()<.5?-1:1),kind,variant:level===2?'sentinel':'scout'})
   if(n>0&&Math.random()<.7){
    const left=balcony+7
    mobs.push({a:left,b:left+51,x:left+25,y:blocks.at(-1)[1],deck:blocks.at(-1)[1],v:roll(24,42),kind:rival})
@@ -200,6 +204,8 @@ function buildRoute(){
 }
 function trapHeight(t){
  const wave=Math.sin(clock*t.speed+t.phase)
+ if(t.type===3)return wave>.18?23:0
+ if(t.type===4)return wave>.35?27:0
  return t.type===0?13:t.type===1?Math.round(32*Math.max(0,wave)):wave>0?24:0
 }
 function drawHazards(){
@@ -217,6 +223,20 @@ function drawHazards(){
   const {x,width,type}=t,h=trapHeight(t)
   const warning=Math.sin(clock*t.speed+t.phase+.85)>0
   box(x-2,floor-3,width+4,9,ink)
+  if(type>=3){
+   // The bright volume matches the hitbox. Amber marks an imminent pulse.
+   const color=type===3?'#b986ff':'#ff7b42'
+   for(let i=0;i<width;i+=8)box(x+i,floor+1,5,3,h?color:warning?'#ffcf58':'#656079')
+   if(h){
+    box(x,floor-h,width,h,type===3?'#ac42ff63':'#f946285e')
+    for(let i=0;i<width;i+=8){
+     const bend=Math.round(2*Math.sin(clock*24+i))
+     box(x+i,floor-h,4,2,cream)
+     box(x+i+bend,floor-h+2,3,h-2,color)
+    }
+   }else if(warning)box(x,floor-5,width,2,'#ffcf58')
+   continue
+  }
   for(let i=0;i<width;i+=8){
    box(x+i,floor+1,4,4,h?'#ff4460':warning?'#ffbf35':'#757184')
    if(type===2)continue
@@ -234,7 +254,40 @@ function drawHazards(){
 }
 
 const W=400,H=208,floor=179,maxHearts=5
+function makeLevelBoss(){
+ const hp=level===1?3:4
+ return {x:arena+260,y:floor,hp,maxHp:hp,seen:false,shield:0,timer:1.15,v:-56}
+}
+function showLevelBriefing(title,copy,cta){
+ gestures.reset();active=false;keys={};p.buffer=0
+ speechLabel.textContent=L('Niveau ','Level ')+level+' / 2'
+ speaker.hidden=true
+ guide.hidden=true
+ speakerName.textContent=title
+ lineText.textContent=copy
+ speechTip.textContent=''
+ proceed.textContent=cta
+ speech.showModal()
+ proceed.focus()
+}
+function enterNightLevel(){
+ level=2
+ setCourseNight(true)
+ points+=10
+ cam=clock=0;checkpoint=25;shots=[];particles=[]
+ Object.assign(p,{x:25,y:floor,vx:0,vy:0,ground:true,grace:.09,extra:1,shield:0,ride:null,hp:Math.min(maxHearts,p.hp+1)})
+ buildRoute()
+ enemy=makeLevelBoss()
+ showLevelBriefing(
+  L('Le palais de nuit','The palace at night'),
+  L('Le lieutenant est battu. Vous récupérez un cœur et gardez vos bulletins. Les arcs électriques et les jets de feu s’allument après un avertissement ambre.','Lieutenant defeated. Recover one heart and keep your ballots. Electric arcs and flame vents activate after an amber warning.'),
+  L('Entrer dans la nuit ▶','Enter the night ▶')
+ )
+ draw()
+}
 function start(train=false){
+ level=1
+ setCourseNight(false)
  setBossMusic(false)
  gestures.reset()
  training.mode(train)
@@ -250,11 +303,11 @@ function start(train=false){
   votes=blocks.slice(1).map(([x,y,w])=>({x:x+w/2,y:y-17}))
   mobs=[];traps=[];ferries=[];healing={used:true}
  }else buildRoute()
- enemy={x:2660,y:floor,hp:4,seen:false,shield:0,timer:1.15,v:-56}
+ enemy=makeLevelBoss()
  active=true;paused=false;window.scrollTo(0,0);draw();if(!train)speak(hero,false)
 }
 function end(label){
- if(label!=='Paused')setBossMusic(false)
+ if(label!=='Paused'){setBossMusic(false);setCourseNight(false)}
  if(!practicing&&label!=='Paused')metrics.finish()
  gestures.reset();paused=label==='Paused';active=false;keys={}
  outcome.textContent=cast[hero][0]+' vs '+cast[rival][0]
@@ -443,7 +496,7 @@ function tick(dt){
   beep(640,.11);p.buffer=p.grace=0;p.vy=hero===6||hero===10?-285:-249;p.ground=false
   burst(p.x,p.y,cast[hero][3])
  }
- p.x=Math.max(7,Math.min(practicing?W-8:2790,p.x+p.vx*dt))
+ p.x=Math.max(7,Math.min(practicing?W-8:levelLength-10,p.x+p.vx*dt))
  let prev=p.y
  p.vy+=510*dt
  if(hero===2&&jumpHeld)p.vy=Math.min(67,p.vy)
@@ -461,7 +514,7 @@ function tick(dt){
  })
  if(hit||p.y>H+8)hurt(true)
  if(!active)return
- cam=practicing?0:Math.min(2400,Math.max(0,p.x-140))
+ cam=practicing?0:Math.min(arena,Math.max(0,p.x-140))
  if(!healing.used&&p.hp<maxHearts&&Math.abs(p.x-healing.x)<15&&p.y>=floor-20&&p.y<=floor){
   healing.used=true;p.hp++;burst(healing.x,floor-12,'#53ffab')
  }
@@ -472,7 +525,9 @@ function tick(dt){
   if(m.dead)continue
   m.x+=m.v*dt
   if(m.x>m.b||m.x<m.a){m.x=Math.max(m.a,Math.min(m.x,m.b));m.v*=-1}
-  m.y=(m.deck??floor)-([0,2,5,6].includes(m.kind)?10+7*Math.sin(clock*3+m.a):0)
+  const float=[0,2,5,6].includes(m.kind)?10+7*Math.sin(clock*3+m.a):0
+  const hop=m.variant==='sentinel'?15*Math.max(0,Math.sin(clock*3+m.a))**2:0
+  m.y=(m.deck??floor)-Math.max(float,hop)
   if(Math.abs(m.x-p.x)<12&&p.y>m.y-14&&p.y<m.y+19){
    if(p.vy>0&&prev<=m.y-10){m.dead=true;p.vy=-193;burst(m.x,m.y,cream)}
    else hurt()
@@ -480,20 +535,29 @@ function tick(dt){
  }
  if(!active)return
  let e=enemy
- if(!e.seen&&p.x>2400){
+ if(!e.seen&&p.x>=arena){
   e.seen=true
-  speak(rival,true)
+  if(level===1)showLevelBriefing(
+   L('Le lieutenant','The lieutenant'),
+   L('Sautez trois fois sur le lieutenant quand son bouclier est baissé. Guettez le signal ambre, puis sautez par-dessus son tir.', 'Stomp the lieutenant three times while its shield is down. Watch for the amber signal, then jump over its shot.'),
+   L('Affronter le lieutenant ▶','Face the lieutenant ▶')
+  )
+  else speak(rival,true)
   return
  }
  if(e.seen){
-  p.x=Math.max(p.x,2400);cam=2400
+  p.x=Math.max(p.x,arena);cam=arena
   e.shield-=dt;e.timer-=dt
   if(e.last){
    updateLast(e,dt)
    if(!active)return
   }else e.x+=e.v*dt
-  if(e.x<2500||e.x>2760){e.v*=-1;e.x=Math.max(2500,Math.min(2760,e.x))}
-  if(!e.last&&e.timer<=0){
+  if(e.x<arena+92||e.x>arena+360){e.v*=-1;e.x=Math.max(arena+92,Math.min(arena+360,e.x))}
+  if(level===1&&e.timer<=0){
+   e.timer=1.7
+   shots.push({x:e.x,y:floor-10,v:(Math.sign(p.x-e.x)||-1)*125,vy:0,lieutenant:true})
+  }
+  if(level===2&&!e.last&&e.timer<=0){
    const [interval,speed,lift]=[
     [1.65,96,0],[2.1,78,-115],[1.35,0,96],[1.9,109,0],
     [1.45,86,0],[2,93,-115],[1.6,0,122],[1.95,134,0],[1.25,79,0],[1.5,114,0],[1.34,0,110]
@@ -504,18 +568,23 @@ function tick(dt){
   if(!e.last&&e.shield<=0&&Math.abs(e.x-p.x)<19&&p.y>=floor-40){
    if(p.vy>0&&prev<=floor-34){
     p.vy=-220;e.shield=1.04
-    e.v=(e.x<2630?1:-1)*(90+10*(4-e.hp))
+    e.v=(e.x<arena+230?1:-1)*(90+10*(4-e.hp))
     e.timer=.85
     burst(e.x,floor-40,cast[rival][3])
-    if(--e.hp===1)lastStand(e)
-    if(e.hp===0){points+=20;end('You won the presidency!');return}
+    e.hp--
+    if(level===2&&e.hp===1)lastStand(e)
+    if(e.hp===0){
+     if(level===1)enterNightLevel()
+     else{points+=20;end('You won the presidency!')}
+     return
+    }
    }else hurt()
   }
  }
- shots=shots.filter(s=>s.x>2320&&s.x<2800&&s.y<185)
+ shots=shots.filter(s=>s.x>arena-80&&s.x<levelLength&&s.y<185)
  for(let s of shots){
   s.x+=s.v*dt;s.y+=s.vy*dt
-  if(rival===1||rival===5){s.vy+=300*dt;if(s.y>172)s.vy=-121}
+  if(!s.lieutenant&&(rival===1||rival===5)){s.vy+=300*dt;if(s.y>172)s.vy=-121}
   if(Math.abs(p.x-s.x)<9&&Math.abs(p.y-11-s.y)<13)hurt()
   if(!active)return
  }
@@ -537,11 +606,53 @@ function foe(x,y,id,t){
  if(id===8){box(x-10,y-12,18,9,k);box(x-10,y-16,4,16,k);box(x+3,y-5,3,6,ink)}
  box(x-5,y-11,10,6,ink);box(x-3,y-9,2,2,cream);box(x+2,y-9,2,2,cream)
 }
+function drawPatrolGear(m){
+ const color=cast[m.kind][3]
+ if(m.variant==='scout'){
+  box(m.x-11,m.y-4,4,4,'#ffbf51');box(m.x+8,m.y-4,4,4,'#ffbf51')
+  return
+ }
+ box(m.x-13,m.y-20,26,4,ink);box(m.x-10,m.y-21,20,3,color)
+ box(m.x-7,m.y-18,14,3,'#ebdcff')
+}
+function drawLieutenant(e){
+ const color=cast[rival][3]
+ box(e.x-17,floor-35,34,35,ink)
+ box(e.x-14,floor-32,28,26,color)
+ box(e.x-11,floor-29,22,8,'#211b38')
+ box(e.x-8,floor-26,16,2,'#ffca54')
+ box(e.x-9,floor-10,18,4,cream)
+ foe(e.x,floor-8,rival,clock)
+ if(e.timer<.32){
+  box(e.x-1,floor-49,3,8,'#ffcc54')
+  box(e.x-1,floor-39,3,3,cream)
+ }
+}
 function draw(){
  world(W,H,rival,cam,clock)
+ if(level===2){
+  box(0,0,W,H,'#090826a8')
+  for(let i=0;i<5;i++){
+   const x=((i*101-cam*.3)%W+W)%W
+   const beam=c.createLinearGradient(x,35,x,160)
+   beam.addColorStop(0,'#b8a3ff00');beam.addColorStop(1,'#b8a3ff38')
+   c.fillStyle=beam;c.beginPath();c.moveTo(x,32);c.lineTo(x-39,178);c.lineTo(x+44,178);c.fill()
+  }
+ }
  c.save();c.translate(-Math.round(cam),0)
- palace(2540,floor,rival)
- for(let x of [58,658,1258,1858]){
+ if(level===2){
+  palace(arena+140,floor,rival)
+ }else{
+  const gate=arena+155
+  box(gate,floor-91,144,91,'#30283c')
+  box(gate+25,floor-66,94,66,ink)
+  for(let x=gate+29;x<gate+117;x+=12)box(x,floor-66,3,66,'#8d7689')
+  for(const x of [gate-19,gate+135]){
+   box(x,floor-110,26,110,ink);box(x+3,floor-105,20,4,cast[rival][3])
+   box(x+8,floor-81,10,15,'#ffbe52')
+  }
+ }
+ for(let x of [58,658]){
   box(x-2,floor-67,4,67,ink)
   box(x-19,floor-69,38,39,ink)
   box(x-17,floor-67,34,35,cast[hero][3])
@@ -549,7 +660,7 @@ function draw(){
  }
  for(let [x,y,w] of blocks)platform(x,y,w,y===floor?30:14,rival)
  drawHazards()
- for(let x of [625,1225,1825]){
+ for(let x of [625]){
   flag(x,129,7);box(x,155,1,24,ink)
   if(checkpoint>=x)box(x-3,125,7,4,cast[hero][3])
  }
@@ -558,21 +669,33 @@ function draw(){
   box(v.x-4,y-5,9,11,ink);box(v.x-3,y-4,7,9,'#ffdc66');box(v.x-2,y,2,2,ink);box(v.x,y-2,2,3,ink)
  }
  if(!healing.used)healthIcon(healing.x,floor,hero)
- for(let m of mobs)if(!m.dead)foe(m.x,m.y,m.kind,clock)
+ for(const m of mobs)if(!m.dead){
+  foe(m.x,m.y,m.kind,clock)
+  if(m.variant)drawPatrolGear(m)
+ }
  if(enemy.last)drawLast(enemy.last)
  if(enemy.shield>0){
   c.strokeStyle='#ffdf71';c.lineWidth=2;c.beginPath();c.arc(enemy.x,floor-24,29,0,Math.PI*2);c.stroke()
  }
  if(enemy.last)c.globalAlpha=.45
- if(enemy.hp)sprite(rival,enemy.x,floor,2,1,-1,true)
+ if(enemy.hp&&enemy.seen){
+  if(level===2)sprite(rival,enemy.x,floor,2,1,-1,true)
+  else drawLieutenant(enemy)
+ }
  c.globalAlpha=1
  for(let s of shots){disc(s.x,s.y,5,ink);disc(s.x,s.y,4,cast[rival][3]);disc(s.x,s.y,2,cream)}
  for(let f of particles)box(f.x,f.y,2,2,f.k)
  if(!(p.shield>0&&Math.floor(clock*12)%2))sprite(hero,p.x,p.y,1,!p.ground?1:Math.abs(p.vx)>5?Math.round(Math.sin(clock*18)):0,p.dir)
  c.restore()
  score.textContent=practicing?L('Essai ','Practice ')+points+'/3':'♥'.repeat(Math.max(0,p.hp))+' · '+points+L(' bulletins',' ballots')
- area.textContent=enemy.seen?cast[rival][0]+'  '+'◆'.repeat(enemy.hp):p.x>1800?L('04 · Assemblée','04 · Assembly'):p.x>1200?L('03 · Plateau TV','03 · TV studios'):p.x>600?L('02 · La rue','02 · Streets'):L('01 · Mairie','01 · Town hall')
- document.getElementById('progress').value=enemy.seen?2400+(4-enemy.hp)*75:p.x
+ area.textContent=practicing?'':level+'/2 · '+(enemy.seen
+  ?(level===1?L('Lieutenant','Lieutenant'):cast[rival][0])+' '+ '◆'.repeat(enemy.hp)
+  :level===1?L('Vers le poste de garde','To the guard post'):L('Palais de nuit','Palace at night'))
+ const progress=document.getElementById('progress')
+ progress.max=2*levelLength
+ progress.value=practicing?0:(level-1)*levelLength+(enemy.seen
+  ?arena+W*(enemy.maxHp-enemy.hp)/enemy.maxHp:Math.min(p.x,arena))
+
 }
 let last=0,acc=0
 function frame(now){

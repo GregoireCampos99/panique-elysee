@@ -7,12 +7,13 @@ try{muted=localStorage.arcadeSilent==='1'}catch{}
 const soundtrack=new Audio()
 soundtrack.preload='none'
 soundtrack.setAttribute('playsinline','')
-let victory=false,bossMusic=false,activated=false
+let victory=false,bossMusic=false,courseNight=false,activated=false
 
 function chooseTrack(){
- soundtrack.src=new URL((victory?'victory':theme)+'.mp3',audioDirectory).href
+ const track=victory?'victory':courseNight?'course-night':theme
+ soundtrack.src=new URL(track+'.mp3',audioDirectory).href
  soundtrack.loop=!victory
- soundtrack.playbackRate=!victory&&bossMusic?184/146:1
+ soundtrack.playbackRate=!victory&&bossMusic?184/(courseNight?132:146):1
 }
 chooseTrack()
 
@@ -22,7 +23,15 @@ function playMusic(){
 }
 function setBossMusic(active){
  bossMusic=active&&theme==='course'
- if(!victory)soundtrack.playbackRate=bossMusic?184/146:1
+ if(!victory)soundtrack.playbackRate=bossMusic?184/(courseNight?132:146):1
+}
+function setCourseNight(active){
+ if(theme!=='course'||courseNight===active)return
+ courseNight=active
+ if(!victory){
+  chooseTrack()
+  playMusic()
+ }
 }
 function victoryTone(){
  if(muted||!activated)return
