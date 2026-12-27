@@ -52,61 +52,62 @@ function skyline(){
 }
 
 // Campaign colours, hand-drawn 8×8 badges and fictional slogans in roster order.
+// Ink, accent, badge bitmap, FR and EN slogans, paper tint, lettering, tile path.
 const campaigns=[
  // Macron · scales
- ['284b81','ffdc62','187e18a5a5e7183c','En même temps, mais plus vite.','Both ways. At the same time.'],
+ ['284b81','ffdc62','187e18a5a5e7183c','En même temps, mais plus vite.','Both ways. At the same time.','e1e9fb','classic','M0 24L24 0 48 24 24 48Z'],
  // Le Pen · cat
- ['163e71','98dcff','81c3e7ffbdff5a3c','La France sur ses pattes.','France lands on its feet.'],
+ ['163e71','98dcff','81c3e7ffbdff5a3c','La France sur ses pattes.','France lands on its feet.','d7effb','soft','M0 12Q12 0 24 12T48 12M0 36Q12 24 24 36T48 36'],
  // Mélenchon · megaphone
- ['822137','ffc277','01071f7fff701810','Parlez plus fort, on vote.','Speak up, we’re voting.'],
+ ['822137','ffc277','01071f7fff701810','Parlez plus fort, on vote.','Speak up, we’re voting.','ffe3ca','bold','M0 48L48 0M0 42L42 0M6 48L48 6'],
  // Sarkozy · lightning
- ['204389','97e7ff','061c387e0e1c3060','Le retour, tout de suite.','The comeback starts yesterday.'],
+ ['204389','97e7ff','061c387e0e1c3060','Le retour, tout de suite.','The comeback starts yesterday.','dce6ff','bold','M0 24L28 0 20 24H48L20 48 28 24Z'],
  // Hollande · umbrella
- ['783555','ffc2d3','103c7eff10105020','Le changement, même sous la pluie.','Change, come rain or rain.'],
+ ['783555','ffc2d3','103c7eff10105020','Le changement, même sous la pluie.','Change, come rain or rain.','f9dfe9','soft','M12 4l-6 12M36 28l-6 12'],
  // Chirac · apple
- ['315736','e1ee85','0c183c7effff7e66','Une pomme d’avance.','An apple ahead.'],
+ ['315736','e1ee85','0c183c7effff7e66','Une pomme d’avance.','An apple ahead.','eaf1d1','classic','M0 24Q24 0 48 24Q24 48 0 24Z'],
  // Poutou · spanner
- ['7b2926','ffcf83','060d0f1e3870e040','Du cambouis, pas de cravate.','Grease, no tie.'],
+ ['7b2926','ffcf83','060d0f1e3870e040','Du cambouis, pas de cravate.','Grease, no tie.','ffdcb9','bold','M0 0L24 24 48 0M0 12L24 36 48 12'],
  // Zemmour · book
- ['473254','ffd196','0066ff999999ff18','Le futur à l’imparfait.','The future, in the past tense.'],
+ ['473254','ffd196','0066ff999999ff18','Le futur à l’imparfait.','The future, in the past tense.','f0e3d0','classic','M4 0V48M9 0V48M39 0V48M44 0V48'],
  // Royal · sun
- ['853354','ffda86','18995a3c3c5a9918','Le soleil pour tous, par décret.','Sunshine for all, by decree.'],
+ ['853354','ffda86','18995a3c3c5a9918','Le soleil pour tous, par décret.','Sunshine for all, by decree.','ffedc5','soft','M24 0V48M0 24H48M0 0L48 48M0 48L48 0'],
  // Villepin · quill
- ['155464','a4f4dd','071f3e7478689060','Un vers de plus, un veto de moins.','One more verse, one less veto.'],
+ ['155464','a4f4dd','071f3e7478689060','Un vers de plus, un veto de moins.','One more verse, one less veto.','d9f2eb','classic','M0 12H48M0 36H48M8 0V48'],
  // Lisnard · clapperboard
- ['673354','ffc366','030eda7e00ff817e','La France en première à Cannes.','France premieres at Cannes.'],
+ ['673354','ffc366','030eda7e00ff817e','La France en première à Cannes.','France premieres at Cannes.','ffe0c5','bold','M4 4H44V44H4ZM9 9H39V39H9Z'],
  // Chevènement · exit door
- ['393e70','ffdb90','f0909417f71490f0','Partir pour mieux revenir.','Leave now, come back stronger.'],
+ ['393e70','ffdb90','f0909417f71490f0','Partir pour mieux revenir.','Leave now, come back stronger.','e1e2f6','pixel','M0 16H32L22 6M32 16L22 26M0 32H16'],
  // Balladur · bow tie
- ['524968','e5d7ff','0081c3ffdbc38100','Chaque chose en son temps.','All in very good time.'],
+ ['524968','e5d7ff','0081c3ffdbc38100','Chaque chose en son temps.','All in very good time.','eee6f9','classic','M0 0L48 48M0 48L48 0M24 0V48'],
  // de Gaulle · Cross of Lorraine
- ['253d55','f9de95','187e1818ff181818','La France, à vous les studios.','France, you’re on the air.'],
+ ['253d55','f9de95','187e1818ff181818','La France, à vous les studios.','France, you’re on the air.','dae4e6','pixel','M0 24H10L16 12 24 36 32 12 38 24H48'],
  // Napoléon · bicorne
- ['482864','ffd063','00183c7effdb7e00','Cent jours, montre en main.','A hundred days. Start the clock.'],
+ ['482864','ffd063','00183c7effdb7e00','Cent jours, montre en main.','A hundred days. Start the clock.','f3e1ba','classic','M0 0L24 48 48 0M0 48L24 0 48 48'],
  // Squeezie · gamepad
- ['4b327e','b8fa90','00667effaff57e42','Le chat a voté.','Chat has voted.'],
+ ['4b327e','b8fa90','00667effaff57e42','Le chat a voté.','Chat has voted.','e6dcff','pixel','M0 8H16V24H32V40H48M8 32V40H16'],
  // Aya · notes
- ['792960','ffc3ec','073f33212167e6c0','Le pays connaît le refrain.','Everybody knows the chorus.'],
+ ['792960','ffc3ec','073f33212167e6c0','Le pays connaît le refrain.','Everybody knows the chorus.','ffdcf6','soft','M0 24Q12 0 24 24T48 24M0 30Q12 6 24 30T48 30'],
  // Coluche · heart
- ['843443','ffbc90','0066ffff7e3c1800','Du cœur et du rab.','Heart and second helpings.'],
+ ['843443','ffbc90','0066ffff7e3c1800','Du cœur et du rab.','Heart and second helpings.','ffe4d7','bold','M0 0V48M8 0V48M24 0V48M32 0V48'],
  // Glucksmann · coffee
- ['304780','ffdf87','281428007f453e7e','L’Europe avant le café.','Europe before coffee.'],
+ ['304780','ffdf87','281428007f453e7e','L’Europe avant le café.','Europe before coffee.','dee8fa','classic','M24 6L29 19 43 19 32 28 36 42 24 34 12 42 16 28 5 19 19 19Z'],
  // Philippe · anchor
- ['1a475a','8de4f4','1824187e18995a3c','Le cap tient. La barbe aussi.','Steady course. Steady beard.'],
+ ['1a475a','8de4f4','1824187e18995a3c','Le cap tient. La barbe aussi.','Steady course. Steady beard.','d1eef0','soft','M0 12Q12 28 24 12Q36 28 48 12M0 36Q12 52 24 36Q36 52 48 36'],
  // Attal · pencil
- ['1f5580','a5f3ff','060f1e3c78f0e080','La République, ouvrez vos cahiers.','Republic, open your notebooks.'],
+ ['1f5580','a5f3ff','060f1e3c78f0e080','La République, ouvrez vos cahiers.','Republic, open your notebooks.','e1f4ff','pixel','M0 0H48V48H0ZM0 24H48M24 0V48'],
  // Retailleau · shield
- ['253766','c7ddff','187effffff7e3c18','La règle, même à la récré.','Rules apply at recess too.'],
+ ['253766','c7ddff','187effffff7e3c18','La règle, même à la récré.','Rules apply at recess too.','dce2ef','bold','M0 0L24 16 48 0M0 24L24 40 48 24'],
  // Arthaud · picket sign
- ['82232f','ffcd67','ffff81bd81ff1818','Même les slogans font grève.','Even the slogans are on strike.'],
+ ['82232f','ffcd67','ffff81bd81ff1818','Même les slogans font grève.','Even the slogans are on strike.','ffe3a8','bold','M0 8H48M0 14H48M0 32H48M0 38H48'],
  // Roussel · fork & knife
- ['7f3029','ffdd8c','abababeb43232323','À table, camarades !','Dinner’s ready, comrades!'],
+ ['7f3029','ffdd8c','abababeb43232323','À table, camarades !','Dinner’s ready, comrades!','ffe6cf','classic','M12 0V48M36 0V48M0 12H48M0 36H48'],
  // Dupont-Aignan · flag
- ['263979','b9d7ff','70fefef080808080','Seul, mais tous ensemble.','Alone, all together.'],
+ ['263979','b9d7ff','70fefef080808080','Seul, mais tous ensemble.','Alone, all together.','e7ebff','pixel','M0 0L48 24 0 48M0 12L24 24 0 36'],
  // Riner · medal
- ['265148','ffdc66','814224183c7e7e3c','Deux tours, un tatami.','Two rounds, one mat.'],
+ ['265148','ffdc66','814224183c7e7e3c','Deux tours, un tatami.','Two rounds, one mat.','d9f1db','bold','M0 0H32V16H0M16 16V32H48M16 32V48'],
  // Nicolas · receipt
- ['3e5336','def788','ff81bd81b581ff55','Qui paie le bulletin ?','Who’s paying for the ballot?']
+ ['3e5336','def788','ff81bd81b581ff55','Qui paie le bulletin ?','Who’s paying for the ballot?','edf3cb','pixel','M0 8H48M0 40H48M8 24H24M32 24H40']
 ]
 function campaignBadge(id){
  const bits=campaigns[id][2]

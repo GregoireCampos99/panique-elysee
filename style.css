@@ -317,3 +317,39 @@ section{padding:0;min-width:0}
  }
 }
 @media(max-width:600px){.signature{font-size:16px}.kickoff{gap:8px;padding:8px}}
+
+/* Campaign stationery. Keep the polling chart and outcome colours independent. */
+body[data-campaign]{
+ background:var(--tile) var(--tint);
+ --display:var(--mono);
+ --corners:0px;
+}
+body[data-lettering="classic"]{--display:Georgia,serif;--corners:4px}
+body[data-lettering="soft"]{--display:"Trebuchet MS",Arial,sans-serif;--corners:18px}
+body[data-lettering="bold"]{--display:"Arial Black",Arial,sans-serif}
+[data-campaign] header{
+ background:var(--campaign);
+ box-shadow:0 4px var(--highlight),0 6px var(--campaign);
+}
+[data-campaign] .logo svg{color:var(--highlight)}
+#board h1,#board .candidate h2,#board aside h2{font-family:var(--display)}
+#board h1,#board .candidate h2{color:var(--campaign);text-shadow:2px 2px var(--highlight)}
+[data-lettering="classic"] #board :is(h1,.candidate h2){font-style:italic;letter-spacing:-.03em}
+[data-lettering="bold"] #board h1{font-weight:1000;letter-spacing:-.04em;text-transform:uppercase;overflow-wrap:anywhere}
+#board aside,#board .candidate,#board .trail,#board .answers button,#board .primary{
+ border-radius:var(--corners);
+}
+#board aside{box-shadow:5px 5px var(--campaign)}
+#board aside h2{
+ background:var(--campaign);color:var(--highlight);
+ border-bottom:4px solid var(--highlight);
+ border-radius:var(--corners) var(--corners) 0 0;
+}
+#board .candidate{
+ background:linear-gradient(105deg,transparent 34%,var(--highlight) 34% 36%,var(--paper) 36%),var(--tile) var(--tint);
+ border-color:var(--campaign);
+}
+#board .candidate .portrait{filter:drop-shadow(3px 3px 0 var(--campaign))}
+#board .trail{border-bottom:5px solid var(--highlight);box-shadow:3px 3px var(--campaign)}
+#board .answers button:not(:hover):not(:focus-visible){border-color:var(--campaign)}
+#board .primary:not(:hover):not(:focus-visible){box-shadow:3px 3px var(--highlight),5px 5px var(--campaign)}

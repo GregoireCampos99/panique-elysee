@@ -214,11 +214,21 @@ function groupResults(r,a,b){
 function transferRow(label,values,extra=''){
  return `<tr><th>${label}</th>${extra}${values.map(n=>'<td>'+(sum(values)>0?pct(100*n/sum(values)):'—')+'</td>').join('')}</tr>`
 }
+function applyCampaign(id){
+ const root=document.body
+ if(root.dataset.campaign===String(id))return
+ const [ink,accent,,,,tint,lettering,path]=campaigns[id]
+ root.dataset.campaign=id
+ root.dataset.lettering=lettering
+ const tile=`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><path d="${path}" fill="none" stroke="#${ink}" stroke-opacity=".065" stroke-width="2"/></svg>`
+ root.style.setProperty('--campaign','#'+ink)
+ root.style.setProperty('--highlight','#'+accent)
+ root.style.setProperty('--tint','#'+tint)
+ root.style.setProperty('--tile',`url("data:image/svg+xml,${encodeURIComponent(tile)}")`)
+}
 function render(top=false){
  tip.hidden=true
- const [colour,highlight]=campaigns[invitation?.id??player()]
- board.style?.setProperty('--campaign','#'+colour)
- board.style?.setProperty('--highlight','#'+highlight)
+ applyCampaign(invitation?.id??player())
  const oldFeedback=board.querySelector('.feedback')
  const draft=oldFeedback?.querySelector('textarea').value
  if(invitation){board.innerHTML=challengePage(invitation);return}
