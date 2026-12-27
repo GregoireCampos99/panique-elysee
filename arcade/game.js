@@ -2,23 +2,60 @@ const simulation=location.search.includes('game=panique')
 document.querySelector('#title').textContent=simulation?'Panique à l’Élysée !':'La Course à l’Élysée !'
 if(simulation){
  const frame=document.createElement('iframe')
- frame.title='Panique à l’Élysée !';frame.src='../';document.body.append(frame)
+ frame.title='Panique à l’Élysée !';frame.src=L('../','../?lang=en');document.body.append(frame)
 }else document.querySelector('main').hidden=false
 
 let hero=0,rival=1,picking=false,active=false,paused=false,keys={},p,enemy,blocks,votes,mobs,shots,checkpoint,cam,clock,points,particles
+const portraits=[0,5,4,3,1,7,9,10,2]
+const portrait=id=>'../photos/'+portraits[id]+'.jpg'
+const powers=['Double saut','Un cœur en plus','Maintenez le saut pour planer','Sprint rapide','Protection prolongée','Aimant à bulletins','Saut en hauteur','Accélération rapide','Un cœur tous les 15 bulletins']
+const places=['Quartier néon','Colline des vergers','Toits sous la pluie','Les fonderies','Port au clair de lune','Grande bibliothèque','Jardins suspendus','La Croisette','Place du meeting']
+const tips=['Évitez les lasers des drones.','Sautez par-dessus les pommes et les fruits rebondissants.','Attention aux nuages et à la pluie !','Évitez les robots et les étincelles.','Sautez au-dessus des chats et des vagues.','Évitez les livres volants et les jets d’encre.','Attention aux avions de papier et aux étoiles filantes !','Esquivez les caméras et les flashs.','Sautez au-dessus des haut-parleurs et des ondes.']
+function translateGame(){
+ if(simulation){language.hidden=true;return}
+ back.textContent=L('← Candidat','← Hero')
+ resume.textContent=L('Reprendre','Resume')
+ again.textContent=L('Rejouer','Restart')
+ change.textContent=L('Changer de duel','Change cast')
+ document.querySelector('[data-key=Space]').textContent=L('Saut ↑','Jump ↑')
+ instructions.textContent=L('Q/D ou ← → pour avancer, Espace pour sauter, P pour la pause. Sautez sur les ennemis. Touchez votre adversaire quatre fois par le haut, quand le bouclier disparaît.','Move with A/D or ← →. Jump with Space. P pauses. Stomp enemies. Land four hits from above when the rival’s shield is down.')
+ stage.setAttribute('aria-label',L('Jeu de plateforme','Platform game'))
+ document.querySelector('progress').setAttribute('aria-label',L('Progression','Campaign progress'))
+ if(run.hidden)select(picking)
+ else draw()
+}
+function speak(id,boss){
+ active=false;keys={};p.buffer=0
+ speaker.src=portrait(id)
+ speakerName.textContent=cast[id][0]
+ speechLabel.textContent=boss?L('Duel final','Final showdown'):L('Départ de la campagne','Campaign kickoff')
+ lineText.innerHTML=signature(portraits[id])
+ speechTip.textContent=boss?L('Quatre coups par le haut. Attendez la fin du bouclier doré.','Stomp four times. Wait for the gold shield to drop.'):L(powers[id],cast[id][1])
+ proceed.textContent=boss?L('Affronter le boss ▶','Face the boss ▶'):L('En route ▶','Let’s go ▶')
+ speech.showModal()
+ proceed.focus()
+}
+function continueGame(){speech.close();keys={};active=true;last=performance.now()}
+proceed.onclick=continueGame
+speech.oncancel=e=>{e.preventDefault();continueGame()}
+
 function select(second){
  active=false;paused=false;finish.close();document.body.classList.remove('playing')
  setup.hidden=false;run.hidden=true;picking=second
- step.textContent=second?'02 / 02   ·   '+cast[hero][0]+' vs.':'01 / 02   ·   Campaign trail'
- question.textContent=second?'Choose your rival':'Choose your candidate'
- back.hidden=!second;go.textContent=second?'Start campaign ▶':'Choose rival →'
+ step.textContent=second?'02 / 02   ·   '+cast[hero][0]+L(' contre',' vs.'):'01 / 02   ·   '+L('Campagne','Campaign trail')
+ question.textContent=second?L('Votre adversaire','Choose your rival'):L('Votre candidat','Choose your candidate')
+ back.hidden=!second;go.textContent=second?L('Lancer la campagne ▶','Start campaign ▶'):L('Choisir un adversaire →','Choose rival →')
  choices.replaceChildren()
  cast.forEach(([name,power,place,color],i)=>{
   let b=document.createElement('button')
-  b.className='pick';b.innerHTML='<canvas></canvas><b>'+name+'</b><span>'+(second?place:power)+'</span>'
+  b.className='pick';b.innerHTML='<canvas></canvas><b>'+name+'</b><span>'+(second?L(places[i],place):L(powers[i],power))+'</span>'
+  b.style.setProperty('--accent',color)
+  const img=new Image()
+  img.src=portrait(i);img.alt=''
+  b.prepend(img)
   b.disabled=second&&i===hero
   b.onclick=()=>{if(second)rival=i;else{hero=i;if(hero===rival)rival=(hero+1)%cast.length}preview()}
-  choices.append(b);use(b.firstChild,48,36);box(0,0,48,36,'#13152c');disc(24,18,15,cast[i][4]);sprite(i,24,31,1,0,1,second)
+  choices.append(b);use(b.querySelector('canvas'),48,36);box(0,0,48,36,'#13152c');disc(24,18,15,cast[i][4]);sprite(i,24,31,1,0,1,second)
  })
  preview()
 }
@@ -28,34 +65,35 @@ function preview(){
  use(scene,400,90);world(400,90,id,0,0);platform(0,79,400,11,id)
  sprite(hero,87,79,3)
  if(picking){sprite(rival,311,79,2.8,0,-1,true);foe(236,74,rival,0)}
+ if(french){detail.textContent=picking?places[id]+' · '+tips[id]:cast[id][0]+' · '+powers[id];return}
  detail.textContent=picking?cast[id][8]+' patrol '+cast[id][2]+'. '+['Dodge laser bursts.','Watch for bouncing fruit.','Avoid falling rain.','Leap over sparks.','Jump over waves.','Dodge bouncing ink.','Watch for falling stars.','Avoid rapid flashes.','Jump over sound waves.'][id]:cast[id][0]+' · '+cast[id][1]
 }
 go.onclick=()=>picking?start():select(true)
 back.onclick=()=>select(false)
-if(!simulation)select(false)
+if(simulation)language.hidden=true
 
 const W=400,H=208,floor=179
 function start(){
  finish.close();setup.hidden=true;run.hidden=false;document.body.classList.add('playing')
  stage.style.borderColor=cast[hero][3]
  score.style.color=cast[hero][3]
- use(stage,W,H);cam=clock=points=0;keys={};shots=[];particles=[]
+ face.src=portrait(hero);face.alt=cast[hero][0];use(stage,W,H);cam=clock=points=0;keys={};shots=[];particles=[]
  checkpoint=25
  p={x:25,y:floor,vx:0,vy:0,hp:hero===1?4:3,dir:1,shield:0,ground:true,extra:1,grace:.1,buffer:0}
- blocks=[[0,179,288],[328,179,271],[646,179,380],[1068,179,530],
+ blocks=[[0,179,272],[334,179,245],[650,179,350],[1076,179,522],
  [115,142,66],[212,110,58],[382,138,75],[490,105,74],[695,140,90],[832,106,70],[949,144,60],[1110,132,64],[1275,141,54],[1480,141,54]]
  votes=blocks.flatMap(([x,y,w])=>Array.from({length:Math.floor(w/30)},(_,i)=>({x:x+16+i*30,y:y-17})))
- mobs=[[200,280],[369,462],[505,585],[713,799],[863,978],[1092,1162]].map(([a,b])=>({x:a,a,b,v:28+rival*4,y:floor}))
- enemy={x:1460,y:floor,hp:3,shield:0,timer:1.5,v:-33}
- active=true;paused=false;window.scrollTo(0,0);draw()
+ mobs=[[170,255],[349,418],[476,564],[713,799],[848,913],[934,990],[1092,1162]].map(([a,b])=>({x:a,a,b,v:45+(rival%4)*4+a/65,y:floor}))
+ enemy={x:1460,y:floor,hp:4,seen:false,shield:0,timer:1.15,v:-56}
+ active=true;paused=false;window.scrollTo(0,0);draw();speak(hero,false)
 }
 function end(label){
  paused=label==='Paused';active=false;keys={}
  outcome.textContent=cast[hero][0]+' vs '+cast[rival][0]
- headline.textContent=label;resume.hidden=!paused
- let key='best-'+hero+'-'+rival,best=points
+ headline.textContent=L(paused?'Pause':p.hp<=0?'Fin de campagne':'À vous l’Élysée !',label);resume.hidden=!paused
+ let key='best-v4-'+hero+'-'+rival,best=points
  try{best=Math.max(points,Number(localStorage[key])||0);localStorage[key]=best}catch{}
- summary.textContent=points+' ballots · Personal best '+best
+ summary.textContent=points+L(' bulletins · Record personnel ',' ballots · Personal best ')+best
  finish.showModal()
 }
 resume.onclick=()=>{finish.close();paused=false;active=true;keys={}}
@@ -66,7 +104,7 @@ window.onblur=()=>{if(active)end('Paused')}
 function press(code){
  if(code==='KeyP'){if(active)end('Paused');else if(paused)resume.click();return}
  if(!active)return
- if(!keys[code]&&['Space','KeyW','ArrowUp'].includes(code))p.buffer=.12
+ if(!keys[code]&&['Space','KeyW','KeyZ','ArrowUp'].includes(code))p.buffer=.12
  keys[code]=true
 }
 window.onkeydown=e=>{
@@ -84,12 +122,12 @@ function burst(x,y,k){
 function hurt(fall=false){
  if(p.shield>0&&!fall)return
  if(--p.hp<=0){end('Campaign over');return}
- p.shield=hero===4?3:1.6;p.vy=-125;p.vx=-p.dir*115
+ p.shield=hero===4?2.1:1.08;p.vy=-125;p.vx=-p.dir*115
  if(fall){p.x=checkpoint;p.y=150;p.vx=p.vy=0;shots=[]}
 }
 function tick(dt){
  clock+=dt
- let dx=Number(!!(keys.ArrowRight||keys.KeyD))-Number(!!(keys.ArrowLeft||keys.KeyA))
+ let dx=Number(!!(keys.ArrowRight||keys.KeyD))-Number(!!(keys.ArrowLeft||keys.KeyA||keys.KeyQ))
  if(dx)p.dir=dx
  p.vx+=(dx*(hero===3?152:123)-p.vx)*Math.min(1,dt*(hero===7?52:19))
  p.shield-=dt;p.grace-=dt;p.buffer-=dt
@@ -101,7 +139,7 @@ function tick(dt){
  p.x=Math.max(7,Math.min(1590,p.x+p.vx*dt))
  let prev=p.y
  p.vy+=510*dt
- if(hero===2&&(keys.Space||keys.KeyW||keys.ArrowUp))p.vy=Math.min(67,p.vy)
+ if(hero===2&&(keys.Space||keys.KeyZ||keys.KeyW||keys.ArrowUp))p.vy=Math.min(67,p.vy)
  p.y+=p.vy*dt;p.ground=false
  for(let [x,y,w] of blocks)if(p.x>x-4&&p.x<x+w+4&&prev<=y&&p.y>=y){
   p.y=y;p.vy=0;p.ground=true;p.grace=.09;p.extra=1
@@ -125,20 +163,29 @@ function tick(dt){
  }
  if(!active)return
  let e=enemy
- if(p.x>1190){
+ if(!e.seen&&p.x>1184){
+  e.seen=true
+  speak(rival,true)
+  return
+ }
+ if(e.seen){
+  p.x=Math.max(p.x,1184);cam=1198
   e.shield-=dt;e.timer-=dt;e.x+=e.v*dt
-  if(e.x<1340||e.x>1550)e.v*=-1
+  if(e.x<1300||e.x>1560){e.v*=-1;e.x=Math.max(1300,Math.min(1560,e.x))}
   if(e.timer<=0){
    const [interval,speed,lift]=[
     [1.65,96,0],[2.1,78,-115],[1.35,0,96],[1.9,109,0],
     [1.45,86,0],[2,93,-115],[1.6,0,122],[1.95,134,0],[1.25,79,0]
    ][rival]
-   e.timer=interval
+   e.timer=interval*(.92-.105*(4-e.hp))
    shots.push({x:speed?e.x:p.x,y:speed?floor-12:0,v:(Math.sign(p.x-e.x)||-1)*speed,vy:lift})
   }
   if(e.shield<=0&&Math.abs(e.x-p.x)<19&&p.y>=floor-40){
    if(p.vy>0&&prev<=floor-34){
-    p.vy=-238;e.shield=.62;burst(e.x,floor-40,cast[rival][3])
+    p.vy=-220;e.shield=1.04
+    e.v=(e.x<1430?1:-1)*(90+10*(4-e.hp))
+    e.timer=.85
+    burst(e.x,floor-40,cast[rival][3])
     if(--e.hp===0){points+=20;end('You won the presidency!');return}
    }else hurt()
   }
@@ -186,14 +233,17 @@ function draw(){
   box(v.x-4,y-5,9,11,ink);box(v.x-3,y-4,7,9,'#ffdc66');box(v.x-2,y,2,2,ink);box(v.x,y-2,2,3,ink)
  }
  for(let m of mobs)if(!m.dead)foe(m.x,m.y,rival,clock)
- if(enemy.hp&&!(enemy.shield>0&&Math.floor(clock*12)%2))sprite(rival,enemy.x,floor,2,1,-1,true)
+ if(enemy.shield>0){
+  c.strokeStyle='#ffdf71';c.lineWidth=2;c.beginPath();c.arc(enemy.x,floor-24,29,0,Math.PI*2);c.stroke()
+ }
+ if(enemy.hp)sprite(rival,enemy.x,floor,2,1,-1,true)
  for(let s of shots){disc(s.x,s.y,5,ink);disc(s.x,s.y,4,cast[rival][3]);disc(s.x,s.y,2,cream)}
  for(let f of particles)box(f.x,f.y,2,2,f.k)
  if(!(p.shield>0&&Math.floor(clock*12)%2))sprite(hero,p.x,p.y,1,!p.ground?1:Math.abs(p.vx)>5?Math.round(Math.sin(clock*18)):0,p.dir)
  c.restore()
- score.textContent='♥'.repeat(Math.max(0,p.hp))+' · '+points+' ballots'
- area.textContent=p.x>1190?cast[rival][0]+'  '+'◆'.repeat(enemy.hp):p.x>950?'04 · Assembly':p.x>665?'03 · TV studios':p.x>320?'02 · Streets':'01 · Town hall'
- document.getElementById('progress').value=p.x>1190?1200+(3-enemy.hp)*100:p.x
+ score.textContent='♥'.repeat(Math.max(0,p.hp))+' · '+points+L(' bulletins',' ballots')
+ area.textContent=enemy.seen?cast[rival][0]+'  '+'◆'.repeat(enemy.hp):p.x>950?L('04 · Assemblée','04 · Assembly'):p.x>665?L('03 · Plateau TV','03 · TV studios'):p.x>320?L('02 · La rue','02 · Streets'):L('01 · Mairie','01 · Town hall')
+ document.getElementById('progress').value=enemy.seen?1200+(4-enemy.hp)*75:p.x
 }
 let last=0,acc=0
 function frame(now){
@@ -204,4 +254,4 @@ function frame(now){
  }
  last=now;requestAnimationFrame(frame)
 }
-if(!simulation)requestAnimationFrame(frame)
+if(!simulation){locale();requestAnimationFrame(frame)}

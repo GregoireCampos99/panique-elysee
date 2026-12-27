@@ -1,7 +1,7 @@
 paris(banner)
 const originals=[
  {id:'panique',title:'Panique à l’Élysée !',genre:'Simulation',description:'Choose one of 27 candidates. Navigate eight campaign events and fight for a place in the French runoff.',author:'FR / EN'},
- {id:'course',title:'La Course à l’Élysée !',genre:'Platformer',description:'Pick a hero and a rival. Collect ballots, dodge patrols and take the palace in 72 different matchups.',author:'EN'}
+ {id:'course',title:'La Course à l’Élysée !',genre:'Platformer',description:'Pick a hero and a rival. Collect ballots, dodge patrols and take the palace in 72 different matchups.',author:'FR / EN'}
 ]
 const games=originals
 function renderCards(){
@@ -14,13 +14,13 @@ function renderCards(){
   const [cover,play]=card.querySelectorAll('a')
   for(const link of [cover,play]){
    link.href='play.html?game='+id
-   link.setAttribute('aria-label','Play '+title)
+   link.setAttribute('aria-label',L('Jouer à ','Play ')+title)
 
   }
-  play.textContent='▶  Play'
-  card.querySelector('small').textContent=genre+'  ·  '+author
+  play.textContent=L('▶  Jouer','▶  Play')
+  card.querySelector('small').textContent=(genre==='Platformer'?L('Plateforme',genre):genre)+'  ·  '+author
   card.querySelector('h3').textContent=title
-  card.querySelector('p').textContent=description
+  card.querySelector('p').textContent=L(id==='course'?'Choisissez votre candidat et votre adversaire. Ramassez les bulletins et prenez l’Élysée dans 72 duels possibles.':'Choisissez parmi 27 candidats et traversez huit événements de campagne pour atteindre le second tour.',description)
   const pic=cover.firstChild
   if(id==='panique')paris(pic,true)
   else{
@@ -35,3 +35,22 @@ function renderCards(){
 }
 filter.onchange=renderCards
 renderCards()
+
+function translateLibrary(){
+ const put=(q,fr,en)=>document.querySelector(q).textContent=L(fr,en)
+ put('nav .row a','Jeux','Games')
+ put('.hero small','★  L’arcade politique','★  The political arcade')
+ document.querySelector('h1').innerHTML=L('À vous de<br><em>jouer !</em>','Play your way<br>to <em>power.</em>')
+ put('.hero p','Gagnez la présidentielle dans les urnes ou sur les toits de Paris.','Win the French presidency at the ballot box or race across the rooftops of Paris.')
+ put('.hero .gold','▶  Jouer à La Course','▶  Play La Course')
+ put('.hero .btn:last-child','Tous les jeux ↓','All games ↓')
+ put('#library h2','Les jeux','Game library')
+ put('footer span','République Arcade · Édition de lancement','République Arcade · Launch edition')
+ put('footer a','Haut de page ↑','Back to top ↑')
+ filter.setAttribute('aria-label',L('Filtrer les jeux','Filter games'))
+ filter.options[0].textContent=L('Tous les genres','All genres')
+ filter.options[2].value='Platformer'
+ filter.options[2].textContent=L('Plateforme','Platformer')
+ renderCards()
+}
+locale()
