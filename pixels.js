@@ -118,5 +118,5 @@ function campaignBadge(id){
 }
 function campaignRibbon(id){
  const [,,,fr,en]=campaigns[id]
- return `<div class="ribbon">${campaignBadge(id)}${L(fr,en)}</div>`
+ return `<div class="ribbon"><span class="seal">${campaignBadge(id)}</span>${L(fr,en)}</div>`
 }

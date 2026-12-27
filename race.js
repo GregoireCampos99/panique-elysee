@@ -54,7 +54,7 @@ function choose(){
  const i=player()
  return `${skyline()}<div class="label">${L("Élection présidentielle · 2027","French presidential election · 2027")}</div><h1>${L("À vous de faire campagne","Hit the campaign trail")}</h1>
  <p>${L("Choisissez votre candidat dans le classement. Huit événements, deux places au second tour et un seul fauteuil.","Pick a candidate from the polls. Eight events, two spots in the runoff and one very comfortable chair.")}</p>
- <div class="candidate">${photo(i)}<div>${campaignRibbon(i)}<h2>${names[i]}</h2><strong>${pct(score(i))}${L(" au départ"," at the start")}</strong>${ability(i)}</div></div>
+ <div class="candidate">${photo(i)}<div>${campaignRibbon(i)}<h2>${names[i]}</h2>${signature(i)}<strong>${pct(score(i))}${L(" au départ"," at the start")}</strong>${ability(i)}</div></div>
  <div class="difficulty" role="group" aria-label="${L('Difficulté','Difficulty')}">
  <button data-do="standard" aria-pressed="${!expert}">${L('Classique','Standard')}</button><button data-do="expert" aria-pressed="${expert}">★ Expert</button>
  <small>${expert?L('Aucun aperçu des effets sur les factions, même au débat.','No faction previews, even in the runoff debate.'):L('Comparez les effets sur les factions avant de répondre.','Preview faction effects before answering.')}</small></div>
@@ -133,7 +133,7 @@ function previous(){
 function meeting(){
  const t=state.turn,e=textEvents()[state.schedule[t]],i=player(),debate=state.phase==='debate'
  const place=ranking(state.votes).findIndex(r=>r.id===i)+1
- return `${trail()}<div class="status">${debate?L("Face à ","Against ")+names[state.finalists.find(id=>id!==i)]:L('Classement ','Rank ')+rankLabel(place)+' / 27'}</div>
+ return `${trail()}${t===0?kickoff(i):''}<div class="status">${debate?L("Face à ","Against ")+names[state.finalists.find(id=>id!==i)]:L('Classement ','Rank ')+rankLabel(place)+' / 27'}</div>
  <div class="label">${debate?L("Débat du second tour","Runoff debate"):L("Tour ","Turn ")+(t+1)+' / 8'}${e[5]?' · '+e[5]:''}</div>
  <h1>${e[0]}</h1><p>${e[1]}</p>
  <div class="answers">${state.order[t].map((id,k)=>`<button data-answer="${id}" aria-pressed="${response===id}"><b>${'ABC'[k]}</b>${e[2+id][0]}</button>`).join('')}</div>
@@ -295,6 +295,7 @@ const commands={
  start(){
   seed=target?.seed??Math.floor(Math.random()*4294967296)
   metrics.start();lobby=false;step(startRace(player(),campaignRandom(seed)))
+  board.querySelector('.kickoff')?.classList.add('picked')
  },
  restart(){if(!lobby&&state.phase!=='done')show(L("Abandonner cette campagne ?","Abandon this campaign?"),L("<button data-do=\"home\">Retour au choix du candidat</button>","<button data-do=\"home\">Choose a different candidate</button>"));else commands.home()},
  home(){
@@ -328,7 +329,11 @@ document.addEventListener('click',e=>{
  const d=b.dataset
  if(dialog.open)dialog.close()
  if('person' in d){
-  if(lobby){state.player=+d.person;render(innerWidth<900)}
+  if(lobby){
+   state.player=+d.person
+   render(innerWidth<900)
+   board.querySelector('.candidate').classList.add('picked')
+  }
   else show(L("Profil électoral","Voter profile"),profile(+d.person))
  }else if('answer' in d){response=+d.answer;render()}
  else if('back' in d)step(proceed(state,+d.back<0?null:+d.back))
