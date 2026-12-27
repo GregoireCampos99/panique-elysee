@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Play · République Arcade</title><link rel="stylesheet" href="style.css">
+<style>
+nav{min-height:56px}iframe{width:100%;height:calc(100dvh - 56px);border:0;display:block}
+main{max-width:1000px!important;text-align:center;padding:10px 0}
+#choices{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.pick{padding:12px 5px;display:grid;gap:6px;justify-items:center;border:2px solid var(--edge)}
+.pick canvas{max-width:120px}.pick span{font-size:14px;font-weight:400}
+.pick[aria-pressed=true]{border-color:var(--gold);background:#36304a}
+.pick:disabled{opacity:.4;cursor:default}
+#stage{border:2px solid #494479;border-radius:10px;max-height:68dvh;object-fit:contain;background:ink}
+#touch{display:flex;gap:8px;margin:12px 0;touch-action:none;user-select:none}
+#touch button{font-size:20px;min-width:62px;touch-action:none}
+#touch button:last-child{margin-left:auto}
+#scene{max-height:26vh;object-fit:cover;border-radius:10px;margin-top:15px}
+#hud{font:bold 15px monospace;margin-bottom:10px}
+#finish{text-align:center}#finish button{margin:5px}
+@media(max-width:650px){#choices{grid-template-columns:1fr 1fr;gap:7px}.pick canvas{width:70px}.pick{gap:0;padding:6px}#scene{max-height:110px}#hud{font-size:12px;gap:5px}}
+@media(orientation:landscape) and (max-height:510px){body.playing nav,body.playing #instructions{display:none}#touch{position:fixed;bottom:0;left:1%;width:98%;opacity:.72}#stage{max-height:83dvh}#hud button{padding:4px}}
+</style>
+<nav class="wrap"><a href="./#library">← Arcade</a><strong id="title"></strong></nav>
+<main class="wrap" hidden>
+<section id="setup"><small id="step"></small><h2 id="question"></h2><canvas id="scene"></canvas><div id="choices"></div><p id="detail"></p><br><button id="back">← Hero</button> <button class="gold" id="go">Choose rival →</button></section>
+<section id="run" hidden><div class="line" id="hud"><span id="score"></span><span id="area"></span><button id="pause">Ⅱ Pause</button></div>
+<progress id="progress" max="1500" value="0" aria-label="Campaign progress" style="accent-color:gold;width:100%;height:8px;display:block;margin:0 0 8px"></progress><canvas id="stage" aria-label="Platform game"></canvas>
+<div id="touch"><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button data-key="Space" class="gold">Jump ↑</button></div>
+<p class="muted" id="instructions">Move with A/D or ← →. Jump with Space. Land on enemies from above. Hit the rival three times. P pauses.</p></section></main>
+<dialog id="finish"><small id="outcome"></small><h2 id="headline"></h2><p id="summary"></p><button id="resume" class="gold">Resume</button><button id="again">Restart</button><button id="change">Change cast</button></dialog>
+<script src="art.js"></script><script src="game.js"></script></html>
