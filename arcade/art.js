@@ -72,12 +72,12 @@ const mascotNames=[
  ['La balance du « en même temps »','The both-ways scales'],
  ['La pomme électorale','The campaign apple'],
  ['Le parapluie présidentiel','The presidential umbrella'],
- ['La basket de l’hyperprésident','The hyperpresident’s running shoe'],
+ ['Le Kärcher de campagne','The campaign pressure washer'],
  ['Le chat de campagne','The campaign cat'],
- ['Le manuel du passé simple','The past-tense history book'],
+ ['Le polémiste en colère','The angry pundit'],
  ['La plume diplomatique','The diplomatic quill'],
- ['Le clap de la Croisette','The Cannes clapperboard'],
- ['Le mégaphone insoumis','The rebellious megaphone']
+ ['La une de la Croisette','The Cannes front page'],
+ ['La faucille et le marteau','The hammer and sickle']
 ]
 function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
  const a=cast[id][3],gold='#ffcd45',red='#ed3c50',white='#fffae1'
@@ -109,18 +109,48 @@ function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
   }
   rect(-10,-14,3,2,'#68dfff');rect(9,-12,2,4,'#68dfff')
  }else if(id===3){
-  panel(-8,-20,10,12,a);panel(-8,-14,18,8,a)
-  panel(-9,-7,20,3,white);rect(-8,-5,19,1,red)
-  for(let j=0;j<3;j++)rect(-5,-19+j*2,6,1,white)
-  rect(-13,-14,6,2,gold);rect(-11,-10,5,1,white)
+  // Yellow pressure washer, hose, trigger and water jet.
+  panel(-6,-22,9,6,ink);rect(-4,-20,5,3,white)
+  panel(-8,-17,13,14,gold);rect(-7,-16,2,11,white)
+  rect(-9,-14,3,8,ink);rect(-10,-11,2,5,a)
+  panel(4,-14,4,3,ink);rect(7,-15,7,2,ink);rect(12,-16,3,4,'#425378')
+  for(let j=-1;j<=1;j++)for(let i=0;i<3;i++)rect(15+2*i,-15+j*(i+1),2,2,i===1?white:'#60deff')
+  rect(-4,-8,8,2,ink)
+  for(let u of [-6,4]){disc(u,-3,3,ink);disc(u,-3,1,white)}
  }else if(id===4){
-  for(let j=0;j<6;j++)for(let d of [-1,1])rect(d*7-j/2,-23+j,j+1,2,ink)
-  panel(-8,-17,17,12,a);rect(-7,-16,5,6,white)
-  for(let d of [-1,1])rect(d*8-2,-9,6,1,ink)
-  rect(2,-9,2,2,'#eb6087')
+  // A curled tail, peaked ears and white whiskers read at native scale.
+  const fur='#617391',pink='#ff95a6'
+  panel(-6,-12,13,9,fur);rect(-3,-8,7,5,white)
+  panel(-12,-7,7,3,fur);panel(-14,-13-step,3,9+step,fur)
+  rect(-14,-14-step,3,3,white)
+  for(let i=0;i<7;i++)for(let d of [-1,1]){
+   const left=d<0?-9:9-i
+   rect(left,-23+i,i+1,2,ink)
+   if(i>2)rect(left+1,-22+i,i-2,1,pink)
+  }
+  for(let d of [-1,1])for(let j=0;j<4;j++)rect(d<0?-8:8-j,-21+j,j+1,1,pink)
+  panel(-9,-16,19,9,fur)
+  rect(-2,-16,5,4,white);rect(-4,-11,9,4,white)
+  for(let d of [-1,1]){
+   rect(d*5-2,-15,5,4,'#cfff72');rect(d*5,-15,1,4,ink)
+   for(let j of [-10,-8])rect(d<0?-13:6,j,8,1,white)
+  }
+  rect(-1,-11,3,2,pink);rect(0,-9,1,2,ink)
+  rect(-5,-6,11,2,red);rect(-1,-5,3,3,gold)
  }else if(id===5){
-  panel(-8,-21,16,17,'#8c3039');rect(-6,-20,13,3,white)
-  rect(-6,-16,2,11,gold);rect(-3,-15,10,9,a);rect(3,-21,2,6,red)
+  // Fictional, red-faced pundit with a steam cloud and knotted tie.
+  panel(-6,-9,13,6,'#414574');rect(-2,-9,5,5,white);rect(0,-8,2,5,red)
+  panel(-8,-20,17,12,'#ff7453')
+  rect(-7,-22,15,4,'#58302c');rect(-5,-24,4,4,'#58302c')
+  rect(-8,-18,2,6,'#58302c');rect(7,-18,2,6,'#58302c')
+  for(let d of [-1,1]){
+   rect(d*3-2,-15,5,3,white);rect(d*2,-15,2,3,ink)
+   for(let i=0;i<5;i++)rect(d*(i+1),-16-Math.floor(i/2),2,2,ink)
+   disc(d*10,-10+step,2,'#ff9860')
+  }
+  rect(-3,-11,7,2,ink);rect(-2,-11,5,1,white)
+  rect(11,-22,2,6,red);rect(11,-15,2,2,red)
+  disc(-11,-19-step,2,white);disc(-13,-22-step,2,white)
  }else if(id===6){
   panel(-7,-14,14,10,'#288597');panel(-4,-17,8,3,a)
   for(let j=0;j<11;j++){
@@ -129,25 +159,46 @@ function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
   }
   rect(-6,-8,2,2,white)
  }else if(id===7){
-  panel(-9,-16,18,12,'#3f3558');rect(-8,-15,16,2,gold)
-  for(let j=0;j<18;j++){
-   const h=-19-Math.floor(j*(step?0.08:0.23))
-   rect(j-9,h,1,4,ink);if(j%6<3)rect(j-9,h+1,1,2,white)
-  }
-  rect(-7,-7,14,1,white)
+  // Folded broadsheet, red masthead, front-page photograph and columns.
+  panel(-7,-20,18,16,'#a2afbf')
+  panel(-10,-22,18,17,white);rect(-9,-21,16,4,red)
+  for(let i=-8;i<6;i+=3)rect(i,-20,2,2,white)
+  rect(-9,-16,16,1,ink);rect(-9,-14,7,8,'#567ca0')
+  rect(-7,-13,3,3,gold);rect(-8,-9,5,2,ink)
+  for(let i=0;i<4;i++)rect(0,-14+i*2,i===3?4:7,1,ink)
+  rect(9,-17,1,10,ink)
  }else{
-  panel(-10,-15,7,8,white)
-  for(let i=0;i<15;i++){
-   const h=4+Math.floor(i/4)
-   rect(i-7,-12-h,1,h*2+1,ink);rect(i-7,-11-h,1,h*2-1,red)
-  }
-  panel(7,-20,3,17,white);rect(12,-14,2,5,gold)
+  // Keep the hammer and sickle legible in both travel directions.
+  c.save();c.scale(dir,1)
+  panel(-10,-23,21,20,'#cd1b33')
+  const yellow='#ffe256'
+  const emblem=[
+   '..........#.......',
+   '...........##.....',
+   '.....##......#....',
+   '....####......#...',
+   '...####........#..',
+   '..####.........##.',
+   '.######........##.',
+   '..##..##.......##.',
+   '.......##......##.',
+   '........##.....##.',
+   '.........##...###.',
+   '...#......##.###..',
+   '....###....####...',
+   '...##########.##..',
+   '..###..####....##.',
+   '.###............##',
+   '.##...............'
+  ]
+  emblem.forEach((row,j)=>{for(let i=0;i<row.length;i++)if(row[i]==='#')rect(i-9,j-22,1,1,yellow)})
+  c.restore()
  }
- for(let u of [-2,3]){rect(u-1,-13,4,4,ink);rect(u,-13,2,2,white)}
+ if(id<4||id===6)for(let u of [-2,3]){rect(u-1,-13,4,4,ink);rect(u,-13,2,2,white)}
  if(boss){
   rect(-7,-27,15,4,ink);rect(-6,-26,13,2,gold)
   for(let i=-6;i<=6;i+=6)rect(i,-29,2,4,gold)
-  rect(-4,-15,4,1,ink);rect(4,-15,4,1,ink)
+  if(id<4||id===6){rect(-4,-15,4,1,ink);rect(4,-15,4,1,ink)}
  }
  c.restore()
 }
