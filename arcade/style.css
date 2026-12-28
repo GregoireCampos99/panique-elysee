@@ -75,3 +75,10 @@ button,.btn,nav a,select{touch-action:manipulation}
  #cards .copy p{margin:3px 0;font-size:13px}
  #cards .copy h3{margin:3px 0;font-size:16px}
 }
+
+@media(max-width:600px), (orientation:landscape) and (max-height:510px){
+ .brand svg{width:30px}
+ .soundSwitch{width:44px;height:44px;font-size:20px}
+ #stars button{font-size:20px;min-width:44px;padding:4px}
+}
+#pause::before{content:"";display:inline-block;width:4px;height:.8em;border-inline:3px solid;margin-right:6px}

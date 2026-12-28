@@ -25,10 +25,10 @@
 .podium{width:100%;max-height:38dvh;object-fit:contain;margin-bottom:10px}
 dialog:has(.podium:not([hidden])){padding:12px;background:#191933;border:2px solid #ffcd55}
 dialog:has(.podium:not([hidden])) h2{font-size:clamp(18px,4vmin,30px);margin:4px}
-body.gestures:has(:is(#run,#match):not([hidden])){overflow:hidden;overscroll-behavior:none}
-body.gestures :is(#run,#match):not([hidden]){
+body:is(.gestures,.sharedRing):has(:is(#run,#match):not([hidden])){overflow:hidden;overscroll-behavior:none}
+body:is(.gestures,.sharedRing) :is(#run,#match):not([hidden]){
  position:fixed;inset:0 auto auto 0;width:100dvw;height:100dvh;z-index:20;
- margin:0;padding:0;background:#101024;overflow:hidden;touch-action:none
+ margin:0;background:#101024;overflow:hidden;touch-action:none
 }
 body.gestures :is(#run,#match) :is(#stage,#ring){
  position:absolute;inset:0;width:100%!important;height:100%!important;max-height:none!important;
@@ -59,7 +59,7 @@ body.gestures #run #hud{background:linear-gradient(#100d2b9c,transparent)}
  width:calc(2 * var(--cap) + 14px);height:calc(var(--cap) + 12px);
  grid-template-columns:1fr 1fr;align-items:center;justify-items:center;
  border-radius:18px;pointer-events:auto;touch-action:none;user-select:none;
- color:#e7dff9;font:bold 12px monospace;
+ color:#e7dff9;font:bold clamp(14px,4vmin,18px) monospace;
 
 }
 .fixedPad .retroActions{
@@ -68,7 +68,9 @@ body.gestures #run #hud{background:linear-gradient(#100d2b9c,transparent)}
 }
 .fixedPad .retroFight{
  bottom:max(42px,env(safe-area-inset-bottom));
- grid-template:repeat(3,var(--cap))/repeat(3,var(--cap));
+ grid-template:repeat(2,var(--cap))/repeat(6,1fr);
+ grid-template-areas:". jump jump guard guard ." "quick quick super super heavy heavy";
+ width:calc(3 * var(--cap) + 12px);
  border-radius:38%;background:#3530639c;
 }
 .fixedPad button{
@@ -95,16 +97,16 @@ body.gestures #run #hud{background:linear-gradient(#100d2b9c,transparent)}
 .fixedPad .retroMove[data-direction="1"] span:nth-child(2){color:#ffd96b}
 .fixedPad .act2{background:#e4dff0}
 .fixedPad .retroActions:not(.retroFight) .act2{background:#6fdbb6}
-.fixedPad .retroFight .act2{grid-area:1 / 2}
-.fixedPad .act4{grid-area:2 / 1;background:#e3deec}
-.fixedPad .act6{grid-area:2 / 2;background:#74dbb3;font-size:clamp(10px,2.8vmin,13px)}
-.fixedPad .act5{grid-area:2 / 3;background:#ff888d}
-.fixedPad .act3{grid-area:3 / 2;background:#f8cf66}
+.fixedPad .retroFight .act2{grid-area:jump}
+.fixedPad .act4{grid-area:quick;background:#e3deec}
+.fixedPad .act6{grid-area:super;background:#74dbb3;font-size:clamp(10px,2.8vmin,13px)}
+.fixedPad .act5{grid-area:heavy;background:#ff888d}
+.fixedPad .act3{grid-area:guard;background:#f8cf66}
 .fixedPad button.pressed{opacity:1;transform:translateY(2px);box-shadow:0 1px #16132c,inset 0 2px #0003}
 .fixedPad .act6:disabled{opacity:.55}
 .fixedPad .act6:enabled{outline:2px solid #b8ffd6;outline-offset:-3px}
 @media(orientation:portrait){
- body.gestures :is(#run,#match):not([hidden]){width:100dvh;height:100dvw;transform-origin:top left;transform:translateX(100dvw) rotate(90deg)}
+ body:is(.gestures,.sharedRing) :is(#run,#match):not([hidden]){width:100dvh;height:100dvw;transform-origin:top left;transform:translateX(100dvw) rotate(90deg)}
 }
 dialog:has(.podium:not([hidden])) .gestureOptions{display:none}
 dialog:has(.podium:not([hidden])){text-align:center}
@@ -114,20 +116,6 @@ dialog:has(.podium:not([hidden])) button{padding:7px 10px}
  dialog:has(.podium:not([hidden])) .podium{max-height:40dvh;margin-bottom:4px}
  dialog:has(.podium:not([hidden])) p{margin:4px 0}
 }
-@media(orientation:portrait){
- body.sharedRing #match:not([hidden]){
-  position:fixed;inset:0 auto auto 0;width:100dvh;height:100dvw;transform-origin:top left;
-  transform:translateX(100dvw) rotate(90deg);background:#101024;z-index:20;overflow:hidden
- }
- body.sharedRing #match .line{height:42px;padding:0 8px}
- body.sharedRing #match #pads{grid-template-columns:repeat(2,1fr);margin:0 5px}
- body.sharedRing #match #ring{max-height:calc(100dvw - 160px)}
- body.sharedRing #match .pad{display:grid;grid-template-columns:repeat(4,1fr)}
- body.sharedRing #match .pad button{min-height:46px}
- body.sharedRing #match .pad button:last-child{grid-column:span 2}
- body.sharedRing #loadouts{display:none}
-}
-
 /* Mobile play surfaces only. Keep browser zoom available on menus. */
 :is(#run,#match),:is(#run,#match) *{touch-action:none}
 
@@ -143,7 +131,7 @@ dialog:has(.podium:not([hidden])) button{padding:7px 10px}
  .courseVersus #choices{grid-column:1/-1;grid-row:2}
 }
 
-@media(max-width:600px){
+@media(max-width:600px), (orientation:landscape) and (max-height:510px){
  #setup .courseVersus,#setup .versus{margin:8px auto;gap:6px}
  #setup .courseCorner canvas,#setup .corner canvas{height:52px}
  #setup .courseCorner,#setup .corner{padding:2px;gap:2px}
@@ -153,29 +141,38 @@ dialog:has(.podium:not([hidden])) button{padding:7px 10px}
  #setup #choices,#setup #roster{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
  #setup #choices .pick{min-height:44px;padding:3px 1px;font-size:10px}
  #setup #choices .pick img,#setup #choices .pick span,.courseVersus~#detail,#setup>#scene{display:none}
- #setup #roster canvas,#setup #choices canvas{width:36px}
  #setup #selectTip,#setup #venueLabel,#setup .practiceMenu{margin:6px auto}
  #setup #selectTip{font-size:11px}
  #setup>#question,#setup>h1{margin:3px 0 8px;font-size:clamp(24px,8vw,36px)}
  #setup .soundSwitch{margin-inline-start:6px}
 }
-@media(max-width:760px){
+@media(max-width:760px), (orientation:landscape) and (max-height:510px){
  #setup .versus,#setup .courseVersus{margin:8px 0;gap:6px}
  #setup #choices,#setup #roster{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
- #setup .courseVersus #choices .pick canvas{position:static;width:34px;border:0}
+ #setup .courseVersus #choices .pick canvas{position:static;border:0}
  #setup .courseVersus #choices .pick img,#setup .courseVersus #choices .pick span{display:none}
  #setup .courseVersus #choices .pick{padding:2px 0;gap:0}
+ #setup #roster canvas,#setup .courseVersus #choices .pick canvas{width:clamp(42px,12vmin,54px);max-width:100%}
+ #setup .corner canvas,#setup .courseCorner canvas{object-fit:contain}
  #setup .corner .hint{display:none}
  #setup #rules,#setup #selectTip{margin:4px 0}
  #setup>#launch,#setup>#go{min-height:44px;margin:3px 0;font-size:16px}
 }
-@media(max-width:760px) and (orientation:landscape){
- #setup #choices,#setup #roster{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-height:510px) and (orientation:landscape){
+ #setup .versus,#setup .courseVersus{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #setup #roster,#setup #choices{grid-column:1/-1;grid-row:2;grid-template-columns:repeat(6,minmax(0,1fr))}
  #setup>#scene{display:none}
  #setup>h1,#setup>#question{font-size:25px;margin:0 0 4px}
- #setup .corner canvas,#setup .courseCorner canvas{height:36px;object-fit:cover}
+ #setup .corner canvas,#setup .courseCorner canvas{height:44px}
  #setup .move{padding-block:0}
  #setup .courseCorner{padding:2px}
+}
+
+@media(max-width:600px), (orientation:landscape) and (max-height:510px){
+ #run #face{width:30px;height:32px}
+ #guide canvas{width:clamp(36px,11vmin,48px)}
+ #setup #roster button{font-size:11px;overflow-wrap:anywhere}
+ #setup #roster button[aria-pressed=true]{color:var(--white);background:#343556}
 }
 
 /* The controls sit on the visible floor of the full-screen arena. */
@@ -184,19 +181,20 @@ body.gestures #match{
 }
 body.gestures #match #ring{object-fit:fill}
 body.gestures #match .line{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
-body.gestures #match .fixedPad{--cap:44px}
+body.gestures #match .line button{min-height:44px}
+body.gestures #match .fixedPad{--cap:clamp(46px,12vmin,54px)}
 body.gestures #match .retroMove{
  left:calc(10px + var(--fight-inset));
- bottom:calc(44px + env(safe-area-inset-bottom,0px));
+ bottom:calc(22px + env(safe-area-inset-bottom,0px));
  background:#35306393;
 }
 body.gestures #match .retroFight{
- right:calc(10px + var(--fight-inset));bottom:calc(2px + env(safe-area-inset-bottom,0px));
- padding:2px;gap:2px;border:0;box-shadow:none;background:none;
+ right:calc(10px + var(--fight-inset));bottom:calc(6px + env(safe-area-inset-bottom,0px));
+ padding:2px;gap:4px;border:0;box-shadow:none;background:none;
 }
-body.gestures #match .retroFight button{opacity:.77}
+body.gestures #match .retroFight button{opacity:.94;font-size:calc(var(--cap) * .22)}
 body.gestures #match .retroFight button.pressed{opacity:1}
-body.gestures #match .retroFight .act6:disabled{opacity:.45}
+body.gestures #match .retroFight .act6:disabled{opacity:.72}
 
 
 /* A larger runner jump cap helps catch quick taps while the other thumb steers. */

@@ -486,10 +486,16 @@ function effect(o){
 function venueId(){return $('venue').value===''?selection[1]:Number($('venue').value)}
 function paint(){
  const mobile=document.body.classList.contains('gestures')
+ const compact=mobile||document.body.classList.contains('sharedRing')
+ const hudHeight=compact?34:56
  const height=232
  const viewportHeight=ring.clientHeight
- const pad=document.querySelector('.retroFight')
- const lowerSpace=mobile&&viewportHeight?Math.min(height*.49,(viewportHeight-pad.offsetTop+4)*height/viewportHeight):39
+ let lowerSpace=39
+ if(compact&&viewportHeight){
+  // Solo needs room for both rows. In local duels only the round line overlays the ring.
+  const overlay=mobile?document.querySelector('.retroFight'):$('match').querySelector('.line')
+  lowerSpace=Math.min(height*.49,(viewportHeight-overlay.offsetTop+4)*height/viewportHeight)
+ }
  const floorTop=height-lowerSpace
  const projection=floorTop/ground
 
@@ -506,7 +512,7 @@ function paint(){
  const arenaId=venueId()
  world(480,226,arenaId,0,elapsed)
  palace(132,ground,arenaId)
- box(0,56,480,137,'#18102e57')
+ box(0,hudHeight/projection,480,ground-hudHeight/projection,'#18102e57')
  for(let i=0;i<25;i++){
   const x=i*20,y=183+Math.round(2*Math.sin(elapsed*4+i))
   disc(x,y,6,ink);box(x-6,y+4,12,8,ink)
@@ -531,7 +537,8 @@ function paint(){
   if(m||a.guard){
    const label=m?moveName(a.id,m.n):L('Garde','Guard')
    const width=label.length*6+10,bx=Math.max(width/2,Math.min(480-width/2,x))
-   box(bx-width/2,y-73,width,14,ink);textAt(label,bx,y-63,10,m?.n===2?'#ffda75':k)
+   const top=compact?Math.max(y-73,hudHeight+y*(1-projection)):y-73
+   box(bx-width/2,top,width,14,ink);textAt(label,bx,top+10,10,m?.n===2?'#ffda75':k)
   }
   c.restore()
  }
@@ -542,15 +549,22 @@ function paint(){
   const x=mouse.x
   for(let i=0;i<5;i++)box(x-5+i,207+i,11-2*i,1,sides[0])
  }
- box(0,0,480,56,'#0c1027ef')
+ box(0,0,480,hudHeight,'#0c1027ef')
  fighters.forEach((a,i)=>{
   const k=sides[i],x=i?268:12
   textAt(sideName(i)+'  '+names[a.id],i?468:12,15,12,k,i?'right':'left')
   for(let j=0;j<2;j++)disc(i?272+j*11:207-j*11,11,4,wins[i]>j?'#ffc355':'#505171')
-  box(x,21,200,11,'#39334d')
-  box(x+(i?200-2*a.hp:0),21,2*a.hp,11,a.hp<=25?'#ff455c':k)
-  for(let j=0;j<cost;j++)box(x+(i?181-j*21:j*21),38,19,9,a.charge>j?'#ffcf56':'#545472')
-  textAt(a.charge===cost?'★ SUPER ★':a.charge+' / 5',x+(i?45:155),47,11,cream)
+  const barY=compact?19:21,barHeight=compact?9:11
+  box(x,barY,200,barHeight,'#39334d')
+  box(x+(i?200-2*a.hp:0),barY,2*a.hp,barHeight,a.hp<=25?'#ff455c':k)
+  // On touch screens the five charge lights share the name row with the win dots.
+  if(compact){
+   if(a.charge===cost)textAt('SUPER',i?327:153,15,12,'#ffda75')
+   else for(let j=0;j<cost;j++)box(i?340-j*9:133+j*9,6,7,9,a.charge>j?'#ffcf56':'#545472')
+  }else{
+   for(let j=0;j<cost;j++)box(x+(i?181-j*21:j*21),38,19,9,a.charge>j?'#ffcf56':'#545472')
+   textAt(a.charge===cost?'★ SUPER ★':a.charge+' / 5',x+(i?45:155),47,11,cream)
+  }
   const b=$('pad'+i+'6')
   if(!i&&solo){
    const superButton=document.querySelector('.fixedPad .act6')
@@ -558,7 +572,7 @@ function paint(){
   }
   if(b){b.disabled=a.charge<cost;b.classList.toggle('ready',!b.disabled)}
  })
- textAt(practicing?'∞':Math.max(0,Math.ceil(time)),240,35,24,cream)
+ textAt(practicing?'∞':Math.max(0,Math.ceil(time)),240,compact?25:35,compact?21:24,cream)
  if(intro>0){
   box(0,92,480,48,'#131020cf')
   textAt(intro>.48?L('MANCHE ','ROUND ')+round:L('DÉBAT !','FIGHT!'),240,125,26,'#ffce50')

@@ -77,20 +77,21 @@ body:has(#match:not([hidden])) nav,#match:not([hidden])~*,#loadouts{display:none
  #pause{padding:4px 10px}
  #selectTip{line-height:1.4}
 }
-@media(pointer:coarse) and (max-width:759px) and (orientation:portrait){
- #pads{display:grid;grid-template-columns:1fr;gap:10px}
- .pad{display:grid;grid-template-columns:repeat(4,1fr)}
- .pad button:nth-child(7){grid-column:span 2}
- #ring{margin:4px 0}
+
+/* Local duel uses the same landscape surface in either orientation.
+   The round and pause controls sit on the floor, above both players' pads. */
+body.sharedRing #match:not([hidden]){
+ display:grid;grid-template-rows:minmax(0,1fr) auto;
+ padding:0 5px max(6px,env(safe-area-inset-bottom));
 }
-@media(pointer:coarse) and (orientation:landscape) and (max-height:510px){
- #pads{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
- .pad button{font-size:11px;min-height:46px}
- #ring{max-height:calc(100dvh - 114px)}
- #match .line{height:44px}
-}
-@media(pointer:coarse) and (orientation:landscape) and (max-width:720px){
- #pads:has(.pad+.pad) .pad{display:grid;grid-template-columns:repeat(4,1fr)}
- #pads:has(.pad+.pad) .pad button:nth-child(7){grid-column:span 2}
- #match:has(.pad+.pad) #ring{max-height:calc(100dvh - 164px)}
+.sharedRing #match #ring{grid-area:1/1;margin:0;height:100%;max-height:none;border:0}
+.sharedRing #match .line{grid-area:1/1;align-self:end;justify-content:center;gap:10px;height:46px;z-index:1}
+.sharedRing #match #pads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sharedRing #match .pad{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.sharedRing #match .pad button{font-size:11px;min-height:46px}
+.sharedRing #match .pad button:nth-child(-n+2){font-size:16px}
+.sharedRing #loadouts{display:none}
+@media(max-width:719px) and (max-height:719px){
+ .sharedRing #match .pad{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .sharedRing #match .pad button:last-child{grid-column:span 2}
 }
