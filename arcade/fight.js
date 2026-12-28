@@ -33,6 +33,10 @@ if(contenders)for(const i of contenders)if(i>=9)names[i]=cast[i][0].split(' ').a
 const sides=['#67e5ff','#ff8094'],selection=[0,8],cost=5,ground=193
 const bindings=[['KeyA','KeyD','KeyW','KeyS','KeyF','KeyG','KeyH'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyJ','KeyK','KeyL']]
 let selecting=0,solo=true,phase='select',wins,round,fighters,objects,sparks,held={},queue=[],time,intro,freeze,stamp,elapsed,decision,ai,shake
+// A nonzero qualifier identifies the studio opponent, never a roster index.
+let qualifier=0,knockout=0
+const fighterName=a=>a.crew?L(...a.crew.name):names[a.id]
+const roundTitle=()=>qualifier?'Studio '+qualifier+'/'+studioCrew.length:L('Manche ','Round ')+round
 const moveName=(id,n)=>L(...kits[id][n])
 const labels=()=>L(['Rapide','Lourde','Super'],['Quick','Heavy','Super'])
 const sideName=i=>solo&&i?L('Ordi','CPU'):L('J','P')+(i+1)
@@ -47,9 +51,9 @@ function translateGame(){
  gestures.update()
  $('solo').textContent=L('Contre l’ordi','Vs CPU')
  $('duo').textContent=L('2 joueurs','2 players')
- $('launch').textContent=contenders?L('Jouer la finale ▶','Play final ▶'):L('Lancer le duel ▶','Start duel ▶')
+ $('launch').textContent=contenders?L('Jouer la finale ▶','Play final ▶'):solo?L('Mode histoire ▶','Story mode ▶'):L('Lancer le duel ▶','Start duel ▶')
  $('exit').textContent=contenders?'Arcade':L('Changer de duel','Select fighters')
- $('rules').textContent=L('Gagnez deux manches. Coup rapide +1, lourd +2, bloqué +0. Super à 5 points.','Win two rounds. Quick hits earn 1 point, heavy hits 2, blocked hits 0. Super costs 5.')
+ $('rules').textContent=(solo?L('Battez les deux videurs, puis affrontez votre rival. ','Beat both bouncers, then face your rival. '):'')+L('Gagnez deux manches. Coup rapide +1, lourd +2, bloqué +0. Super à 5 points.','Win two rounds. Quick hits earn 1 point, heavy hits 2, blocked hits 0. Super costs 5.')
  $('mouseHelp').textContent=L('Souris J1 · Déplacez le curseur dans le ring pour marcher. Clic gauche / droit / molette = rapide / lourde / super. Molette ↑ saut, ↓ garde.','P1 mouse · Move across the ring to walk. Left / right / middle click = quick / heavy / super. Scroll up to jump, down to guard.')
  $('keys').textContent=L('Déplacement · saut · garde · rapide / lourde / super','Move · jump · guard · quick / heavy / super')+' — '+L('J1','P1')+'  A/Q D · W/Z · S · F G H'+(solo?L(' ou ',' or '):'  |  '+sideName(1)+' ')+'← → · ↑ · ↓ · J K L'+'  |  P · Pause'
  training.translate()
@@ -90,8 +94,14 @@ function choose(){
 $('solo').onclick=()=>{solo=true;translateGame()}
 $('duo').onclick=()=>{solo=false;translateGame()}
 function controls(){
- $('roundName').textContent=practicing?L('Entraînement','Practice'):L('Manche ','Round ')+round+'  ·  '+wins.join(' – ')
- $('loadouts').innerHTML=selection.map((id,i)=>'<div><b style="color:'+sides[i]+'">'+sideName(i)+' · '+names[id]+'</b><br>'+kits[id].map((_,n)=>(matchMedia('(pointer:coarse)').matches?labels()[n]:bindings[i][n+4].slice(-1))+' '+moveName(id,n)).join(' · ')+'</div>').join('')
+ $('roundName').textContent=practicing?L('Entraînement','Practice'):roundTitle()+(qualifier?'':'  ·  '+wins.join(' – '))
+ const touch=matchMedia('(pointer:coarse)').matches
+ $('loadouts').innerHTML=fighters.map((fighter,i)=>{
+  const moves=fighter.crew?L(...fighter.crew.move):kits[fighter.id].map((_,n)=>
+   (touch?labels()[n]:bindings[i][n+4].slice(-1))+' '+moveName(fighter.id,n)
+  ).join(' · ')
+  return '<div><b style="color:'+sides[i]+'">'+sideName(i)+' · '+fighterName(fighter)+'</b><br>'+moves+'</div>'
+ }).join('')
  $('pads').replaceChildren()
  for(let i=0;i<(solo?1:2);i++){
   const pad=document.createElement('div');pad.className='pad';pad.style.borderTop='3px solid '+sides[i]
@@ -111,6 +121,21 @@ function controls(){
  }
 }
 function begin(reset,train=false){
+ if(reset){
+  qualifier=solo&&!train?1:0
+  if(qualifier){story(false);return}
+ }
+ startRound(reset,train)
+}
+function story(finale){
+ phase='comic'
+ training.mode(false)
+ gestures.reset();releaseMouse();down.clear()
+ $('intermission').close()
+ showComic(finale,()=>startRound(true))
+}
+function startRound(reset,train=false){
+ knockout=0
  gestures.reset()
  training.mode(train)
  down.clear()
@@ -119,6 +144,12 @@ function begin(reset,train=false){
  if(reset){wins=[0,0];round=0}
  round++;time=60;intro=1.35;phase='fight';freeze=shake=elapsed=decision=0;ai={};held={};queue=[{},{}];objects=[];sparks=[]
  fighters=selection.map((id,i)=>({id,i,x:i?358:122,y:ground,vy:0,f:i?-1:1,hp:100,charge:0,stun:0,flash:0,guard:false,move:null,walk:0}))
+ if(qualifier){
+  const enemy=studioCrew[qualifier-1]
+  Object.assign(fighters[1],{id:null,crew:enemy,hp:enemy.hp,x:305})
+  fighters[0].x=175
+  decision=1.5;intro=.85
+ }
  if(train){intro=0;fighters[0].x=190;fighters[1].x=258}
  controls();use($('ring'),480,232);paint();$('ring').focus({preventScroll:true});window.scrollTo(0,0)
 }
@@ -128,11 +159,11 @@ function stop(state,w=-1){
  gestures.reset();phase=state;held={};queue=[{},{}]
  down.clear()
  document.querySelectorAll('.pad .active').forEach(b=>b.classList.remove('active'))
- if(w>=0)wins[w]++
- $('result').textContent=L('Manche ','Round ')+round
- $('winner').textContent=state==='pause'?'Pause':w<0?L('Égalité','Draw'):names[selection[w]]+(state==='over'?L(' remporte le duel !',' wins the match!'):L(' gagne la manche',' takes the round'))
- $('tally').textContent=names[selection[0]]+'  '+wins.join(' – ')+'  '+names[selection[1]]
- $('next').textContent=state==='pause'?L('Reprendre','Resume'):state==='over'?L('Revanche','Rematch'):L('Manche suivante','Next round')
+ if(w>=0&&!qualifier)wins[w]++
+ $('result').textContent=roundTitle()
+ $('winner').textContent=state==='pause'?'Pause':w<0?L('Égalité','Draw'):fighterName(fighters[w])+(state==='over'?L(' remporte le duel !',' wins the match!'):L(' gagne la manche',' takes the round'))
+ $('tally').textContent=qualifier?fighterName(fighters[0])+' vs '+fighterName(fighters[1]):names[selection[0]]+'  '+wins.join(' – ')+'  '+names[selection[1]]
+ $('next').textContent=state==='pause'?L('Reprendre','Resume'):state==='retry'?L('Réessayer','Retry'):state==='over'?L('Revanche','Rematch'):L('Manche suivante','Next round')
  if(state==='over'){
   if(w===0||!solo)victoryTone()
   podium($('intermission'),selection[w],selection[1-w],venueId())
@@ -142,6 +173,7 @@ function stop(state,w=-1){
 }
 $('next').onclick=()=>{
  if(phase==='pause'){$('intermission').close();phase='fight';$('ring').focus()}
+ else if(phase==='retry')startRound(true)
  else begin(phase==='over')
 }
 $('exit').onclick=()=>{
@@ -204,6 +236,7 @@ function highlight(code,on){
 window.onkeydown=e=>{
  if(e.altKey||e.metaKey||e.ctrlKey||e.isComposing)return
  const code=keyCode(e)
+ if(phase==='comic')return
  if(phase==='select'&&(contenders||e.target.closest?.('.practiceMenu,select')))return
  if(phase==='select')return navigate(e,code)
  if(code==='KeyP'||(code==='Escape'&&phase==='fight')){
@@ -318,6 +351,13 @@ function input(a,b,dt){
  if(solo&&a.i===1){
   if(practicing)return {dir:0}
   decision-=dt
+  if(a.crew){
+   const distance=b.x-a.x
+   if(Math.abs(distance)>49)return {dir:Math.sign(distance)*.55}
+   if(decision>0)return {dir:0}
+   decision=1.9
+   return {dir:0,attack:0}
+  }
   if(decision<=0&&!(ai.reset&&a.move))ai=plan(a,b)
   const cmd={...ai};delete ai.attack;delete ai.jump;return cmd
  }
@@ -339,7 +379,7 @@ function act(a,b,cmd,dt){
    const n=cmd.attack
    if(n!==undefined&&(n!==2||a.charge===cost)){
     if(n===2)a.charge=0
-    const [,,reach,damage,wind,travel]=n===2?[0,0,0,0,.32,0]:kits[a.id][n]
+    const [,,reach,damage,wind,travel]=a.crew?[0,0,56,3,.42,3]:n===2?[0,0,0,0,.32,0]:kits[a.id][n]
     a.repeat=n===a.lastAttack&&elapsed-a.lastTime<1.4?a.repeat+1:1
     a.lastAttack=n;a.lastTime=elapsed
     a.move={n,reach,damage,wind,travel,t:0,sent:false,aim:b.x}
@@ -393,7 +433,7 @@ function hit(o,b){
  const damage=blocked?Math.max(1,Math.floor(o.damage*.15)):o.damage
  b.hp=Math.max(0,b.hp-damage)
  if(!blocked){
-  if(o.n<2)a.charge=Math.min(cost,a.charge+o.n+1)
+  if(!a.crew&&o.n<2)a.charge=Math.min(cost,a.charge+o.n+1)
   // Late heavy swings can trade with a jab. They still take full damage.
   const trade=o.n===0&&b.move?.n===1&&!b.move.sent&&b.move.t>=b.move.wind*.55
   if(!trade){
@@ -410,6 +450,14 @@ function hit(o,b){
  for(let i=0;i<12;i++)sparks.push({x:b.x,y:b.y-25,vx:Math.random()*260-130,vy:Math.random()*250-150,t:.22,color:blocked?'#98faff':i%2?cream:'#ff9345'})
 }
 function step(dt){
+ if(knockout>0){
+  knockout-=dt
+  if(knockout<=0){
+   if(qualifier<studioCrew.length){qualifier++;startRound(true)}
+   else{qualifier=0;story(true)}
+  }
+  return
+ }
  if(intro>0){intro-=dt;return}
  if(freeze>0){freeze-=dt;return}
  if(!practicing)time-=dt
@@ -441,6 +489,11 @@ function step(dt){
  if(practicing){
   for(const fighter of fighters)if(fighter.hp<=0)fighter.hp=100
  }else if(a.hp===0||b.hp===0||time<=0){
+  if(qualifier){
+   if(!b.hp)knockout=.65
+   else stop('retry',1)
+   return
+  }
   const w=a.hp===b.hp?-1:a.hp>b.hp?0:1
   stop(w>=0&&wins[w]===1?'over':'round',w)
  }
@@ -449,7 +502,7 @@ function textAt(str,x,y,size,color,align='center'){
  c.fillStyle=color;c.font='bold '+size+'px monospace';c.textAlign=align;c.fillText(str,x,y)
 }
 function effect(o){
- const a=o.owner,k=cast[a.id][3],x=o.x,y=o.y,w=o.w,h=o.h
+ const a=o.owner,k=a.crew?.color??cast[a.id][3],x=o.x,y=o.y,w=o.w,h=o.h
  if(o.age<0){
   if(o.type==='fruit'||o.type==='bolt')box(x-w/2,58,w,135,'#ff554846')
   return
@@ -530,11 +583,13 @@ function paint(){
    c.beginPath();c.arc(x,y-25,33,0,Math.PI*2);c.strokeStyle=a.guard?k:'#ffcd55';c.lineWidth=2;c.stroke()
   }
   if(a.flash>0)c.filter='brightness(2.5)'
-  sprite(a.id,x+lean,y,2.2,a.walk?Math.round(Math.sin(elapsed*22)):0,a.f)
+  const stride=a.walk?Math.round(Math.sin(elapsed*22)):0
+  if(a.crew)drawCrew(qualifier-1,x+lean,y,stride,a.f)
+  else sprite(a.id,x+lean,y,2.2,stride,a.f)
   c.filter='none'
   if(a.guard)box(x+a.f*23,y-43,4,38,k)
   if(m||a.guard){
-   const label=m?moveName(a.id,m.n):L('Garde','Guard')
+   const label=a.crew?L(...a.crew.move):m?moveName(a.id,m.n):L('Garde','Guard')
    const width=label.length*6+10,bx=Math.max(width/2,Math.min(480-width/2,x))
    const top=compact?Math.max(y-73,hudHeight+y*(1-projection)):y-73
    box(bx-width/2,top,width,14,ink);textAt(label,bx,top+10,10,m?.n===2?'#ffda75':k)
@@ -551,11 +606,15 @@ function paint(){
  box(0,0,480,hudHeight,'#0c1027ef')
  fighters.forEach((a,i)=>{
   const k=sides[i],x=i?268:12
-  textAt(sideName(i)+'  '+names[a.id],i?468:12,15,12,k,i?'right':'left')
-  for(let j=0;j<2;j++)disc(i?272+j*11:207-j*11,11,4,wins[i]>j?'#ffc355':'#505171')
+  textAt(sideName(i)+'  '+fighterName(a),i?468:12,15,12,k,i?'right':'left')
+  if(!qualifier)for(let j=0;j<2;j++)disc(i?272+j*11:207-j*11,11,4,wins[i]>j?'#ffc355':'#505171')
   const barY=compact?19:21,barHeight=compact?9:11
   box(x,barY,200,barHeight,'#39334d')
   box(x+(i?200-2*a.hp:0),barY,2*a.hp,barHeight,a.hp<=25?'#ff455c':k)
+  if(a.crew){
+   textAt(qualifier+'/'+studioCrew.length,compact?306:368,compact?15:47,11,cream)
+   return
+  }
   // On touch screens the five charge lights share the name row with the win dots.
   if(compact){
    if(a.charge===cost)textAt('SUPER',i?327:153,15,12,'#ffda75')
@@ -572,9 +631,11 @@ function paint(){
   if(b){b.disabled=a.charge<cost;b.classList.toggle('ready',!b.disabled)}
  })
  textAt(practicing?'∞':Math.max(0,Math.ceil(time)),240,compact?25:35,compact?21:24,cream)
- if(intro>0){
+ if(knockout>0)knockoutPanel(qualifier,(hudHeight+floorTop)/2)
+ else if(intro>0){
+  const title=qualifier?fighterName(fighters[1]):roundTitle()
   box(0,92,480,48,'#131020cf')
-  textAt(intro>.48?L('MANCHE ','ROUND ')+round:L('DÉBAT !','FIGHT!'),240,125,26,'#ffce50')
+  textAt(intro>.48?title.toUpperCase():L('DÉBAT !','FIGHT!'),240,125,26,'#ffce50')
  }
 }
 let acc=0
@@ -582,7 +643,7 @@ function loop(now){
  if(phase==='fight'){
   acc+=Math.min(.06,(now-(stamp||now))/1000)
   while(acc>=1/120&&phase==='fight'){step(1/120);acc-=1/120}
-  paint()
+  if(phase==='fight')paint()
  }
  stamp=now;requestAnimationFrame(loop)
 }
