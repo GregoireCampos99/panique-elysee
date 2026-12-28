@@ -36,9 +36,32 @@ function superSound(impact){
  noise.connect(filter).connect(amp).connect(sfx.destination)
  noise.start(now)
 }
-function superLaunch(a){
- bursts.push({kind:'rush',x:a.x,y:a.y-28,dir:a.f,color:cast[a.id][3],age:0,life:.94})
- superSound(false)
+// The stripe is the warning. Only the leading unicorn can do damage.
+function superLane(a,t){
+ const dir=a.f,color=cast[a.id][3]
+ c.save();c.translate(a.x,ground-12);c.scale(dir,1)
+ c.globalAlpha=.18+.18*t
+ box(0,-10,480,20,color)
+ c.globalAlpha=.9
+ for(let x=2;x<480;x+=14)box(x,9,9,2,cream)
+ for(let x=25;x<480;x+=58){
+  for(let j=0;j<6;j++)box(x+j,-6+j,2,13-2*j,color)
+ }
+ c.restore()
+ lowUnicorn(a.x+16*dir,ground-12,dir,t)
+}
+function lowUnicorn(x,y,dir,t){
+ c.save();c.translate(x,y+4);c.scale(.37,.37)
+ unicorn(0,0,dir,reducedMotion.matches?0:t)
+ c.restore()
+}
+function drawSuperShot(o){
+ lowUnicorn(o.x,o.y,Math.sign(o.vx),o.age*3)
+}
+function comboBurst(kind,a,b){
+ bursts.push({kind,x:b.x,y:b.y-26,dir:Math.sign(b.x-a.x)||a.f,color:sides[a.i],
+  age:0,life:kind==='launch'?.56:.84})
+ if(kind==='launch')beep(840,.22)
 }
 function superImpact(b,a,blocked){
  bursts.push({kind:'blast',x:b.x,y:b.y-28,color:blocked?sides[b.i]:cast[a.id][3],blocked,age:0,life:.58})
@@ -78,20 +101,39 @@ function unicorn(x,y,dir,t){
  twinkle(20,-23,3,'#fff355');twinkle(-3,0,2,'#fc568e')
  c.restore()
 }
-function rush(fx,t){
+// A rising uppercut leaves three tapered crescents and a shower of stars.
+function launcher(fx,t){
+ const u=reducedMotion.matches?.65:1-(1-t)**3
+ c.save();c.translate(fx.x,fx.y);c.scale(fx.dir,1)
+ c.globalAlpha=Math.min(1,(1-t)*2.6)
+ for(let j=0;j<3;j++){
+  const r=48-j*8,angle=1.95-u*3.38
+  c.beginPath()
+  c.arc(-15,-22,r,1.95,angle,true)
+  c.quadraticCurveTo(4,-16,-15+r*Math.cos(1.95),-22+r*Math.sin(1.95))
+  c.fillStyle=[fx.color,'#ffbd2f','#fffaca'][j];c.fill()
+  twinkle(-15+r*Math.cos(angle),-22+r*Math.sin(angle),6-j,cream)
+ }
+ for(let i=0;i<12;i++){
+  const x=rand(i)*80-32,y=12-u*(40+rand(i+8)*82)
+  box(x,y,2,10,fx.color);twinkle(x,y,2+i%4,i%2?cream:'#ffb347')
+ }
+ c.restore()
+}
+// This victory flourish follows a confirmed Strong → Super. It has no hitbox.
+function stampede(fx,t){
  const quiet=reducedMotion.matches
  c.save()
- c.globalAlpha=.58*Math.sin(Math.PI*t)
- box(0,0,480,240,'#180433')
- if(!quiet)for(let j=0;j<34;j++){
-  const x=(rand(j)*480+t*700)%480
-  box(fx.dir>0?x:480-x,48+rand(91+j)*141,10+rand(j+8)*85,1+j%2,j%3?spectrum[j%6]:fx.color)
+ c.globalAlpha=Math.min(1,t*9,(1-t)*5)
+ const x=quiet?240:fx.dir>0?-60+700*t:540-700*t
+ for(let i=-1;i<=1;i++){
+  const y=109+i*23
+  c.save();c.translate(x-fx.dir*Math.abs(i)*85,y)
+  if(i)c.scale(.56,.56)
+  unicorn(0,0,fx.dir,quiet?0:t+i*.25)
+  c.restore()
  }
- c.globalAlpha=Math.min(1,t*9,(1-t)*6)
- const pos=quiet?240:-44+620*t
- const x=fx.dir>0?pos:480-pos,y=quiet?98:100-9*Math.sin(t*9)
- unicorn(x,y,fx.dir,quiet?0:t)
- for(let j=0;j<18;j++)twinkle(x-fx.dir*rand(j+6)*185,y+rand(j)*63-30,2+j%4,spectrum[j%6])
+ for(let j=0;j<16;j++)twinkle(x-fx.dir*rand(j+6)*185,84+rand(j)*63,2+j%4,spectrum[j%6])
  c.restore()
 }
 function blast(fx,t){
@@ -121,7 +163,8 @@ function blast(fx,t){
 }
 function drawBursts(front){
  for(const fx of bursts){
-  if(fx.kind==='rush'&&!front)rush(fx,fx.age/fx.life)
+  if(fx.kind==='stampede'&&!front)stampede(fx,fx.age/fx.life)
+  if(fx.kind==='launch'&&front)launcher(fx,fx.age/fx.life)
   if(fx.kind==='blast'&&front)blast(fx,fx.age/fx.life)
  }
 }

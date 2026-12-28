@@ -8,7 +8,7 @@ const nightmares=[
  ['radar','Radar','Speed camera','Un radar vient de me flasher en plein discours !','A speed camera just caught me talking too fast!'],
  ['flag','Drapeau UE','EU flag','Même mes chats veulent un passeport européen !','Even my cats want EU passports!'],
  ['teacher','Prof d’histoire','History teacher','Même mon prof d’histoire a rayé mon nom pour écrire « Sarah » !','Even my history teacher crossed out my name and wrote “Sarah”!'],
- ['washer','Sarkozy','Sarkozy','J’entends un Kärcher dans les couloirs de Matignon…','Is that Sarkozy pressure-washing my office again?'],
+ ['washer','Sarkozy','Sarkozy','Oh non. Sarkozy a encore branché son Kärcher sur ma machine à café !','Oh no. Sarkozy hooked his pressure washer up to my coffee machine again!'],
  ['review','Critique','Film critic','Une seule étoile pour mon festival de promesses ?','One star for my festival of promises?'],
  ['mute','Micro coupé','Muted mic','Qui a osé couper le micro du peuple ?','Who dared mute the voice of the people?'],
  ['fire','Extincteur','Extinguisher','Qui a invité un extincteur à mon concert ?','Who let a fire extinguisher into my concert?'],

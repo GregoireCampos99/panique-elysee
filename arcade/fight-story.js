@@ -45,12 +45,12 @@ const scripts=[
   ['Ça fait quoi de finir deuxième dans un couple de deux candidats ?','How does it feel to come second in a two-candidate household?'],
   ['Sarah n’est même pas candidate ! C’est ça qui m’inquiète.','Sarah isn’t even running! That’s what worries me.']
  ],[
-  ['J’avais préparé un discours de douze pages.','I had prepared a twelve-page speech.'],
-  ['Et puis on m’a demandé de dire bonsoir.','Then they asked me to say good evening.'],
-  ['Je demande la parole au nom de la poésie.','I claim the floor in the name of poetry.'],
-  ['La poésie vient de demander un avocat.','Poetry just asked for a lawyer.'],
-  ['Tu comptes encore opposer ton veto ?','Going to use your veto again?'],
-  ['Je m’oppose déjà à la formulation de la question.','I already object to the wording of the question.']
+  ['En 2005, pendant les émeutes en banlieue, je tremblais à chaque sirène.','During the suburban riots in 2005, every siren made me jump.'],
+  ['En 2006, mon CPE devait créer des emplois. Il a surtout créé des cortèges.','In 2006, my CPE was supposed to create jobs. Mostly it created protest marches.'],
+  ['Pour rallier la jeunesse de gauche, je commence mes meetings par la géopolitique.','To win over young voters on the left, I open every rally with geopolitics.'],
+  ['Et quand on te parle de précarité, tu situes ça sur quelle carte ?','And when they ask about job security, which map do you point to?'],
+  ['Après le fiasco du CPE, tu crois séduire la gauche en parlant de l’ONU ?','After the CPE fiasco, you think talking about the UN will win over the left?'],
+  ['À l’ONU, quand je dis « non », les étudiants applaudissent.','At the UN, when I say “no”, students actually cheer.']
  ],[
   ['À Cannes, on déroule le tapis rouge.','In Cannes we roll out the red carpet.'],
   ['À Paris, on me demande le formulaire de voirie.','In Paris they want a pavement permit.'],

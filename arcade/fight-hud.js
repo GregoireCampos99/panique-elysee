@@ -84,11 +84,29 @@ function drawFightHud(compact,mobile,h){
    c.restore()
   }
  }
- if(intro>0||!nightmare&&!practicing)return
- const a=fighters[0]
- const hint=a.charge===cost?(mobile?L('Touchez Super','Tap Super'):'H · Super'):
-   mobile?L('Vif → Vif → Fort','Quick → Quick → Strong'):'F → F → G'
- const x=nightmare?382:240,y=nightmare?46:75
- hudShape([[x-78,y],[x+80,y],[x+74,y+17],[x-84,y+17]],'#171329df','#746487')
- hudType(hint,x,y+12,11,cream)
+ if(intro>0)return
+ if(!practicing&&!nightmare){
+  for(const a of fighters){
+   if(!a.move||a.move.n!==2||a.move.sent||solo&&!a.i)continue
+   const x=a.i?120:360
+   box(x-46,69,92,16,'#1c1336')
+   hudType(L('SAUTEZ !','JUMP!'),x,81,12,'#ffdf57')
+  }
+  return
+ }
+ // Keep the practice guide clear of jumps and the two finisher animations.
+ if(bursts.length||fighters.some(a=>a.y<ground||a.move?.n===2))return
+ const a=fighters[0],touch=mobile||document.body.classList.contains('sharedRing')
+ const light=mobile?L('Vif','Quick'):L('Rapide','Quick')
+ const heavy=mobile?L('Fort','Strong'):L('Lourde','Heavy')
+ const launch=touch?light+' → '+light+' → '+heavy:'F → F → G'
+ const special=touch?heavy+' → Super':'G → H'
+ const hint=a.charge===cost?(touch?L('Touchez Super','Tap Super'):'H · Super'):launch
+ const x=nightmare?382:240,y=nightmare?46:61
+ const lines=nightmare?[hint]:[launch+'  /  '+L('Décollage','Launch'),special+'  /  '+L('Super chargé','Full meter')]
+ lines.forEach((label,j)=>{
+  const top=y+j*17
+  hudShape([[x-89,top],[x+92,top],[x+87,top+16],[x-94,top+16]],'#171329df','#746487')
+  hudType(label,x,top+12,10.5,j?'#ffdf57':cream,'center',173)
+ })
 }
