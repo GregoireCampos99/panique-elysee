@@ -506,7 +506,7 @@ function hit(o,b){
  const a=o.owner,blocked=b.guard
  // Each connecting strike or projectile takes one segment from the nightmare target.
  const fixed=b.target
- let power=o.damage
+ let power=o.damage,launched=false
  if(!blocked){
   const follow=elapsed-a.lastHit<.72||o.move?.linkedAt===a.lastHit
   a.hits=follow?a.hits+1:1
@@ -524,7 +524,7 @@ function hit(o,b){
     power+=6
     if(!fixed)b.vy=-style.lift
     a.finish=style.launch
-    comboBurst('launch',a,b)
+    launched=true
    }else if(a.chain.endsWith('12')){
     power+=8
     a.finish=style.finish
@@ -552,6 +552,8 @@ function hit(o,b){
  }
  if(blocked&&o.n<2&&a.move)a.move.recovery=.08
  if(!fixed)b.x+=Math.sign(b.x-a.x)*(blocked?6:o.n===1?21:o.n===0?9:10)
+ // Anchor the scene after knockback, without attaching it to future movement.
+ if(launched)comboBurst('launch',a,b)
  freeze=blocked?.018:o.n===0?.028:o.n===2?.08:.052
  shake=blocked||reducedMotion.matches?0:o.n===2?7:fixed?0:o.n===0?2:4
  for(let i=0;i<12;i++)sparks.push({x:b.x,y:b.y-25,vx:Math.random()*260-130,vy:Math.random()*250-150,t:.22,color:blocked?'#98faff':i%2?cream:'#ff9345'})

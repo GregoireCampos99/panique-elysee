@@ -91,7 +91,7 @@ function drawSuperShot(o){
 }
 function comboBurst(kind,a,b){
  bursts.push({kind,id:a.id,x:b.x,y:b.y-26,dir:Math.sign(b.x-a.x)||a.f,color:cast[a.id][3],
-  age:0,life:kind==='stampede'?.84:.56})
+  age:0,life:kind==='stampede' ? .84 : kind==='launch' ? .78 : .56})
  if(kind==='launch')beep(signature(a.id).lift*4,.22)
 }
 function superImpact(b,a,blocked){
@@ -130,26 +130,6 @@ function unicorn(x,y,dir,t){
  box(7,-17,3,5,snow);box(8,-16,1,3,'#ff609b')
  for(let j=0;j<8;j++)box(14+j*.7,-15-j,j<4?4:2,2,j%2?'#ffbd24':'#fff89c')
  twinkle(20,-23,3,'#fff355');twinkle(-3,0,2,'#fc568e')
- c.restore()
-}
-// A rising uppercut leaves three tapered crescents and a shower of stars.
-function launcher(fx,t){
- const u=reducedMotion.matches?.65:1-(1-t)**3
- c.save();c.translate(fx.x,fx.y);c.scale(fx.dir,1)
- c.globalAlpha=Math.min(1,(1-t)*2.6)
- for(let j=0;j<3;j++){
-  const r=48-j*8,angle=1.95-u*3.38
-  c.beginPath()
-  c.arc(-15,-22,r,1.95,angle,true)
-  c.quadraticCurveTo(4,-16,-15+r*Math.cos(1.95),-22+r*Math.sin(1.95))
-  c.fillStyle=[fx.color,'#ffbd2f','#fffaca'][j];c.fill()
-  twinkle(-15+r*Math.cos(angle),-22+r*Math.sin(angle),6-j,cream)
-  token(fx.id,(-.8+j*.8)*42,-u*(j===1?86:51),1,.96,t)
- }
- for(let i=0;i<12;i++){
-  const x=rand(i)*80-32,y=12-u*(40+rand(i+8)*82)
-  box(x,y,2,10,fx.color);twinkle(x,y,2+i%4,i%2?cream:'#ffb347')
- }
  c.restore()
 }
 // This victory flourish follows a confirmed Strong → Super. It has no hitbox.
@@ -215,7 +195,7 @@ function drawBursts(front){
    const t=fx.age/fx.life
    for(let i=-1;i<=1;i++)token(fx.id,fx.x+i*t*80,fx.y+16-26*Math.sin(t*Math.PI),fx.dir,1-t,t)
   }
-  if(fx.kind==='launch'&&front)launcher(fx,fx.age/fx.life)
+  if(fx.kind==='launch'&&!front)drawLauncher(fx,fx.age/fx.life)
   if(fx.kind==='blast'&&front)blast(fx,fx.age/fx.life)
  }
 }
