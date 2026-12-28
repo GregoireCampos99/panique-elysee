@@ -4,7 +4,7 @@ const names=['Macron','Chirac','Hollande','Sarkozy','Le Pen','Zemmour','de Ville
 // Quick and heavy entries give reach, damage, startup seconds and forward travel.
 // Specials have their own timing and effects in release().
 const kits=[
- [['Pivot','Pivot',65,7,.12,8],['Contrepoids','Counterweight',79,15,.32,17],['En même temps','Both ways']],
+ [['Pivot','Pivot',65,7,.12,8],['Contrepoids','Counterweight',79,15,.32,17],['For sure','For sure']],
  [['Pépin','Pip',64,8,.115,9],['Coup de cidre','Cider smash',73,19,.345,20],['Avalanche de pommes','Apple avalanche']],
  [['Baleine','Umbrella rib',74,6,.11,4],['Parapluie','Canopy pop',90,15,.36,6],['Déluge','Cloudburst']],
  [['Jet court','Quick spray',75,6,.135,3],['Haute pression','Power wash',100,14,.4,0],['Grand nettoyage','Jet stream']],

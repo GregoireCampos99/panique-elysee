@@ -5,10 +5,10 @@ const scripts=[
  [
   ['Je voulais diviser le pays en deux camps.','I wanted to split the country into two camps.'],
   ['J’ai donc pris la tête des deux.','So I took charge of both.'],
-  ['Je vous propose un grand débat national.','I propose a national debate.'],
-  ['Tu as déjà imprimé les conclusions.','You’ve already printed the conclusions.'],
-  ['Tu changes de cap à chaque sondage.','You change course with every poll.'],
-  ['C’est le pays qui tourne autour de moi.','The country revolves around me.']
+  ['En 2024, j’ai dissous l’Assemblée pour y voir plus clair.','I dissolved the National Assembly in 2024 to get a clearer picture.'],
+  ['Ta dissolution a surtout rendu ta majorité invisible.','Your snap election made your majority disappear.'],
+  ['Tu devais clarifier le paysage avec ta dissolution. Tu vois une majorité, toi ?','Dissolving parliament was supposed to clear things up. Can you see a majority?'],
+  ['Avec ces lunettes, je vois une majorité. For sure !','Through these shades, I see a majority. For sure!']
  ],[
   ['En 95, tout le monde donnait Balladur gagnant. J’ai parlé de « fracture sociale ».','In ’95, everyone had Balladur down to win. I talked about the “social divide”.'],
   ['Même des gens de gauche ont voté pour moi. Les Guignols de l’info m’avaient rendu sympa !','Even some left-wingers voted for me. My puppet on Les Guignols de l’info made me lovable!'],
@@ -94,10 +94,29 @@ function profile(id){
   ['Ma tirelire demande à garder l’anonymat.','My piggy bank wishes to remain anonymous.']
  ]
 }
+// The opponent delivers the punchline whichever side Macron is on.
+const dissolutionJabs=[
+ null,
+ ['Moi aussi, j’ai raté une dissolution. Tu pouvais me demander le résultat.','I botched a snap election too. You could’ve just asked me how it ends.'],
+ ['Grâce à ta dissolution, même moi, j’ai retrouvé un siège !','Thanks to your snap election, even I got a seat again!'],
+ ['Tu as dissous l’Assemblée et perdu des sièges. Même moi, je réfléchis avant de foncer.','You dissolved parliament and lost seats. Even I think before I charge in.'],
+ ['Tu as dissous l’Assemblée. Mes chats auraient au moins compté les sièges avant.','You dissolved parliament. Even my cats would’ve counted the seats first.'],
+ ['Ta dissolution de 2024 ? Même en recopiant Chirac, tu as raté l’épreuve.','That 2024 snap election? You copied Chirac and still failed the exam.'],
+ ['Rater une dissolution sans même me consulter… Je suis vexé.','You botched a snap election without even consulting me. I’m hurt.'],
+ ['Pour ta dissolution, je décerne la Palme du meilleur naufrage.','Your snap election wins the Palme d’Or for best disaster film.'],
+ ['Tu as dissous l’Assemblée pour diviser la gauche. On a fait front commun !','You dissolved parliament to split the left. We formed a united front!'],
+ ['Ta dissolution a vidé les premiers rangs de ton parti. Moi, je remplissais les stades.','Your snap election emptied your front rows. I used to fill stadiums.'],
+ ['Depuis ta dissolution, même avec trois chorales, tu n’as pas la majorité.','Since your snap election, even three backing choirs can’t get you a majority.']
+]
+function dissolutionJab(id,fallback){
+ return cast[id].badge?fallback:dissolutionJabs[id]||fallback
+}
 function storyLines(hero,boss,finale){
  const a=profile(hero),b=profile(boss)
  if(!finale)return [[0,a[0]],[0,a[1]],[0,nemesis(hero).line]]
  const wake=[`Debout, ${names[hero]} !`,`Wake up, ${names[hero]}!`]
+ if(hero===0)return [[1,wake],[1,b[2]],[0,b[3]],[1,dissolutionJab(boss,a[4])],[0,a[5]]]
+ if(boss===0)return [[1,wake],[1,b[2]],[0,dissolutionJab(hero,b[3])],[1,a[4]],[0,a[5]]]
  // In these duels the rivals remember the same episode very differently.
  if(hero===3&&boss===6)return [[1,wake],
   [1,['Clearstream, Nicolas. Tu me traitais déjà en coupable avant le jugement.','Clearstream, Nicolas. You treated me as guilty before the verdict.']],

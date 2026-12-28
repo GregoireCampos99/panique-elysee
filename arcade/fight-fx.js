@@ -37,6 +37,31 @@ function superSound(impact,id){
  noise.connect(filter).connect(amp).connect(sfx.destination)
  noise.start(now)
 }
+// Aviators for Macron's low Super. The unicorns belong to his combo.
+function aviators(x,y,scale,t){
+ const shine=reducedMotion.matches ? .62 : Math.min(1,t)
+ c.save();c.translate(x,y);c.scale(scale,scale)
+ const gold='#ffd368',dark='#100f26'
+ box(-16,-5,32,3,dark);box(-15,-5,30,1,gold)
+ box(-3,-2,6,2,gold)
+ for(const side of [-1,1]){
+  c.save();c.scale(side,1)
+  const lens=[[2,-4],[14,-4],[14,0],[12,4],[9,6],[6,6],[3,3],[2,0]]
+  hudShape(lens,dark,dark)
+  hudShape(lens,'#10285a',gold)
+  c.clip()
+  box(2,-3,12,3,'#17538e')
+  box(2,2,12,4,'#100f26')
+  const offset=(side<0?shine:1-shine)*38-11
+  for(let j=-4;j<=6;j++){
+   const left=offset-side*j*.7
+   box(left,j,3,1,'#55dfff');box(left+4,j,1,1,'#dfffff')
+  }
+  c.restore()
+ }
+ twinkle(13,-4,2+Math.round(2*Math.sin(shine*Math.PI)),cream)
+ c.restore()
+}
 // The stripe is the warning. Only the projectile can do damage.
 function superLane(a,t){
  const dir=a.f,color=cast[a.id][3]
@@ -49,7 +74,8 @@ function superLane(a,t){
   for(let j=0;j<6;j++)box(x+j,-6+j,2,13-2*j,color)
  }
  c.restore()
- token(a.id,a.x+16*dir,ground-12,dir,1,t)
+ if(a.id===0)aviators(a.x+16*dir,ground-12,1,t)
+ else token(a.id,a.x+16*dir,ground-12,dir,1,t)
 }
 function drawSuperShot(o){
  const dir=Math.sign(o.vx),id=o.owner.id
@@ -60,7 +86,8 @@ function drawSuperShot(o){
   box(-len,j*3-7,len,2,j===2?cream:cast[id][3])
  }
  c.restore()
- token(id,o.x,o.y,dir,1,o.age*3)
+ if(id===0)aviators(o.x,o.y,1,o.age*2)
+ else token(id,o.x,o.y,dir,1,o.age*3)
 }
 function comboBurst(kind,a,b){
  bursts.push({kind,id:a.id,x:b.x,y:b.y-26,dir:Math.sign(b.x-a.x)||a.f,color:cast[a.id][3],
@@ -154,7 +181,7 @@ function blast(fx,t){
   c.beginPath();c.arc(0,0,radius*(1+t),0,2*Math.PI)
   c.lineWidth=4*(1-t)+1;c.strokeStyle=fx.color;c.stroke()
  }
- if(!fx.blocked)for(let j=0;j<4;j++){
+ if(!fx.blocked&&fx.id!==0)for(let j=0;j<4;j++){
   const angle=j*1.57+.5
   token(fx.id,Math.cos(angle)*radius*1.16,Math.sin(angle)*radius*1.16,1,.85,t)
  }
@@ -167,6 +194,17 @@ function blast(fx,t){
    c.lineTo(Math.cos(a)*length,Math.sin(a)*length)
   }
   c.closePath();c.fillStyle=colors[j];c.fill()
+ }
+ if(!fx.blocked&&fx.id===0){
+  // Enlarge on contact only, once the shot can no longer hit.
+  const pop=quiet?1:Math.min(1,t*6)*(1+.16*Math.sin(Math.PI*t*2))
+  c.translate(Math.max(57,Math.min(423,fx.x))-fx.x,-15)
+  c.rotate(quiet?0:-.16)
+  aviators(0,-4,3*pop,t)
+  if(t>.09){
+   hudShape([[-47,14],[49,14],[44,33],[-52,33]],ink,'#ffd368')
+   hudType('FOR SURE!',0,28,16,'#fff28a')
+  }
  }
  c.restore()
 }
