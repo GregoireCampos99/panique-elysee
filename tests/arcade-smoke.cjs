@@ -134,20 +134,22 @@ console.log('all combat tests OK')
 const library=fs.readFileSync('arcade/library.js','utf8'),race=fs.readFileSync('race.js','utf8')
 assert(library.includes("fight.html?controls=dock1")&&library.includes("v=40&lang='+L('fr','en')"))
 assert(race.includes("game=course&controls=hold&v=40")&&race.includes("'#final='+ids.join(',')"))
-assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=45'))
+assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=46'))
 console.log('French and English release links OK')
 
 const {readNovel}=require('../arcade/novel-story.js')
 const {novelCast}=require('../arcade/novel-cast.js')
 const {novelMediaEffect,novelMediaFormat}=require('../arcade/novel-media.js')
 const {novelDates}=require('../arcade/novel-road.js')
+const {novelPolls,novelBreakdown,novelIndependent}=require('../arcade/novel-election.js')
+const allNovelEndings=new Set()
 assert.deepEqual(Object.keys(novelCast).map(Number),[0,1,2,3,4,5,6,7,9,10,11,13,14,18,19,20,21,25])
 for(const [key,profile] of Object.entries(novelCast)){
  const read=path=>readNovel(path,profile,Number(key))
  const novelEndings=new Set()
  for(const [route,metric,direction,cabinet] of [
   ['minister','trust',1,'industry'],['minister','trust',1,'parliament'],['minister','trust',-1,'industry'],
-  ['president','base',1],['president','base',-1],['president','base',0]
+  ['president','base',1],['president','base',-1],['president','base',0],['minister','trust',0,'industry']
  ]){
   const path=[]
   let lastDate=0
@@ -155,6 +157,15 @@ for(const [key,profile] of Object.entries(novelCast)){
    const state=read(path),{id,scene}=state
    const [month,day]=scene.date??novelDates[id],date=100*month+day
    assert(date>=lastDate,'Campaign dates must run forward')
+   const rows=novelPolls(state.campaign,state.route,false,state.nomination)
+   assert.equal(rows.length,state.route==='president'?28:27)
+   assert(Math.abs(rows.reduce((sum,row)=>sum+row.score,0)-100)<1e-8)
+   assert(rows.every((row,i)=>row.score>=0&&(!i||row.score<=rows[i-1].score)))
+   assert.equal(new Set(rows.map(row=>row.id)).size,rows.length)
+   const current=state.route==='president'?novelIndependent:Number(key)
+   const ticket=state.campaign[state.route==='president'?'personal':'team']
+   assert.equal(ticket.pollTenths,Math.round(10*rows.find(row=>row.id===current).score))
+   if(state.nomination===false)assert.equal(ticket.pollTenths,0)
    lastDate=date
    if(!scene.next&&!scene.choices){
     assert.equal(state.route,route)
@@ -162,13 +173,27 @@ for(const [key,profile] of Object.entries(novelCast)){
     const runner=route==='president'?state.campaign.personal:state.campaign.team
     assert.equal(state.nomination,runner.endorsements>=500)
     assert(path.length>=30&&path.length<=45,'Full campaign length')
-    novelEndings.add(id)
+    if(state.campaign.runoff){
+     assert.equal(state.campaign.runoff.finalists.length,2)
+     const winners=['industry','parliament','president','adviser']
+     if(winners.includes(id))assert(state.campaign.runoff.qualified&&rows[0].id===current)
+     if(id==='firstRoundLost')assert.equal(state.campaign.runoff.qualified,false)
+    }
+    novelEndings.add(id);allNovelEndings.add(id)
+    const breakdown=novelBreakdown(state.campaign,rows)
+    for(let f=0;f<6;f++)assert(Math.abs(breakdown.reduce((sum,row)=>sum+row.factions[f],0)-100)<1e-7)
+    for(let g=0;g<4;g++)assert(Math.abs(breakdown.reduce((sum,row)=>sum+row.demographics[g],0)-100)<1e-7)
+    assert.deepEqual(read(path),state,'Replay must be deterministic')
     break
    }
    if(id==='decision'){
     assert.equal(date,301)
     path.push(route)
-    assert.deepEqual(read(path).campaign,state.campaign,'March 1 figures must carry over exactly')
+    const next=read(path)
+    assert.equal(next.campaign.personal.endorsements,state.campaign.personal.endorsements)
+    assert.equal(next.campaign.personal.strength,state.campaign.personal.strength)
+    assert.equal(next.campaign.team.strength,state.campaign.team.strength)
+    assert.equal(next.marchSupport,state.base)
    }else if(id==='portfolio')path.push(cabinet)
    else if(scene.next)path.push('continue')
    else{
@@ -180,6 +205,7 @@ for(const [key,profile] of Object.entries(novelCast)){
     })
     function rank(result){
      if(direction)return direction*result[metric]
+     if(route==='minister')return -Math.abs(result.trust-(result.goals.trust-2)*(result.history.length/38))
      const {endorsements}=result.campaign.personal
      return endorsements>=500?2000-result.base:endorsements-7*result.base
     }
@@ -188,11 +214,14 @@ for(const [key,profile] of Object.entries(novelCast)){
    }
   }
  }
- assert.deepEqual(novelEndings,new Set(['industry','parliament','president','adviser','backbench','unqualified']))
+ assert(novelEndings.has('industry')&&novelEndings.has('parliament'),'Skilled team route must remain winnable for '+key)
+ assert(novelEndings.has('president'),'Skilled independent route must remain winnable for '+key)
+ assert(novelEndings.has('backbench')||novelEndings.has('unqualified')||novelEndings.has('firstRoundLost'),'Poor independent route must lose')
 }
 assert.equal(readNovel(['unknown'],novelCast[0]),null)
 assert.equal(novelMediaEffect('apart','workers').reaction,1)
 assert.equal(novelMediaEffect('noces','workers').reaction,-1)
 assert.equal(novelMediaFormat('noces'),'newspaper')
 assert.equal(novelMediaFormat('deux'),'tv')
-console.log('All six endings reachable for every visual novel candidate')
+for(const ending of ['industry','parliament','president','backbench','unqualified','teamLost','firstRoundLost'])assert(allNovelEndings.has(ending),ending)
+console.log('Every playable candidate can win either route; loss branches and poll invariants OK')

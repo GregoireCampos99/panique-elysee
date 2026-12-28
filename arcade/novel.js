@@ -7,7 +7,10 @@ const factionOverlay=findNovel('factionOverlay')
 let save=null
 try{
  const stored=JSON.parse(localStorage.getItem(novelStorage))
- if(Number.isInteger(stored?.candidate)&&novelCast[stored.candidate]&&Array.isArray(stored.path)&&readNovel(stored.path,novelCast[stored.candidate],stored.candidate))save=stored
+ if(Number.isInteger(stored?.candidate)&&novelCast[stored.candidate]&&Array.isArray(stored.path)){
+  while(!readNovel(stored.path,novelCast[stored.candidate],stored.candidate))stored.path.pop()
+  save=stored
+ }
  if(!save){
   const previousRoad=localStorage.getItem('arcadeNovel.v3')
   const previous=JSON.parse(previousRoad??localStorage.getItem('arcadeNovel.v2')??localStorage.getItem('arcadeNovel.v1'))
@@ -62,6 +65,75 @@ function mediaReport(entry){
  return outlet+' · '+(reaction>0?L('Couverture favorable','Favourable coverage'):reaction<0?L('Couverture critique','Critical coverage'):L('Couverture partagée','Mixed coverage'))
 }
 
+let pinnedPoll=null
+function renderPollLeaderboard(state){
+ const rows=novelBreakdown(state.campaign,novelPolls(state.campaign,state.route,false,state.nomination))
+ const runoff=state.campaign.runoff
+ const firstRound=runoff?.qualified?novelBreakdown({...state.campaign,ratings:runoff.ratings},runoff.firstRound):null
+ const ended=!state.scene.next&&!state.scene.choices||state.id==='voteNight'||state.id==='portfolio'
+ const active=state.route==='president'?novelIndependent:save.candidate
+ const pct=n=>new Intl.NumberFormat(L('fr-FR','en-GB'),{style:'percent',minimumFractionDigits:1,maximumFractionDigits:1}).format(n/100)
+ const number=n=>new Intl.NumberFormat(L('fr-FR','en-GB'),{maximumFractionDigits:1,signDisplay:'exceptZero'}).format(n)
+ findNovel('pollTitle').textContent=(runoff?.qualified?(ended?L('Résultats du second tour','Runoff results'):L('Projection du second tour','Runoff projection')):runoff?L('Résultats du premier tour','First-round results'):L('Classement national','National leaderboard'))+' · '+novelDate(state.id,state.scene)
+ findNovel('pollHelp').textContent=L('Survolez, sélectionnez ou touchez un candidat pour voir ses soutiens. ','Hover, focus or tap a candidate to see their support. ')+(runoff?.qualified?L('Colonne de droite : résultat du premier tour. Les candidats éliminés conservent leur détail du premier tour.','Right column: first-round result. Eliminated candidates retain their first-round breakdown.'):L('Sondage fictif · variations depuis la date précédente.','Fictional poll · changes since the previous date.'))
+ const container=findNovel('pollRows')
+ pinnedPoll=null
+ container.replaceChildren(...rows.map((row,index)=>{
+  const card=document.createElement('div'),button=document.createElement('button'),tip=document.createElement('div')
+  const name=row.id===novelIndependent?L('Votre candidature','Your candidacy'):names[row.id]
+  const previous=state.previousDatePolls?.find(r=>r.id===row.id)
+  const delta=previous?Math.round((row.score-previous.score)*10)/10:null
+  card.className='poll-card'+(row.id===active?' mine':'')
+  button.className='poll-row';button.type='button';button.style.setProperty('--poll-fill',row.score+'%')
+  button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls','poll-detail-'+row.id)
+  const rank=document.createElement('span'),label=document.createElement('strong'),score=document.createElement('b'),variation=document.createElement('small')
+  rank.textContent=index+1;label.textContent=name;score.textContent=pct(row.score)
+  variation.textContent=runoff?.qualified?pct(row.firstRound):delta===null?'—':number(delta)+' pt'
+  variation.className=runoff?.qualified?'':delta>0?'up':delta<0?'down':''
+  button.append(rank,label,score,variation)
+  tip.className='poll-detail';tip.id='poll-detail-'+row.id;tip.hidden=true
+  const details=firstRound&&row.score===0?firstRound.find(r=>r.id===row.id):row
+  if(details!==row){
+   const note=document.createElement('p');note.className='poll-round-label';note.textContent=L('Soutiens au premier tour','First-round support');tip.append(note)
+  }
+  const heading=document.createElement('div');heading.className='poll-faction-grid'
+  const appendCell=(text,tag='span')=>{const el=document.createElement(tag);el.textContent=text;heading.append(el)}
+  for(const title of [L('Faction','Faction'),L('Vote','Vote'),L('Appr.','Appr.'),L('Haine','Hostility')])appendCell(title,'b')
+  L(factions,novelFactionNames).forEach((label,f)=>{
+   appendCell(label);appendCell(pct(details.factions[f]));appendCell(String(Math.round(details.ratings[f][0])));appendCell(String(Math.round(details.ratings[f][1])))
+  })
+  const groups=document.createElement('div');groups.className='poll-demographics'
+  L(demographics,['Women','Men','18–44','45+']).forEach((label,g)=>{
+   const group=document.createElement('span');group.textContent=label+' · '+pct(details.demographics[g]);groups.append(group)
+  })
+  tip.append(heading,groups)
+  const setOpen=open=>{
+   if(open)for(const other of container.querySelectorAll('.poll-row[aria-expanded="true"]')){
+    if(other===button)continue
+    other.setAttribute('aria-expanded','false');document.getElementById(other.getAttribute('aria-controls')).hidden=true
+   }
+   tip.hidden=!open;button.setAttribute('aria-expanded',String(open))
+  }
+  card.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!pinnedPoll)setOpen(true)})
+  card.addEventListener('pointerleave',()=>{if(pinnedPoll!==button&&document.activeElement!==button)setOpen(false)})
+  button.addEventListener('focus',()=>{if(!pinnedPoll)setOpen(true)})
+  button.addEventListener('blur',()=>{if(pinnedPoll!==button)setOpen(false)})
+  button.addEventListener('click',()=>{
+   const wasPinned=pinnedPoll===button
+   for(const other of container.querySelectorAll('.poll-row')){other.setAttribute('aria-expanded','false');document.getElementById(other.getAttribute('aria-controls')).hidden=true}
+   pinnedPoll=wasPinned?null:button;setOpen(!wasPinned)
+  })
+  button.addEventListener('keydown',e=>{if(e.key==='Escape'){pinnedPoll=null;setOpen(false);e.stopPropagation()}})
+  card.append(button,tip);return card
+ }))
+}
+document.addEventListener('pointerdown',e=>{
+ if(pinnedPoll&&!e.target.closest('.poll-card')){
+  document.getElementById(pinnedPoll.getAttribute('aria-controls')).hidden=true
+  pinnedPoll.setAttribute('aria-expanded','false');pinnedPoll=null
+ }
+})
+
 function renderRaceDashboard(state){
  const format=new Intl.NumberFormat(L('fr-FR','en-GB'),{style:'percent',maximumFractionDigits:1})
  const sections=state.route==='president'
@@ -74,7 +146,7 @@ function renderRaceDashboard(state){
   heading.textContent=title
   for(const [label,value,key] of [
    [L('Parrainages de maires','Mayoral endorsements'),`${stats.endorsements} / ${nominationMinimum}`,'endorsements'],
-   [L('Sondage national','National polling'),format.format(stats.pollTenths/1000),'poll']
+   [state.campaign.runoff?.qualified?L('Second tour','Runoff'):state.campaign.runoff?L('Premier tour','First round'):L('Sondage national','National polling'),format.format(stats.pollTenths/1000),'poll']
   ]){
    const row=document.createElement('div'),term=document.createElement('dt'),amount=document.createElement('dd')
    term.textContent=label
@@ -91,9 +163,10 @@ function renderRaceDashboard(state){
   :state.nomination===false
    ?L('Candidature refusée · moins de 500 parrainages à la clôture.','Ballot entry refused · fewer than 500 endorsements at the deadline.')
    :L('Il faut au moins 500 parrainages à la clôture. Les sondages sont des estimations de la simulation.','At least 500 endorsements are required by the deadline. Polls are estimates within the simulation.')
- if(state.route==='president'&&state.nomination!==false){
-  const target=format.format(independentPollTarget/1000)
-  findNovel('raceNote').append(L(` Pour gagner, visez au moins ${target} dans les sondages en plus de votre objectif de soutiens.`,` To win, aim for at least ${target} in polling alongside your support target.`))
+ if(state.campaign.runoff){
+  findNovel('raceNote').append(state.campaign.runoff.qualified?L(' Vous êtes au second tour. Le soutien de campagne influence les reports de voix.',' You qualified for the runoff. Campaign support influences vote transfers.'):L(' Élimination au premier tour.',' Eliminated in the first round.'))
+ }else if(state.nomination!==false){
+  findNovel('raceNote').append(L(' Terminez dans les deux premiers pour atteindre le second tour.',' Finish in the top two to qualify for the runoff.'))
  }
 }
 
@@ -162,6 +235,9 @@ function renderCampaignState(state,profile){
   const title=document.createElement('p'),effect=document.createElement('p')
   title.textContent=L('Dernière décision · ','Latest decision · ')+L(...last.choice.label)
   impact.append(title,novelEffects(last))
+  if(last.callback){
+   const note=document.createElement('p');note.textContent=L('Conséquence de votre engagement précédent : ','Consequence of your earlier commitment: ')+(last.callback>0?'+':'')+last.callback+L(' soutiens',' support');impact.append(note)
+  }
   if(last.coverage){
    const headline=document.createElement('strong')
    headline.textContent=mediaReport(last)
@@ -269,6 +345,7 @@ function showNovel(focus=false){
  questionLabel.hidden=!scene.outlet
  if(scene.outlet)questionLabel.textContent=L('Question du journaliste','Reporter’s question')
  renderRaceDashboard(state)
+ renderPollLeaderboard(state)
  renderCampaignState(state,profile)
  renderFactions(state)
  log.hidden=history.length===0

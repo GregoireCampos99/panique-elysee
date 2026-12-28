@@ -88,30 +88,56 @@ const novelOpening={
 const mediaForNovel=typeof module==='undefined'?novelMedia:require('./novel-media.js').novelMedia
 const effectForNovel=typeof module==='undefined'?novelMediaEffect:require('./novel-media.js').novelMediaEffect
 const vectorsForNovel=typeof module==='undefined'?novelFactionVectors:require('./novel-media.js').novelFactionVectors
-const makeNovelRoad=typeof module==='undefined'?buildNovelRoad:require('./novel-road.js').buildNovelRoad
-const electionForNovel=typeof module==='undefined'?{nominationMinimum,independentPollTarget,startNovelElection,updateNovelElection}:require('./novel-election.js')
+const roadForNovel=typeof module==='undefined'?{buildNovelRoad,novelDates}:require('./novel-road.js')
+const makeNovelRoad=roadForNovel.buildNovelRoad
+const electionForNovel=typeof module==='undefined'?{nominationMinimum,startNovelElection,updateNovelElection,syncNovelPolls,novelPolls,novelIndependent,startNovelRunoff,updateNovelRunoff}:require('./novel-election.js')
 const novelStory=makeNovelRoad(novelOpening,mediaForNovel)
+novelStory.teamLost={...novelStory.backbench,date:[4,24],title:['La campagne s’arrête','The campaign ends'],text:['Votre candidat ne remporte pas l’élection. Vous rangez les dossiers du ministère qui aurait pu être le vôtre. La maire de Saint-Agrafe demande malgré tout des nouvelles du projet.','Your candidate loses the election. You file away the plans for the ministry that might have been yours. The mayor of Saint-Agrafe still calls to ask about the project.']}
 
+novelStory.firstRoundLost={...novelStory.backbench,date:[4,10],title:['Élimination au premier tour','First-round elimination'],text:['La campagne ne figure pas parmi les deux premières. La maire vous appelle avant la fin du dépouillement : le dossier de l’usine existe toujours, même si les affiches vont disparaître.','Your campaign finishes outside the top two. The mayor calls before the count is over: the factory file still exists, even if the posters are coming down.']}
+novelStory.president={...novelStory.president,text:['Les soutiens réunis depuis janvier ont tenu jusqu’au vote. Vous remportez le second tour. Votre premier appel est pour Saint-Agrafe. La maire décroche avant la première sonnerie. « Vous avez toujours mon numéro. J’espère que vous avez gardé le dossier. »','The support you built since January held through the vote. You win the runoff. Your first call is to Saint-Agrafe. The mayor picks up before the first ring. “You still have my number. I hope you kept the file.”']}
 function readNovel(path,profile,candidate=0){
  let id='interview',trust=0,base=0,route=null,marchSupport=null,nomination=null
  const history=[],approval=[35,35,35,35,35,35]
- const goals={trust:profile.trust+19,base:profile.base+22}
+ // Candidate-specific difficulty offsets counteract the differing number
+ // of compatible story choices; they are fictional game difficulty values.
+ const trustOffset={2:-3,4:4,7:-3,10:2,13:-2,14:-4,21:-4}[candidate]??0
+ const goals={trust:profile.trust+26+trustOffset,base:profile.base+41}
  const campaign=electionForNovel.startNovelElection(candidate)
+ electionForNovel.syncNovelPolls(campaign,route)
+ let dateKey='1,1',dateOpening=electionForNovel.novelPolls(campaign,route),previousDatePolls=null
+ function advanceDate(){
+  const scene=novelStory[id],key=String(scene.date??roadForNovel.novelDates[id])
+  if(key!==dateKey){
+   previousDatePolls=dateOpening
+   dateOpening=electionForNovel.novelPolls(campaign,route,false,nomination)
+   dateKey=key
+  }
+ }
  for(const step of path){
   if(!Object.hasOwn(novelStory,id))return null
   const scene=novelStory[id]
   if(scene.next&&step==='continue'){
    history.push({id})
    id=scene.next
+   advanceDate()
    continue
   }
   const choice=scene.choices?.find(option=>option.id===step)
   if(!choice)return null
   const independent=route==='president'
   const reaction=independent?0:profile.likes.includes(choice.approach)?1:profile.red===choice.approach?-1:0
-  const trustChange=independent?0:(choice.trust??0)+reaction*(reaction<0?2:1)
+  let trustChange=choice.id==='duck'?-2:independent?0:(choice.trust??0)+reaction*(reaction<0?2:1)
   const coverage=choice.outlet?effectForNovel(choice.outlet,choice.approach):null
-  const baseChange=(choice.base??0)+(reaction<0&&choice.base?1:0)+(coverage?.reaction??0)
+  let baseChange=(choice.id==='duck'?-2:choice.base??0)+(reaction<0&&choice.base?1:0)+(coverage?.reaction??0)
+  let callback=0
+  if(id==='crisis'){
+   const promise=history.find(entry=>entry.id==='briefing')?.choice?.id
+   // A public pledge makes evasion costly; a previously documented plan
+   // is worth more when the player returns to it during the crisis.
+   callback=choice.id==='duck'&&promise==='promise'?-2:choice.id==='publish'&&promise==='negotiate'?2:choice.id==='loyal'&&promise==='promise'?1:0
+   baseChange+=callback
+  }
   const vector=coverage?.delta??vectorsForNovel[choice.approach]
   const factionChanges=vector?.map((value,i)=>{
    const next=Math.max(0,Math.min(100,approval[i]+value))
@@ -119,22 +145,31 @@ function readNovel(path,profile,candidate=0){
    approval[i]=next
    return change
   })
-  const entry={id,choice,trustChange,baseChange,reaction,coverage,factionChanges,independent}
+  const entry={id,choice,trustChange,baseChange,reaction,coverage,factionChanges,independent,callback}
   history.push(entry)
   electionForNovel.updateNovelElection(campaign,entry,route,nomination)
   trust+=trustChange
   base+=baseChange
-  if(choice.route){route=choice.route;marchSupport=base}
+  if(campaign.runoff)electionForNovel.updateNovelRunoff(campaign,route,route==='president'?base:trust)
+  if(choice.route){route=choice.route;marchSupport=base;electionForNovel.syncNovelPolls(campaign,route)}
   if(choice.next==='rehearsal'){
    const runner=route==='president'?campaign.personal:campaign.team
    nomination=runner.endorsements>=electionForNovel.nominationMinimum
    id=nomination?'rehearsal':'unqualified'
+   electionForNovel.syncNovelPolls(campaign,route,nomination)
+  }else if(choice.next==='roundOne'){
+   electionForNovel.startNovelRunoff(campaign,route,route==='president'?base:trust,route==='president'?goals.base:goals.trust-2)
+   id=campaign.runoff.qualified?'roundOne':'firstRoundLost'
   }else if(choice.finish){
-   const viableBid=base>=goals.base&&campaign.personal.pollTenths>=electionForNovel.independentPollTarget
-   id=route==='minister'?(trust>=goals.trust?'portfolio':'adviser'):(viableBid?'president':'backbench')
+   const rows=electionForNovel.novelPolls(campaign,route,false,nomination)
+   const runner=route==='president'?electionForNovel.novelIndependent:candidate
+   const leading=rows[0].id===runner
+   const viableBid=leading
+   id=route==='minister'?(leading?(trust>=goals.trust?'portfolio':'adviser'):'teamLost'):(viableBid?'president':'backbench')
   }else id=choice.next
+  advanceDate()
  }
- return {id,scene:novelStory[id],history,trust,base,route,marchSupport,approval,goals,campaign,nomination}
+ return {id,scene:novelStory[id],history,trust,base,route,marchSupport,approval,goals,campaign,nomination,previousDatePolls}
 }
 
 if(typeof module!=='undefined')module.exports={readNovel}
