@@ -180,13 +180,45 @@ function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
    rect(10*d,-18,1,6+offset,ink);panel(10*d-3,-13+offset,7,2,gold)
   }
  }else if(id===2){
-  // Wobbly caramel custard, not an umbrella.
-  const wobble=Math.round(step*.6)
-  for(let j=0;j<23;j++){const w=7+Math.floor(j*.19);rect(-w-2,-26+j,2*w+4,1,ink)}
-  for(let j=1;j<22;j++){const w=7+Math.floor(j*.19);rect(-w-1,-26+j,2*w+2,1,j<5?'#a34a20':j<9?'#ef943e':'#ffda72');if(j>8)rect(-w+1+wobble,-26+j,3,1,'#fff0a4')}
-  rect(-6,-26,13,3,'#d37629');rect(-6,-23,3,5,'#b64b23');rect(3,-22,4,7,'#c55a24')
-  rect(-5,-15,3,4,ink);rect(3,-15,3,4,ink);rect(-4,-15,1,1,white);rect(4,-15,1,1,white);rect(-2,-8,5,2,'#a34a20')
-  for(const d of [-1,1]){panel(d*12-2,-13+step*d,5,4,'#ffce68')}
+  // Sealed Flanby cup: wide blue foil lid, translucent ribbed plastic,
+  // yellow custard fading into a dark caramel layer at the narrower base.
+  const wobble=Math.round(step*.65)
+  const shades=['#fff0aa','#fce19a','#e9b75d','#dd9947','#bc6c32','#88482d','#522e2b']
+  // Tiny playable limbs remain separate from the actual container.
+  for(const d of [-1,1])panel(d*13-2,-14+step*d,4,4,'#edc16c')
+  for(let j=0;j<21;j++){
+   const yy=-24+j,half=11-Math.floor(j/7)-(j>18?1:0),shift=j<6?wobble:0
+   const row=j<4?0:j<8?1:j<12?2:j<15?3:j<17?4:j<19?5:6
+   rect(-half-1+shift,yy,half*2+3,1,ink)
+   rect(-half+shift,yy,half*2+1,1,shades[row])
+   // Long vertical flutes in the clear mould, with highlights on each ridge.
+   for(const x of [-7,-3,2,6]){
+    const rib=Math.round(x*half/11)+shift
+    rect(rib,yy,1,1,j<9?'#dca955':j<15?'#ae672f':j<19?'#783c29':'#3b2530')
+    rect(rib+1,yy,1,1,j<9?'#fff0b2':j<15?'#f5bd66':j<19?'#cc8750':'#a06b50')
+   }
+   if(j<18)rect(-half+1+shift,yy,1,1,j<9?'#fff4ce':'#f8c078')
+  }
+  // Clear plastic shoulder and the caramel line visible just under the seal.
+  rect(-11+wobble,-23,23,1,'#fff4c6')
+  rect(-10+wobble,-21,21,1,'#c78b47')
+  rect(-10+wobble,-20,21,1,'#ffd77e')
+  rect(-7,-4,15,1,'#6e4133');rect(-5,-3,11,1,'#372735')
+  // Broad, stepped blue foil lid with silver lip and a visible pull tab.
+  rect(-15+wobble,-29,31,6,ink)
+  rect(-13+wobble,-29,27,1,'#c6edfa')
+  rect(-14+wobble,-28,29,4,'#64c4ec')
+  rect(-15+wobble,-24,31,2,'#e5f4f6')
+  rect(-14+wobble,-23,29,1,'#a6cddd')
+  rect(12+wobble,-28,3,3,'#f7d188')
+  // Compact hand-pixelled lettering, never mirrored when the mascot turns.
+  c.save();c.translate(wobble,0);c.scale(dir,1)
+  const lidLetters=[['111','100','110','100'],['100','100','100','111'],['010','101','111','101'],['101','111','111','101'],['110','101','110','111'],['101','101','010','010']]
+  for(let i=0;i<lidLetters.length;i++)for(let row=0;row<4;row++)for(let col=0;col<3;col++)if(lidLetters[i][row][col]==='1')rect(-11+i*4+col,-28+row,1,1,'#f44c40')
+  c.restore()
+  // Friendly pixel face over the cup, not a human face or an unwrapped flan.
+  for(const x of [-5,3]){rect(x,-16,3,4,ink);rect(x,-16,1,1,white)}
+  rect(-2,-10,5,1,'#6b382d');rect(-1,-9,3,1,'#6b382d')
  }else if(id===3){
   // Yellow pressure washer, hose, trigger and water jet.
   panel(-6,-22,9,6,ink);rect(-4,-20,5,3,white)
