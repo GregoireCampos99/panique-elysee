@@ -485,7 +485,24 @@ function effect(o){
 }
 function venueId(){return $('venue').value===''?selection[1]:Number($('venue').value)}
 function paint(){
+ const mobile=document.body.classList.contains('gestures')
+ const height=232
+ const viewportHeight=ring.clientHeight
+ const pad=document.querySelector('.retroFight')
+ const lowerSpace=mobile&&viewportHeight?Math.min(height*.49,(viewportHeight-pad.offsetTop+4)*height/viewportHeight):39
+ const floorTop=height-lowerSpace
+ const projection=floorTop/ground
+
+ // Extend the stage floor beneath the controls while keeping the fight coordinates intact.
+ box(0,floorTop,480,lowerSpace,'#30294c')
+ box(0,floorTop,480,3,'#ffc65c')
+ for(let i=0;i<8;i++)box(0,floorTop+(4+i*i)*lowerSpace/39,480,1,'#625080')
+ for(let j=-10;j<11;j++)for(let i=0;i<lowerSpace-3;i++){
+  box(240+j*(28+i*.7*39/lowerSpace),floorTop+4+i,1,1,'#82699b')
+ }
  c.save()
+ c.scale(1,projection)
+ c.beginPath();c.rect(0,0,480,ground);c.clip()
  const arenaId=venueId()
  world(480,226,arenaId,0,elapsed)
  palace(132,ground,arenaId)
@@ -495,13 +512,13 @@ function paint(){
   disc(x,y,6,ink);box(x-6,y+4,12,8,ink)
   if(i%4===0){box(x+6,y-13,2,21,ink);box(x+4,y-16,14,9,sides[i%8?1:0])}
  }
- box(0,ground,480,39,'#30294c');box(0,ground,480,3,'#ffc65c')
- for(let i=0;i<8;i++)box(0,197+i*i,480,1,'#625080')
- for(let j=-10;j<11;j++)for(let i=0;i<36;i++)box(240+j*(28+i*.7),197+i,1,1,'#82699b')
+ c.restore()
+ c.save();c.scale(1,projection)
  if(shake>0)c.translate(Math.round(Math.sin(elapsed*82)*shake),0)
  for(const a of fighters){
   const x=a.x,y=a.y,k=sides[a.i],m=a.move
   box(x-24,196,48,3,'#100d23bb')
+  c.save();c.translate(0,y);c.scale(1,1/projection);c.translate(0,-y)
   const swing=m?Math.min(1,m.t/m.wind):0
   const lean=m?(m.sent?6:-4)*swing*a.f:0
   if(a.guard||m?.n===2){
@@ -516,6 +533,7 @@ function paint(){
    const width=label.length*6+10,bx=Math.max(width/2,Math.min(480-width/2,x))
    box(bx-width/2,y-73,width,14,ink);textAt(label,bx,y-63,10,m?.n===2?'#ffda75':k)
   }
+  c.restore()
  }
  objects.forEach(effect)
  sparks.forEach(q=>box(q.x,q.y,4,3,q.color))

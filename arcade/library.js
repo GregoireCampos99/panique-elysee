@@ -14,7 +14,7 @@ function renderCards(){
   card.innerHTML='<a><canvas></canvas></a><div class="copy"><small></small><h3></h3><p></p><div class="line"><a class="btn gold"></a></div></div>'
   const [cover,play]=card.querySelectorAll('a')
   for(const link of [cover,play]){
-   link.href=id==='fight'?'fight.html?controls=dock1':'play.html?game='+id+'&controls=retro2'
+   link.href=id==='fight'?'fight.html?controls=floor1':'play.html?game='+id+'&controls=retro2'
    link.setAttribute('aria-label',L('Jouer à ','Play ')+title)
 
   }
