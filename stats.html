@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>République Arcade · Statistics</title>
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=20">
 <style>
 article{max-width:1100px;margin:6vh auto;padding:20px;text-align:left}
 h1{margin:20px 0}dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
@@ -14,8 +14,8 @@ p{max-width:72ch}#status{font-size:14px}
 </style>
 <article>
 <a href="arcade/">← République Arcade</a>
-<h1>Arcade statistics</h1>
-<p>Opt-in totals for the library and all three games. Panique includes historical counts from before the arcade rollout. Opens are page loads with consent, not unique visitors.</p>
+<h1>Arcade statistics archive</h1>
+<p>Historical opt-in totals from Abacus. New games no longer update these counters.</p>
 <dl>
 <div><dt>All page opens</dt><dd>—</dd></div>
 <div><dt>Games started</dt><dd>—</dd></div>
@@ -25,13 +25,11 @@ p{max-width:72ch}#status{font-size:14px}
 <div style="overflow:auto"><table style="width:100%;white-space:nowrap"><thead><tr><th>Page</th><th>Opens</th><th>Starts</th><th>Finishes</th><th>Replays</th><th>Copies</th><th>Completion</th></tr></thead><tbody></tbody></table></div>
 <button class="primary" id="refresh">Refresh totals</button>
 <p id="status" role="status"></p>
-<p>Select <b>Refresh totals</b> for a new reading. The timestamp is your local refresh time. Viewing this dashboard adds no plays.</p>
-<details><summary>Counting rules and privacy</summary>
-<p>Each game counts one start per run, campaign or full match. Additional starts on the same page count as replays. Pauses and individual fight rounds are excluded. Finishes include defeats. Panique counts the first successful copy per result. Its embedded version counts once. Completion is finishes divided by starts.</p>
-<p>Dots indicate inapplicable metrics. A dash indicates missing data or an undefined rate. Totals requiring missing data stay blank until all contributing counters respond. Public Abacus counters are approximate.</p>
-<p>Consent covers the current tab unless saved for 90 days. Do Not Track and Global Privacy Control disable counting. Abacus receives counter names, IP addresses and browser headers. The arcade sends no cookies, player identifiers, choices or scores.</p></details>
+<details><summary>About the archive</summary>
+<p>Opens count page loads. Finishes include defeats. Dots mean a metric did not apply. Dashes indicate unavailable data.</p>
+<p>Reading the archive sends your IP address and browser headers to Abacus.</p></details>
 </article>
-<script src="stats.js?v=6"></script>
+<script src="stats.js?v=7"></script>
 <script>
 const refresh=document.querySelector('#refresh'),statusLine=document.querySelector('#status')
 async function readTotals(){

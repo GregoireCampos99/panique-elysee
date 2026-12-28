@@ -45,11 +45,11 @@ function translateGame(){
  venue.value=lastVenue
 
  gestures.update()
- $('solo').textContent=L('Solo · contre l’ordi','Solo · vs CPU')
- $('duo').textContent=L('Duel local · 2 joueurs','Local duel · 2 players')
+ $('solo').textContent=L('Contre l’ordi','Vs CPU')
+ $('duo').textContent=L('2 joueurs','2 players')
  $('launch').textContent=contenders?L('Jouer la finale ▶','Play final ▶'):L('Lancer le duel ▶','Start duel ▶')
  $('exit').textContent=contenders?'Arcade':L('Changer de duel','Select fighters')
- $('rules').textContent=L('Deux manches gagnantes. Une touche rapide rapporte 1 point, une lourde 2. À 5 points, lancez votre super. Une attaque bloquée ne rapporte rien.','First to two rounds. Land a quick hit for 1 point or a heavy hit for 2. Spend 5 on a super. Blocked hits earn nothing.')
+ $('rules').textContent=L('Gagnez deux manches. Coup rapide +1, lourd +2, bloqué +0. Super à 5 points.','Win two rounds. Quick hits earn 1 point, heavy hits 2, blocked hits 0. Super costs 5.')
  $('mouseHelp').textContent=L('Souris J1 · Déplacez le curseur dans le ring pour marcher. Clic gauche / droit / molette = rapide / lourde / super. Molette ↑ saut, ↓ garde.','P1 mouse · Move across the ring to walk. Left / right / middle click = quick / heavy / super. Scroll up to jump, down to guard.')
  $('keys').textContent=L('Déplacement · saut · garde · rapide / lourde / super','Move · jump · guard · quick / heavy / super')+' — '+L('J1','P1')+'  A/Q D · W/Z · S · F G H'+(solo?L(' ou ',' or '):'  |  '+sideName(1)+' ')+'← → · ↑ · ↓ · J K L'+'  |  P · Pause'
  training.translate()
@@ -84,7 +84,7 @@ function choose(){
  })
  $('selectTip').textContent=sideName(selecting)+L(' · Flèches pour naviguer · Entrée pour choisir · Espace pour jouer',' · Arrows to browse · Enter to pick · Space to fight')
  if(contenders)$('selectTip').textContent=L('Finale · Se battre comme une bête','Final · Fight like an animal')
- else if(matchMedia('(pointer:coarse)').matches)$('selectTip').textContent=sideName(selecting)+L(' · Touchez une mascotte pour la choisir',' · Tap a mascot to select it')
+ else if(matchMedia('(pointer:coarse)').matches)$('selectTip').textContent=sideName(selecting)+L(' · Choisissez une mascotte',' · Pick a mascot')
  $('selectTip').style.color=sides[selecting]
 }
 $('solo').onclick=()=>{solo=true;translateGame()}
@@ -116,7 +116,7 @@ function begin(reset,train=false){
  down.clear()
  releaseMouse()
  $('intermission').close();$('setup').hidden=true;$('match').hidden=false
- if(reset){if(!train)metrics.start();wins=[0,0];round=0}
+ if(reset){wins=[0,0];round=0}
  round++;time=60;intro=1.35;phase='fight';freeze=shake=elapsed=decision=0;ai={};held={};queue=[{},{}];objects=[];sparks=[]
  fighters=selection.map((id,i)=>({id,i,x:i?358:122,y:ground,vy:0,f:i?-1:1,hp:100,charge:0,stun:0,flash:0,guard:false,move:null,walk:0}))
  if(train){intro=0;fighters[0].x=190;fighters[1].x=258}
@@ -124,7 +124,6 @@ function begin(reset,train=false){
 }
 $('launch').onclick=()=>begin(true)
 function stop(state,w=-1){
- if(state==='over')metrics.finish()
  releaseMouse()
  gestures.reset();phase=state;held={};queue=[{},{}]
  down.clear()
@@ -595,5 +594,5 @@ if(contenders){
  $('blue').disabled=$('red').disabled=true
  document.querySelector('.versus').style.gridTemplateColumns='1fr 1fr'
 }
-soundSwitch($('setup'))
+soundSwitch(document.querySelector('#setup .startRow'))
 locale();requestAnimationFrame(loop)

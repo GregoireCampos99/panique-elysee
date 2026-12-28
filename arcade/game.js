@@ -121,9 +121,8 @@ function select(second){
  active=false;paused=false;finish.close();document.body.classList.remove('playing')
  training.mode(false);training.translate()
  setup.hidden=false;run.hidden=true;picking=second
- step.textContent=L('La Course à l’Élysée !','Race to the Élysée!')
  question.textContent=contenders?L('Finale · Entrer en douce','Final · Sneak in'):L('Choisissez votre duel','Choose your matchup')
- go.textContent=contenders?L('Jouer la finale ▶','Play final ▶'):L('Lancer la campagne ▶','Start campaign ▶')
+ go.textContent=contenders?L('Jouer la finale ▶','Play final ▶'):L('Courir ▶','Start race ▶')
  choices.hidden=!!contenders
  for(const [slot,card] of Array.from(document.querySelectorAll('.courseCorner')).entries()){
   const id=slot?rival:hero
@@ -291,7 +290,6 @@ function start(train=false){
  setBossMusic(false)
  gestures.reset()
  training.mode(train)
- if(!train)metrics.start()
  finish.close();setup.hidden=true;run.hidden=false;document.body.classList.add('playing')
  stage.style.borderColor=cast[hero][3]
  score.style.color=cast[hero][3]
@@ -308,7 +306,6 @@ function start(train=false){
 }
 function end(label){
  if(label!=='Paused'){setBossMusic(false);setCourseNight(false)}
- if(!practicing&&label!=='Paused')metrics.finish()
  gestures.reset();paused=label==='Paused';active=false;keys={};p.buffer=0
  outcome.textContent=cast[hero][0]+' vs '+cast[rival][0]
  headline.textContent=L(paused?'Pause':p.hp<=0?'Fin de campagne':'À vous l’Élysée !',label);resume.hidden=!paused
@@ -728,6 +725,6 @@ const gestures=!simulation&&touchControls(stage,false,['ArrowLeft','ArrowRight',
 const training=!simulation&&practiceMenu(false,()=>start(true),()=>start())
 if(!simulation){
  if(contenders){[hero,rival]=contenders;picking=true}
- soundSwitch(setup);locale();
+ soundSwitch(document.querySelector('#setup .startRow'));locale();
  if(contenders)change.textContent='Arcade'
  requestAnimationFrame(frame)}

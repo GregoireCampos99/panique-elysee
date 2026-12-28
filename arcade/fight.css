@@ -16,6 +16,7 @@ button[aria-pressed=true]{background:var(--white);color:var(--ink)}
 .move i{font:700 11px monospace;color:var(--gold);min-width:51px}
 #roster{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
 #roster button{padding:3px;line-height:1.1;font-size:13px;border:2px solid var(--edge);background:#14152f}
+#roster button[aria-pressed=true]{color:var(--white);background:#343556}
 #roster button:hover{border-color:#fff}
 #roster canvas{max-width:104px;margin:auto}
 #roster .p0{border-color:#67e5ff}

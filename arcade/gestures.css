@@ -11,6 +11,7 @@
  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none
 }
 #ring,#stage,#pads,#touch{touch-action:none}
+#setup .startRow{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px auto}
 .practiceMenu{max-width:640px;margin:12px auto;padding:10px 12px;background:#201e40;border:1px solid #575584;border-radius:10px;color:#cef4ff;font-size:15px}
 .practiceMenu summary{cursor:pointer;font-weight:bold;line-height:28px}
 .practiceMenu p{line-height:1.45}
@@ -144,7 +145,6 @@ dialog:has(.podium:not([hidden])) button{padding:7px 10px}
  #setup #selectTip,#setup #venueLabel,#setup .practiceMenu{margin:6px auto}
  #setup #selectTip{font-size:11px}
  #setup>#question,#setup>h1{margin:3px 0 8px;font-size:clamp(24px,8vw,36px)}
- #setup .soundSwitch{margin-inline-start:6px}
 }
 @media(max-width:760px), (orientation:landscape) and (max-height:510px){
  #setup .versus,#setup .courseVersus{margin:8px 0;gap:6px}
@@ -156,7 +156,7 @@ dialog:has(.podium:not([hidden])) button{padding:7px 10px}
  #setup .corner canvas,#setup .courseCorner canvas{object-fit:contain}
  #setup .corner .hint{display:none}
  #setup #rules,#setup #selectTip{margin:4px 0}
- #setup>#launch,#setup>#go{min-height:44px;margin:3px 0;font-size:16px}
+ #setup #launch,#setup #go{min-height:44px;margin:3px 0;font-size:16px}
 }
 @media(max-height:510px) and (orientation:landscape){
  #setup .versus,#setup .courseVersus{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -172,7 +172,6 @@ dialog:has(.podium:not([hidden])) button{padding:7px 10px}
  #run #face{width:30px;height:32px}
  #guide canvas{width:clamp(36px,11vmin,48px)}
  #setup #roster button{font-size:11px;overflow-wrap:anywhere}
- #setup #roster button[aria-pressed=true]{color:var(--white);background:#343556}
 }
 
 /* The controls sit on the visible floor of the full-screen arena. */
