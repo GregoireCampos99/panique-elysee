@@ -2,7 +2,7 @@
 // Timed independently of hit-stop, so a finishing burst can unfold during a KO.
 let bursts=[]
 const spectrum=['#ff4274','#ff962e','#fff467','#63ffac','#60dfff','#bb82ff']
-function superSound(impact){
+function superSound(impact,id){
  if(muted||!sfx)return
  const now=sfx.currentTime
  function sweep(from,to,seconds,gain,offset=0,type='sine'){
@@ -17,12 +17,13 @@ function superSound(impact){
   wave.start(start);wave.stop(start+seconds+.02)
  }
  if(!impact){
-  sweep(132,1680,.46,.17,0,'triangle')
+  const pitch=signature(id).lift
+  sweep(pitch*.6,700+(pitch-210)*30,.46,.17,0,id%2?'sine':'triangle')
   sweep(76,510,.38,.15,.06)
-  sweep(1650,3200,.24,.07,.19)
+  sweep(pitch*8,pitch*14,.24,.07,.19)
   return
  }
- sweep(156,30,.58,.38)
+ sweep(signature(id).lift*.7,30,.58,.38)
  sweep(340,54,.31,.19,.028,'triangle')
  // Low-pass filtered noise adds the crack and tail of the explosion.
  const buffer=sfx.createBuffer(1,Math.ceil(sfx.sampleRate*.51),sfx.sampleRate)
@@ -36,7 +37,7 @@ function superSound(impact){
  noise.connect(filter).connect(amp).connect(sfx.destination)
  noise.start(now)
 }
-// The stripe is the warning. Only the leading unicorn can do damage.
+// The stripe is the warning. Only the projectile can do damage.
 function superLane(a,t){
  const dir=a.f,color=cast[a.id][3]
  c.save();c.translate(a.x,ground-12);c.scale(dir,1)
@@ -48,24 +49,27 @@ function superLane(a,t){
   for(let j=0;j<6;j++)box(x+j,-6+j,2,13-2*j,color)
  }
  c.restore()
- lowUnicorn(a.x+16*dir,ground-12,dir,t)
-}
-function lowUnicorn(x,y,dir,t){
- c.save();c.translate(x,y+4);c.scale(.37,.37)
- unicorn(0,0,dir,reducedMotion.matches?0:t)
- c.restore()
+ token(a.id,a.x+16*dir,ground-12,dir,1,t)
 }
 function drawSuperShot(o){
- lowUnicorn(o.x,o.y,Math.sign(o.vx),o.age*3)
+ const dir=Math.sign(o.vx),id=o.owner.id
+ c.save();c.translate(o.x,o.y);c.scale(dir,1)
+ for(let j=0;j<5;j++){
+  const len=50-Math.abs(j-2)*14
+  c.globalAlpha=.6
+  box(-len,j*3-7,len,2,j===2?cream:cast[id][3])
+ }
+ c.restore()
+ token(id,o.x,o.y,dir,1,o.age*3)
 }
 function comboBurst(kind,a,b){
- bursts.push({kind,x:b.x,y:b.y-26,dir:Math.sign(b.x-a.x)||a.f,color:sides[a.i],
-  age:0,life:kind==='launch'?.56:.84})
- if(kind==='launch')beep(840,.22)
+ bursts.push({kind,id:a.id,x:b.x,y:b.y-26,dir:Math.sign(b.x-a.x)||a.f,color:cast[a.id][3],
+  age:0,life:kind==='stampede'?.84:.56})
+ if(kind==='launch')beep(signature(a.id).lift*4,.22)
 }
 function superImpact(b,a,blocked){
- bursts.push({kind:'blast',x:b.x,y:b.y-28,color:blocked?sides[b.i]:cast[a.id][3],blocked,age:0,life:.58})
- if(!blocked)superSound(true)
+ bursts.push({kind:'blast',id:a.id,x:b.x,y:b.y-28,color:blocked?sides[b.i]:cast[a.id][3],blocked,age:0,life:.58})
+ if(!blocked)superSound(true,a.id)
 }
 function twinkle(x,y,r,color){
  box(x-r,y-1,r*2+1,2,color);box(x-1,y-r,2,r*2+1,color)
@@ -113,6 +117,7 @@ function launcher(fx,t){
   c.quadraticCurveTo(4,-16,-15+r*Math.cos(1.95),-22+r*Math.sin(1.95))
   c.fillStyle=[fx.color,'#ffbd2f','#fffaca'][j];c.fill()
   twinkle(-15+r*Math.cos(angle),-22+r*Math.sin(angle),6-j,cream)
+  token(fx.id,(-.8+j*.8)*42,-u*(j===1?86:51),1,.96,t)
  }
  for(let i=0;i<12;i++){
   const x=rand(i)*80-32,y=12-u*(40+rand(i+8)*82)
@@ -149,6 +154,10 @@ function blast(fx,t){
   c.beginPath();c.arc(0,0,radius*(1+t),0,2*Math.PI)
   c.lineWidth=4*(1-t)+1;c.strokeStyle=fx.color;c.stroke()
  }
+ if(!fx.blocked)for(let j=0;j<4;j++){
+  const angle=j*1.57+.5
+  token(fx.id,Math.cos(angle)*radius*1.16,Math.sin(angle)*radius*1.16,1,.85,t)
+ }
  const colors=fx.blocked?['#235ed5',fx.color,'#f3fcff']:['#fd365d','#ff9a15','#fffddd']
  for(let j=0;j<3;j++){
   c.beginPath()
@@ -163,7 +172,11 @@ function blast(fx,t){
 }
 function drawBursts(front){
  for(const fx of bursts){
-  if(fx.kind==='stampede'&&!front)stampede(fx,fx.age/fx.life)
+  if(fx.kind==='stampede'&&!front)finishArt(fx,fx.age/fx.life)
+  if(fx.kind==='sweep'&&front){
+   const t=fx.age/fx.life
+   for(let i=-1;i<=1;i++)token(fx.id,fx.x+i*t*80,fx.y+16-26*Math.sin(t*Math.PI),fx.dir,1-t,t)
+  }
   if(fx.kind==='launch'&&front)launcher(fx,fx.age/fx.life)
   if(fx.kind==='blast'&&front)blast(fx,fx.age/fx.life)
  }

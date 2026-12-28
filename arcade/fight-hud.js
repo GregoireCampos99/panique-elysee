@@ -45,7 +45,7 @@ function cornerHud(a){
  else sprite(a.id,24,43,1.49)
  c.restore()
  const align=i?'right':'left'
- hudType(fighterName(a).toUpperCase(),right(48),27,11.5,'#fff9ed',align,145)
+ hudType(fighterName(a).toUpperCase(),right(48),27,11.5,'#fff9ed',align,a.target?121:145)
  if(a.target){
   hudType(L('CAUCHEMAR','NIGHTMARE'),right(48),36,8.5,tint,align)
   hudType(a.hp+' / '+dreamHits,right(194),32,13,gold)
@@ -79,7 +79,7 @@ function drawFightHud(compact,mobile,h){
    hudType(a.hits+'× COMBO',dir*5,15,16,'#ffdf57',align)
    if(a.finish){
     box(dir===1?0:-90,19,90,13,sides[a.i])
-    hudType(a.finish,dir*4,29,10,dark,align)
+    hudType(a.finish,dir*4,29,10,dark,align,82)
    }
    c.restore()
   }
@@ -97,16 +97,40 @@ function drawFightHud(compact,mobile,h){
  // Keep the practice guide clear of jumps and the two finisher animations.
  if(bursts.length||fighters.some(a=>a.y<ground||a.move?.n===2))return
  const a=fighters[0],touch=mobile||document.body.classList.contains('sharedRing')
- const light=mobile?L('Vif','Quick'):L('Rapide','Quick')
- const heavy=mobile?L('Fort','Strong'):L('Lourde','Heavy')
- const launch=touch?light+' → '+light+' → '+heavy:'F → F → G'
- const special=touch?heavy+' → Super':'G → H'
- const hint=a.charge===cost?(touch?L('Touchez Super','Tap Super'):'H · Super'):launch
- const x=nightmare?382:240,y=nightmare?46:61
- const lines=nightmare?[hint]:[launch+'  /  '+L('Décollage','Launch'),special+'  /  '+L('Super chargé','Full meter')]
- lines.forEach((label,j)=>{
-  const top=y+j*17
-  hudShape([[x-89,top],[x+92,top],[x+87,top+16],[x-94,top+16]],'#171329df','#746487')
-  hudType(label,x,top+12,10.5,j?'#ffdf57':cream,'center',173)
- })
+ const guide=moveGuide(a.f,touch)
+ if(nightmare){
+  const hint=a.charge===cost?(touch?L('Touchez Super','Tap Super'):'H · Super'):guide[0]
+  box(300,46,164,17,'#171329df')
+  hudType(hint,382,58,11,cream)
+  return
+ }
+ // Group normal strings and their quarter-circle variants beside the timer.
+ if(fighters.some(f=>elapsed-f.lastHit<.85||f.chargedAt!==null&&elapsed-f.chargedAt<1.5))return
+ const style=signature(a.id)
+ for(let i=0;i<2;i++){
+  const x=i?362:112
+  const title=i?style.finish:style.launch
+  hudShape([[x-93,44],[x+99,44],[x+90,85],[x-102,85]],'#171329de',sides[i])
+  hudType(title.toUpperCase(),x,55,10,sides[i],'center',155)
+  hudType(guide[i],x,68,11,'white','center',175)
+  motionHint(guide[i+2],x,81)
+ }
+}
+function motionHint(label,x,y){
+ const dir=label[1]==='↘'?1:-1
+ const keys=label.slice(3)
+ c.save()
+ c.font='italic 900 11px Arial,sans-serif'
+ const width=Math.min(129,c.measureText(keys).width),left=x-(width+40)/2
+ for(let i=0;i<3;i++){
+  c.save()
+  c.translate(left+6+i*13,y-4)
+  c.rotate(Math.PI/2-dir*i*Math.PI/4)
+  c.beginPath()
+  c.moveTo(-5,0);c.lineTo(5,0);c.lineTo(1,-4);c.moveTo(5,0);c.lineTo(1,4)
+  c.strokeStyle='#ffe173';c.lineWidth=1.6;c.stroke()
+  c.restore()
+ }
+ hudType(keys,left+40,y,11,'#ffe173','left',129)
+ c.restore()
 }

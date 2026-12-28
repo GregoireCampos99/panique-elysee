@@ -10,26 +10,26 @@ const scripts=[
   ['Tu changes de cap à chaque sondage.','You change course with every poll.'],
   ['C’est le pays qui tourne autour de moi.','The country revolves around me.']
  ],[
-  ['On m’a demandé un programme qui porte ses fruits.','They asked for a plan that would bear fruit.'],
-  ['J’ai fait livrer trois tonnes de pommes.','I had three tons of apples delivered.'],
-  ['J’ai le soutien de toute la France rurale.','Rural France is behind me.'],
-  ['Tu as compté les pommiers.','You counted the apple trees.'],
-  ['Tu vas encore dissoudre l’Assemblée ?','Will you dissolve parliament again?'],
-  ['Non, cette fois j’ai lu le mode d’emploi.','No, this time I read the instructions.']
+  ['En 95, tout le monde donnait Balladur gagnant. J’ai parlé de « fracture sociale ».','In ’95, everyone had Balladur down to win. I talked about the “social divide”.'],
+  ['Même des gens de gauche ont voté pour moi. Les Guignols de l’info m’avaient rendu sympa !','Even some left-wingers voted for me. My puppet on Les Guignols de l’info made me lovable!'],
+  ['À la mairie de Paris, j’ai créé des emplois !','I created jobs at Paris City Hall!'],
+  ['Fictifs. Ta condamnation pour détournement de fonds publics, elle, était bien réelle.','Phantom jobs. Your conviction for misusing public funds was real enough.'],
+  ['Et ces histoires de notes de frais de bouche astronomiques à la mairie de Paris ?','What about those stories of sky-high food bills at Paris City Hall?'],
+  ['Demande à ma femme ! Contrairement aux emplois, les repas n’étaient pas fictifs.','Ask my wife! We had phantom jobs. Nobody ever served a phantom dinner.']
  ],[
-  ['Ils voulaient un président normal.','They wanted a normal president.'],
-  ['J’ai été élu en mai. Novembre est venu à mon investiture.','I won in May. November showed up at my inauguration.'],
-  ['Je rassemble toute la gauche sous mon parapluie.','The whole left fits under my umbrella.'],
-  ['Ça en dit long sur la taille de la gauche.','That says a lot about the size of the left.'],
-  ['Il pleut même dans tes meetings en salle.','It rains even at your indoor rallies.'],
-  ['Au moins, les gens restent jusqu’à la fin.','At least people stay until the end.']
+  ['Au Bourget, j’ai désigné mon adversaire. Le monde de la finance !','At Le Bourget I named my enemy. The world of finance!'],
+  ['Je l’ai attaqué par la gauche. On s’est retrouvés au centre.','I came at it from the left. We met in the middle.'],
+  ['Moi, j’ai tenu tête à la finance.','I stood up to the banks.'],
+  ['Et puis tu as gouverné au centre. Les banques ont pu se rasseoir.','Then you governed from the centre. The bankers sat back down.'],
+  ['Pourquoi tout le monde t’appelle Flamby ?','Why does everyone call you Flamby, like the caramel pudding?'],
+  ['J’ai gardé la gauche unie jusqu’à ce que quelqu’un tire sur la languette.','I held the left together until someone pulled the tab.']
  ],[
-  ['On m’a accordé trente secondes de parole.','They gave me thirty seconds to speak.'],
-  ['J’y ai casé deux mandats et une conférence.','I fit in two terms and a paid lecture.'],
-  ['Je vais doubler la cadence des réformes !','I’ll double the pace of reform!'],
-  ['Commence par laisser finir la question.','Start by letting them finish the question.'],
-  ['Tu cours après quoi, exactement ?','What exactly are you running after?'],
-  ['La caméra qui vient de te faire un gros plan.','The camera that just gave you a close-up.']
+  ['Tous les matins, je fais mon jogging avec la justice aux trousses.','Every morning I go jogging with the courts hot on my heels.'],
+  ['Même ma montre me demande si je veux faire appel.','Even my watch asks if I want to appeal.'],
+  ['Dans l’affaire Bettencourt, j’ai obtenu un non-lieu pour abus de faiblesse.','The case alleging I took advantage of Liliane Bettencourt was dismissed.'],
+  ['Et tu as fait encadrer le non-lieu à côté du portrait officiel ?','Did you frame the dismissal next to your official portrait?'],
+  ['Et cette histoire d’argent de Liliane Bettencourt ?','What about the allegations over Liliane Bettencourt’s money?'],
+  ['Non-lieu ! C’est le seul papier que je lis plus souvent que les sondages.','Case dismissed! It’s the only document I read more often than the polls.']
  ],[
   ['J’ai confié la campagne à mes chats.','I put my cats in charge of the campaign.'],
   ['Ils exigent déjà un ministère de la Pêche.','They already want a Ministry of Fisheries.'],
@@ -45,12 +45,12 @@ const scripts=[
   ['Ça fait quoi de finir deuxième dans un couple de deux candidats ?','How does it feel to come second in a two-candidate household?'],
   ['Sarah n’est même pas candidate ! C’est ça qui m’inquiète.','Sarah isn’t even running! That’s what worries me.']
  ],[
-  ['En 2005, pendant les émeutes en banlieue, je tremblais à chaque sirène.','During the suburban riots in 2005, every siren made me jump.'],
-  ['En 2006, mon CPE devait créer des emplois. Il a surtout créé des cortèges.','In 2006, my CPE was supposed to create jobs. Mostly it created protest marches.'],
-  ['Pour rallier la jeunesse de gauche, je commence mes meetings par la géopolitique.','To win over young voters on the left, I open every rally with geopolitics.'],
-  ['Et quand on te parle de précarité, tu situes ça sur quelle carte ?','And when they ask about job security, which map do you point to?'],
-  ['Après le fiasco du CPE, tu crois séduire la gauche en parlant de l’ONU ?','After the CPE fiasco, you think talking about the UN will win over the left?'],
-  ['À l’ONU, quand je dis « non », les étudiants applaudissent.','At the UN, when I say “no”, students actually cheer.']
+  ['Depuis les émeutes de 2005 en banlieue, je sursaute à chaque sirène.','Ever since the 2005 suburban riots, I jump at every siren.'],
+  ['Mais le bruit que je supporte le moins, c’est Bernadette Chirac qui dit « Dominique… »','But the sound I dread most is Bernadette Chirac saying “Dominique…”'],
+  ['Pour séduire les jeunes de gauche, je leur parle de géopolitique.','To win over young voters on the left, I talk geopolitics.'],
+  ['En 2006, ton CPE les avait déjà tous réunis. Dans la rue.','Your CPE jobs plan already brought them together in 2006. In the streets.'],
+  ['Tu conseilles à Chirac de dissoudre l’Assemblée en 97, puis tu inventes le CPE…','You talked Chirac into dissolving parliament in ’97, then dreamt up the CPE…'],
+  ['Qui d’autre a réussi deux fois à rassembler toute la gauche ?','Who else has managed to unite the entire left twice?']
  ],[
   ['À Cannes, on déroule le tapis rouge.','In Cannes we roll out the red carpet.'],
   ['À Paris, on me demande le formulaire de voirie.','In Paris they want a pavement permit.'],
@@ -98,6 +98,21 @@ function storyLines(hero,boss,finale){
  const a=profile(hero),b=profile(boss)
  if(!finale)return [[0,a[0]],[0,a[1]],[0,nemesis(hero).line]]
  const wake=[`Debout, ${names[hero]} !`,`Wake up, ${names[hero]}!`]
+ // In these duels the rivals remember the same episode very differently.
+ if(hero===3&&boss===6)return [[1,wake],
+  [1,['Clearstream, Nicolas. Tu me traitais déjà en coupable avant le jugement.','Clearstream, Nicolas. You treated me as guilty before the verdict.']],
+  [0,['Mon nom était sur de faux listings. Tu voulais que je reste poli ?','My name was on a forged list. Did you expect a thank-you note?']],
+  [1,['J’ai été relaxé. Tu peux ranger ton Kärcher.','I was acquitted. You can put the pressure washer away.']],
+  [0,['Je le garde. Il reste les affiches de ta campagne.','I’m keeping it. Your campaign posters are still up.']]]
+ if(hero===6&&boss===3)return [[1,wake],
+  [1,['Tu rêves encore de Clearstream ?','Still dreaming about Clearstream?']],
+  [0,['De ta campagne pour me salir, surtout. La justice m’a relaxé.','Mostly about you dragging my name through the mud. I was acquitted.']],
+  [1,a[4]],[0,a[5]]]
+ if(hero===6&&boss===1)return [[1,wake],
+  [1,['Bernadette te remercie pour ton idée de dissolution en 97.','Bernadette sends her thanks for your bright idea to dissolve parliament in ’97.']],
+  [0,['Elle m’a enfin pardonné ?','Has she finally forgiven me?']],
+  [1,['Non. Elle a encadré la photo de Jospin à Matignon.','No. She framed a photo of Jospin in the prime minister’s office.']],
+  [0,['Je lui enverrai celle des manifs contre mon CPE. Pour faire la paire.','I’ll send her a photo of the CPE protests. She can have a matching set.']]]
  return [[1,wake],[1,b[2]],[0,b[3]],[1,a[4]],[0,a[5]]]
 }
 

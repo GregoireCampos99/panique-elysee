@@ -1,5 +1,5 @@
 // The move and action groups track separate fingers so they can be held together.
-function touchControls(canvas, fight, codes, release, playing){
+function touchControls(canvas, fight, codes, release, playing, onStick){
  const coarse=matchMedia('(any-pointer:coarse)')
  const fingers=new Map(),panels=[]
  const surface=canvas.closest('section')
@@ -10,7 +10,15 @@ function touchControls(canvas, fight, codes, release, playing){
  pad.className='fixedPad'
  const movement=document.createElement('div')
  movement.className='retroMove'
- movement.innerHTML='<span aria-hidden="true">◀</span><span aria-hidden="true">▶</span><b aria-hidden="true"></b>'
+ if(fight){
+  for(let n=0;n<8;n++){
+   const arrow=document.createElement('i')
+   arrow.style.setProperty('--angle',n*45+'deg')
+   arrow.setAttribute('aria-hidden','true')
+   movement.append(arrow)
+  }
+  movement.insertAdjacentHTML('beforeend','<b aria-hidden="true"></b>')
+ }else movement.innerHTML='<span aria-hidden="true">◀</span><span aria-hidden="true">▶</span><b aria-hidden="true"></b>'
  movement.setAttribute('role','group')
  const actions=document.createElement('div')
  actions.className='retroActions'+(fight?' retroFight':'')
@@ -24,7 +32,7 @@ function touchControls(canvas, fight, codes, release, playing){
 
  const labels=[
   null,null,
-  ['Saut','Jump'],['Garde','Guard'],['Vif','Quick','Coup vif','Quick hit'],
+  ['Saut','Jump'],null,['Vif','Quick','Coup vif','Quick hit'],
   ['Fort','Strong','Coup fort','Strong hit'],['Super','Super']
  ]
  function hasInput(n){
@@ -40,7 +48,7 @@ function touchControls(canvas, fight, codes, release, playing){
   }
  }
  const buttons=new Map()
- for(const n of fight?[2,4,6,5,3]:[2]){
+ for(const n of fight?[4,5,6]:[2]){
   const button=document.createElement('button')
   button.type='button'
   button.className='act'+n
@@ -57,7 +65,21 @@ function touchControls(canvas, fight, codes, release, playing){
   }
   button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>releasePointer(e.pointerId)
  }
- let movePointer=null,direction=0
+ let movePointer=null,direction=0,sector=-1
+ function tilt(x,y){
+  const distance=Math.hypot(x,y)
+  const next=distance<10?-1:(Math.round(Math.atan2(y,x)*4/Math.PI)+8)%8
+  if(next!==sector){
+   if(sector!==-1)movement.children[sector].classList.remove('lit')
+   sector=next
+   if(next!==-1)movement.children[next].classList.add('lit')
+   const angle=next*Math.PI/4
+   onStick(next<0?0:Math.round(Math.cos(angle)),next<0?0:Math.round(Math.sin(angle)))
+  }
+  const k=sector<0?0:Math.min(1,36/distance)
+  movement.style.setProperty('--travel',x*k+'px')
+  movement.style.setProperty('--rise',y*k+'px')
+ }
  function setDirection(next){
   if(direction===next)return
   if(direction)release(codes[direction<0?0:1])
@@ -70,6 +92,11 @@ function touchControls(canvas, fight, codes, release, playing){
   const bounds=movement.getBoundingClientRect()
   // The game surface rotates clockwise on portrait phones.
   const rotated=matchMedia('(orientation:portrait)').matches
+  if(fight){
+   const dx=e.clientX-bounds.left-bounds.width/2,dy=e.clientY-bounds.top-bounds.height/2
+   tilt(rotated?dy:dx,rotated?-dx:dy)
+   return
+  }
   const offset=rotated?e.clientY-(bounds.top+bounds.height/2):e.clientX-(bounds.left+bounds.width/2)
   setDirection(Math.abs(offset)>8?Math.sign(offset):0)
   const travel=Math.max(-28,Math.min(28,offset))
@@ -78,7 +105,8 @@ function touchControls(canvas, fight, codes, release, playing){
  function clearMovement(){
   const pointer=movePointer
   movePointer=null
-  setDirection(0)
+  if(fight)tilt(0,0)
+  else setDirection(0)
   movement.style.setProperty('--travel','0px')
   if(pointer!==null&&movement.hasPointerCapture(pointer))movement.releasePointerCapture(pointer)
  }
@@ -107,9 +135,9 @@ function touchControls(canvas, fight, codes, release, playing){
    button.textContent=L(fr,en)
    button.setAttribute('aria-label',L(longFr,longEn))
   }
-  movement.setAttribute('aria-label',L('Joystick horizontal','Horizontal joystick'))
-  const hint=fight?L('Joystick pour bouger. Maintenez Saut ou Garde. Vif → Vif → Fort pour projeter. Fort → Super à pleine charge.',
-   'Move with the joystick. Hold Jump or Guard. Quick → Quick → Strong to launch. Strong → Super with a full meter.'):
+  movement.setAttribute('aria-label',fight?L('Joystick 8 directions','Eight-way joystick'):L('Joystick horizontal','Horizontal joystick'))
+  const hint=fight?L('↑ Saut · ↓ Garde · Diagonales pour avancer ou reculer en même temps.',
+   '↑ Jump · ↓ Guard · Use diagonals to move at the same time.'):
    L('Glissez le joystick à gauche ou à droite pour courir. Maintenez Saut pour sauter.',
     'Slide the joystick left or right to run. Hold Jump to jump.')
   for(const {box,label} of panels){

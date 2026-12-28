@@ -17,10 +17,11 @@ const kits=[
 // One low pass per Super. Keep each fighter's damage close to the
 // previous full volley. A stationary target loses exactly one segment.
 const superDamage=[26,22,29,25,30,32,28,28,30,27,28]
-const superWind=.29,superSpeed=980
+const superWind=.29
 names.push('Hallyday','Dion')
 kits.push([['Accord','Chord',68,7,.115,7],['Solo','Solo',82,17,.34,12],['Mur du son','Sound wall']],
  [['Vibrato','Vibrato',73,6,.11,5],['Crescendo','Crescendo',88,16,.36,9],['Note de cristal','Crystal note']])
+applyBallots()
 if(contenders)for(const i of contenders)if(i>=9)names[i]=cast[i][0].split(' ').at(-1)
 const sides=['#67e5ff','#ff8094'],selection=[0,8],cost=5,ground=193
 const bindings=[['KeyA','KeyD','KeyW','KeyS','KeyF','KeyG','KeyH'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyJ','KeyK','KeyL']]
@@ -66,8 +67,8 @@ function translateGame(){
  $('exit').textContent=contenders?'Arcade':L('Changer de duel','Select fighters')
  $('rules').textContent=(solo?L('Portez sept coups pour sortir du cauchemar. ','Land seven hits to wake up. '):'')+L('Gagnez deux manches. Coup rapide +1, lourd +2, bloqué +0. Super à 5 points.','Win two rounds. Quick hits earn 1 point, heavy hits 2, blocked hits 0. Super costs 5.')
  const tap=matchMedia('(any-pointer:coarse)').matches
- const sequence=tap?(solo?L('Vif → Vif → Fort','Quick → Quick → Strong'):L('Rapide → Rapide → Lourde','Quick → Quick → Heavy')):'F → F → G'+(solo?'':' / J → J → K')
- $('rules').textContent+=' Combo · '+sequence+L(' pour projeter. Enchaînez un coup lourd et un Super chargé pour un bonus.',' to launch. Chain a heavy hit into a charged Super for bonus damage.')
+ $('rules').textContent+=' '+L('Quart de cercle vers le rival pour foncer, vers l’arrière pour balayer. Inversez les flèches en changeant de côté. Super à pleine charge.','Roll toward your rival to dash or away to sweep. Mirror the arrows when you switch sides. Super requires a full meter.')
+ $('rules').append(document.createElement('br'),guideText(moveGuide(1,tap).join('   ·   ')))
  $('mouseHelp').textContent=L('Souris J1 · Déplacez le curseur dans le ring pour marcher. Clic gauche / droit / molette = rapide / lourde / super. Molette ↑ saut, ↓ garde.','P1 mouse · Move across the ring to walk. Left / right / middle click = quick / heavy / super. Scroll up to jump, down to guard.')
  $('keys').textContent=L('Déplacement · saut · garde · rapide / lourde / super','Move · jump · guard · quick / heavy / super')+' — '+L('J1','P1')+'  A/Q D · W/Z · S · F G H'+(solo?L(' ou ',' or '):'  |  '+sideName(1)+' ')+'← → · ↑ · ↓ · J K L'+'  |  P · Pause'
  training.translate()
@@ -83,7 +84,7 @@ function choose(){
  for(let i=0;i<2;i++){
   const card=$(i?'red':'blue'),id=selection[i]
   card.classList.toggle('current',selecting===i)
-  card.innerHTML='<canvas></canvas><small>'+sideName(i)+'</small><strong>'+cast[id][0]+'</strong>'+moves(i)+'<span class="hint">'+L('Super au sol · Sautez pour esquiver','Low Super · Jump to dodge')+'</span>'
+  card.innerHTML='<canvas></canvas><small>'+sideName(i)+'</small><strong>'+cast[id][0]+'</strong>'+moves(i)+'<span class="hint">'+'Combo · '+signature(id).finish+'</span>'
   card.onclick=()=>{selecting=i;choose()}
   use(card.firstChild,152,88);world(152,88,$('venue').value===''?id:venueId(),0,0);sprite(id,76,81,2.65,0,i?-1:1)
  }
@@ -128,7 +129,7 @@ function controls(){
    if(j>=2||(!solo&&!i))b.append(hint)
    b.id='pad'+i+j
    b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(code);b.classList.add('active')}
-   b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{held[code]=false;b.classList.remove('active')}
+   b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{releaseKey(code);b.classList.remove('active')}
    pad.append(b)
   })
   $('pads').append(pad)
@@ -157,7 +158,7 @@ function startRound(reset,train=false){
  $('intermission').close();$('setup').hidden=true;$('match').hidden=false
  if(reset){wins=[0,0];round=0}
  round++;time=45;intro=1;phase='fight';freeze=shake=elapsed=decision=0;ai={};held={};queue=[{},{}];objects=[];sparks=[];bursts=[]
- fighters=selection.map((id,i)=>({id,i,x:i?358:122,y:ground,vy:0,f:i?-1:1,hp:100,charge:0,chargedAt:null,stun:0,flash:0,guard:false,guardBuffer:0,jumpBuffer:0,pending:null,hits:0,lastHit:-2,chain:"",move:null,walk:0}))
+ fighters=selection.map((id,i)=>({id,i,x:i?358:122,y:ground,vy:0,f:i?-1:1,hp:100,charge:0,chargedAt:null,stun:0,flash:0,guard:false,path:[],guardBuffer:0,jumpBuffer:0,pending:null,hits:0,lastHit:-2,chain:"",move:null,walk:0}))
  if(nightmare){
   Object.assign(fighters[1],{id:null,target:nightmare,hp:dreamHits,x:265})
   fighters[0].x=215
@@ -170,13 +171,24 @@ $('launch').onclick=()=>begin(true)
 function stop(state,w=-1){
  releaseMouse()
  gestures.reset();phase=state;held={};queue=[{},{}]
- for(const a of fighters){a.guardBuffer=0;a.jumpBuffer=0;a.pending=null}
+ for(const a of fighters){a.path=[];a.guardBuffer=0;a.jumpBuffer=0;a.pending=null}
  down.clear()
  document.querySelectorAll('.pad .active').forEach(b=>b.classList.remove('active'))
  if(w>=0&&!nightmare)wins[w]++
  $('result').textContent=roundTitle()+(solo&&!nightmare&&!practicing?' · '+L(...levels[difficulty].names):'')
  $('winner').textContent=state==='pause'?'Pause':w<0?L('Égalité','Draw'):fighterName(fighters[w])+(state==='over'?L(' remporte le duel !',' wins the match!'):L(' gagne la manche',' takes the round'))
  $('tally').textContent=nightmare?fighterName(fighters[0])+' vs '+fighterName(fighters[1]):names[selection[0]]+'  '+wins.join(' – ')+'  '+names[selection[1]]
+ const help=$('comboHelp')
+ help.hidden=state!=='pause'
+ if(state==='pause'){
+  const touch=matchMedia('(any-pointer:coarse)').matches
+  const description=(solo?[fighters[0]]:fighters).map(a=>{
+   const [launch,finish,dash,sweep]=moveGuide(a.f,touch,a.i)
+   const style=signature(a.id)
+   return style.launch+' · '+launch+' / '+dash+'\n'+style.finish+' · '+finish+' / '+sweep
+  }).join('\n')+'\n'+L('Le Super nécessite une jauge pleine.','Super requires a full meter.')
+  help.replaceChildren(guideText(description))
+ }
  $('next').textContent=state==='pause'?L('Reprendre','Resume'):state==='over'?L('Revanche','Rematch'):L('Manche suivante','Next round')
  if(state==='over'){
   if(w===0||!solo)victoryTone()
@@ -207,7 +219,11 @@ function press(code){
   const j=list.indexOf(code)
   if(j===2)queue[i].jump=true
   if(j===3)queue[i].guard=true
-  if(j>=4)queue[i].attack=j-4
+  if(j>=0&&j<4)recordDirection(i)
+  if(j>=4){
+   queue[i].attack=j-4
+   queue[i].motion=readMotion(fighters[i],j-4)
+  }
  })
 }
 function keyCode(e){
@@ -265,12 +281,16 @@ window.onkeydown=e=>{
  highlight(code,true)
  press(code)
 }
+function releaseKey(code){
+ held[code]=false
+ for(let i=0;i<2;i++)if(bindings[i].slice(0,4).includes(code))recordDirection(i)
+}
 window.onkeyup=e=>{
  const id=e.code||e.key,code=down.get(id)
  if(!code)return
  down.delete(id)
  if(!Array.from(down.values()).includes(code)){
-  held[code]=false
+  releaseKey(code)
   highlight(code,false)
  }
 }
@@ -382,10 +402,12 @@ function input(a,b,dt){
  const keys=bindings[a.i],cmd=queue[a.i];queue[a.i]={}
  let dir=Number(!!held[keys[1]])-Number(!!held[keys[0]])
  if(a.i===0){
+  if(stick.x)dir=stick.x
   mouse.guard=Math.max(0,mouse.guard-dt)
   if(mouse.x!==null&&!dir&&Math.abs(mouse.x-a.x)>6)dir=Math.sign(mouse.x-a.x)
  }
- return {...cmd,dir,jump:cmd.jump||held[keys[2]]||(a.i===0&&gestures.jumpHeld()),guard:cmd.guard||held[keys[3]]||a.i===0&&mouse.guard>0}
+ const low=held[keys[3]]||!a.i&&(mouse.guard>0||stick.y===1)
+ return {...cmd,dir,jump:cmd.jump||held[keys[2]]||!a.i&&stick.y<0,guard:low||cmd.guard&&!cmd.motion}
 }
 function act(a,b,cmd,dt){
  a.stun-=dt;a.flash-=dt;a.guard=false;a.walk=0
@@ -404,7 +426,7 @@ function act(a,b,cmd,dt){
  // One buffered attack. On contact, cancel a quick into another quick or
  // a finisher, and either basic into Super. A miss has full recovery.
  if(cmd.guard)a.pending=null
- else if(cmd.attack!==undefined)a.pending={n:cmd.attack,until:elapsed+.24}
+ else if(cmd.attack!==undefined)a.pending={n:cmd.attack,motion:cmd.motion,until:elapsed+.24}
  if(a.pending?.until<elapsed)a.pending=null
  const next=a.pending?.n
  if(a.move?.connected&&a.move.t-a.move.wind>.055&&
@@ -417,21 +439,23 @@ function act(a,b,cmd,dt){
    a.x+=a.walk*97*dt
   }else{
    if((cmd.jump||a.jumpBuffer>0)&&a.y===ground){a.vy=-365;a.jumpBuffer=0}
-   const n=next
+   const n=next,motion=a.pending?.motion
    a.pending=null
    if(n!==undefined&&(n!==2||a.charge===cost)){
     if(n===2){
      a.charge=0;a.chargedAt=null
-     superSound(false)
+     superSound(false,a.id)
     }
-    const [,,reach,damage,startup,travel]=n===2?[0,0,0,0,superWind,0]:kits[a.id][n]
-    const launch=n===1&&a.chain.endsWith('00')&&elapsed-a.lastHit<.6
+    let [,,reach,damage,startup,travel]=n===2?[0,0,0,0,superWind,0]:kits[a.id][n]
+    if(motion==='dash'){travel+=45;damage+=3;startup=.16}
+    if(motion==='sweep'){reach+=24;damage+=3;startup=.28}
+    const launch=n===1&&(a.chain.endsWith('00')||a.chain.endsWith('D'))&&elapsed-a.lastHit<.6
     const wind=n===2?startup:startup*(launch ? .48 : .77)
     // A slower projectile keeps the combo if it was fired in time.
     const linkedAt=n===2&&elapsed-a.lastHit<.5&&a.chain.endsWith('1')?a.lastHit:null
     a.repeat=n===a.lastAttack&&elapsed-a.lastTime<1.4?a.repeat+1:1
     a.lastAttack=n;a.lastTime=elapsed
-    a.move={n,reach,damage,wind,travel,linkedAt,t:0,sent:false}
+    a.move={n,motion,reach,damage,wind,travel,linkedAt,t:0,sent:false}
    }else{a.walk=cmd.dir;a.x+=a.walk*walkSpeed*dt}
   }
  }
@@ -453,7 +477,7 @@ function release(a,m){
  }
  // A jump clears this lane from ~0.07 to 0.76 s. Even at opposite
  // walls the back edge passes by 0.74 s, including the wind-up.
- objects.push({...shot,type:'super',x:a.x+a.f*16,y:ground-12,vx:superSpeed*a.f,
+ objects.push({...shot,type:'super',x:a.x+a.f*16,y:ground-12,vx:signature(a.id).speed*a.f,
   w:32,h:20,damage:superDamage[a.id],life:.52})
 }
 function chargeSuper(fighter,points){
@@ -488,16 +512,21 @@ function hit(o,b){
   a.lastHit=elapsed
   if(!follow)a.chain=''
   if(!o.move?.connected){
-   a.chain=(a.chain+o.n).slice(-3)
+   a.chain=(a.chain+(o.move?.motion==='dash'?'D':o.n)).slice(-3)
    if(o.move)o.move.connected=true
-   if(a.chain==='001'){
+   const style=signature(a.id)
+   if(o.move?.motion==='sweep'){
+    a.finish=L('Balayage','Sweep')
+    if(!fixed)b.vy=-116
+    comboBurst('sweep',a,b)
+   }else if(a.chain==='001'||a.chain.endsWith('D1')){
     power+=6
-    if(!fixed)b.vy=-225
-    a.finish=L('DÉCOLLAGE','LAUNCH')
+    if(!fixed)b.vy=-style.lift
+    a.finish=style.launch
     comboBurst('launch',a,b)
    }else if(a.chain.endsWith('12')){
     power+=8
-    a.finish='SUPER COMBO'
+    a.finish=style.finish
     comboBurst('stampede',a,b)
    }else a.finish=''
   }
@@ -510,7 +539,7 @@ function hit(o,b){
  const damage=fixed?1:blocked?Math.max(1,Math.floor(power*.15)):power
  b.hp=Math.max(0,b.hp-damage)
  if(!blocked){
-  if(o.n<2)chargeSuper(a,o.n+1)
+  if(o.n<2)chargeSuper(a,o.n+1+(o.move?.motion?1:0))
   // Late heavy swings can trade with a jab. They still take full damage.
   const trade=o.n===0&&b.move?.n===1&&!b.move.sent&&b.move.t>=b.move.wind*.55
   if(!trade){
@@ -634,7 +663,7 @@ function paint(){
  let lowerSpace=39
  if(compact&&viewportHeight){
   const overlay=document.querySelector('.retroFight')
-  lowerSpace=mobile?Math.min(66,(viewportHeight-overlay.offsetTop-8)*height/viewportHeight):44
+  lowerSpace=mobile?Math.min(64,Math.max(48,(viewportHeight-overlay.offsetTop+2)*height/viewportHeight)):44
  }
  const floorTop=height-lowerSpace
  const projection=floorTop/ground
@@ -672,6 +701,7 @@ function paint(){
   c.save();c.translate(0,y);c.scale(1,1/projection);c.translate(0,-y)
   const swing=m?Math.min(1,m.t/m.wind):0
   const lean=m?(m.sent?6:-4)*swing*a.f:0
+  if(m?.motion)motionTrail(a,m)
   if(a.guard||m?.n===2){
    c.beginPath();c.arc(x,y-25,33,0,Math.PI*2);c.strokeStyle=a.guard?k:'#ffcd55';c.lineWidth=2;c.stroke()
   }
@@ -682,7 +712,7 @@ function paint(){
   c.filter='none'
   if(a.guard)box(x+a.f*23,y-43,4,38,k)
   if((m||a.guard)&&y*projection>hudHeight+62){
-   const label=m?moveName(a.id,m.n):L('Garde','Guard')
+   const label=m?.motion==='dash'?L('Percée','Dash'):m?.motion==='sweep'?L('Balayage','Sweep'):m?moveName(a.id,m.n):L('Garde','Guard')
    const width=label.length*6+10,bx=Math.max(width/2,Math.min(480-width/2,x))
    const top=Math.max(y-73,hudHeight+y*(1-projection))
    box(bx-width/2,top,width,14,ink);textAt(label,bx,top+10,10,m?.n===2?'#ffda75':k)
@@ -716,7 +746,7 @@ function loop(now){
  }
  stamp=now;requestAnimationFrame(loop)
 }
-const gestures=touchControls(ring,true,bindings[0],code=>held[code]=false,()=>phase==='fight')
+const gestures=touchControls(ring,true,bindings[0],releaseKey,()=>phase==='fight',steerFight)
 const training=practiceMenu(true,()=>begin(true,true),()=>begin(true))
 if(contenders){
  selection.splice(0,2,...contenders)

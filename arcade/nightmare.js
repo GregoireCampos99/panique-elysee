@@ -3,12 +3,12 @@
 const dreamHits=7
 const nightmares=[
  ['vest','Gilet jaune','Yellow vest','Même en rêve, le rond-point est bloqué par un gilet jaune !','Even in my dreams a yellow vest blocks the roundabout!'],
- ['worm','Ver de pomme','Apple worm','Un ver vient de dévorer mon programme agricole !','A worm just ate my entire farm policy!'],
- ['storm','Orage','Raincloud','Le seul qui me suit partout, c’est ce fichu nuage.','My only loyal follower is that raincloud.'],
- ['radar','Radar','Speed camera','Un radar vient de me flasher en plein discours !','A speed camera just caught me talking too fast!'],
+ ['handbag','Bernadette Chirac','Bernadette Chirac','Maman ! Pose ce sac, Bernadette. J’ai gardé les tickets du restaurant !','Maman! Put the bag down, Bernadette. I kept the restaurant receipts!'],
+ ['memoir','Valérie Trierweiler','Valérie Trierweiler','Valérie Trierweiler ? Oh non… Elle a écrit un tome deux !','Valérie Trierweiler? Oh no… She’s written a sequel!'],
+ ['judge','Le juge','The judge','Un juge sur la ligne d’arrivée ? Je vais faire un tour de plus.','A judge at the finish line? I’ll run another lap.'],
  ['flag','Drapeau UE','EU flag','Même mes chats veulent un passeport européen !','Even my cats want EU passports!'],
  ['teacher','Prof d’histoire','History teacher','Même mon prof d’histoire a rayé mon nom pour écrire « Sarah » !','Even my history teacher crossed out my name and wrote “Sarah”!'],
- ['washer','Sarkozy','Sarkozy','Oh non. Sarkozy a encore branché son Kärcher sur ma machine à café !','Oh no. Sarkozy hooked his pressure washer up to my coffee machine again!'],
+ ['washer','Sarkozy','Sarkozy','Sarkozy ! J’ai été relaxé dans Clearstream. Tu veux faire appel de mes rêves ?','Sarkozy! I was acquitted in the Clearstream case. Are you appealing my dreams too?'],
  ['review','Critique','Film critic','Une seule étoile pour mon festival de promesses ?','One star for my festival of promises?'],
  ['mute','Micro coupé','Muted mic','Qui a osé couper le micro du peuple ?','Who dared mute the voice of the people?'],
  ['fire','Extincteur','Extinguisher','Qui a invité un extincteur à mon concert ?','Who let a fire extinguisher into my concert?'],
@@ -45,6 +45,32 @@ function drawNemesis(art,x,y,scale){
  }
  for(const d of [-1,1])panel(d*4-2,-4,5,3,'#595277')
  switch(art){
+ case 'handbag':
+  // A pearl-handled handbag with a long restaurant receipt.
+  for(let j=0;j<=8;j++){
+   const u=Math.round(Math.cos(j*Math.PI/8)*7),v=-17-Math.round(Math.sin(j*Math.PI/8)*8)
+   disc(u,v,2,ink);disc(u,v,1,white)
+  }
+  panel(6,-23,6,13,white)
+  for(let j=0;j<3;j++)box(7,-22+j*2,4,1,'#875244')
+  panel(-10,-17,21,14,'#912449');panel(-9,-17,19,7,'#d64660')
+  box(-9,-17,19,2,gold);panel(-1,-18,3,3,gold)
+  eyes(-13);box(-3,-6,7,1,gold);break
+ case 'memoir':
+  // The sequel carries a red bookmark and an editor’s pen.
+  panel(-10,-23,19,20,'#cb2c56');panel(-8,-22,17,3,cream)
+  box(-7,-20,16,1,'#edbc95');box(-7,-19,17,16,white)
+  box(-10,-18,3,15,'#b91644');box(-6,-18,15,2,red)
+  box(4,-6,3,5,red);eyes(-14)
+  box(-3,-8,7,1,ink);box(-2,-7,1,2,ink);box(2,-7,1,2,ink)
+  panel(11,-22,2,14,blue);box(11,-21,2,3,gold);box(11,-8,2,3,gold);break
+ case 'judge':
+  panel(-9,-18,19,15,'#303054');panel(-7,-23,15,6,'#363657')
+  box(-9,-19,19,2,red);box(-7,-21,15,1,gold)
+  box(-8,-16,17,7,'#ae9fe2');eyes(-15)
+  box(-4,-9,9,2,white);box(-2,-7,5,4,white)
+  panel(10,-18,2,13,'#be7142');panel(7,-20,8,5,'#874431')
+  box(9,-20,1,5,gold);box(13,-20,1,5,gold);break
  case 'vest':
   panel(-10,-16,21,13,'#e9ff13')
   for(const d of [-1,1]){

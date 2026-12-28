@@ -69,7 +69,7 @@ body.gestures #run #hud{background:linear-gradient(#100d2b9c,transparent)}
 }
 .fixedPad .retroFight{
  bottom:max(42px,env(safe-area-inset-bottom));
- grid-template:repeat(2,var(--cap))/repeat(6,1fr);
+ grid-template:var(--cap)/repeat(3,var(--cap));
  border-radius:38%;background:#3530639c;
 }
 .fixedPad button{
@@ -96,11 +96,9 @@ body.gestures #run #hud{background:linear-gradient(#100d2b9c,transparent)}
 .fixedPad .retroMove[data-direction="1"] span:nth-child(2){color:#ffd96b}
 .fixedPad .act2{background:#e4dff0}
 .fixedPad .retroActions:not(.retroFight) .act2{background:#6fdbb6}
-.fixedPad .retroFight .act2{grid-area:jump}
 .fixedPad .act4{grid-area:quick;background:#e3deec}
 .fixedPad .act6{grid-area:super;background:#74dbb3;font-size:clamp(10px,2.8vmin,13px)}
 .fixedPad .act5{grid-area:heavy;background:#ff888d}
-.fixedPad .act3{grid-area:guard;background:#f8cf66}
 .fixedPad button.pressed{opacity:1;transform:translateY(2px);box-shadow:0 1px #16132c,inset 0 2px #0003}
 .fixedPad .act6:disabled{opacity:.55}
 .fixedPad .act6:enabled{outline:2px solid #b8ffd6;outline-offset:-3px}
@@ -198,24 +196,31 @@ body.gestures #match #pause:before{
  background:linear-gradient(#fff1bc,#fff1bc) 14px 4px/3px 11px no-repeat,
             linear-gradient(#fff1bc,#fff1bc) 20px 4px/3px 11px no-repeat,#160f28de
 }
-body.gestures.training #match #leavePractice{position:absolute;top:-1px;right:1%;min-height:34px}
+body.gestures.training #match #leavePractice{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);min-height:44px}
 body.gestures #match .fixedPad{--cap:clamp(55px,min(16vmin,10dvmax),74px)}
 body.gestures #match .retroMove{
- left:calc(10px + var(--fight-inset));width:calc(2.15 * var(--cap));height:calc(1.75 * var(--cap));
- bottom:calc(9px + env(safe-area-inset-bottom));border-radius:50%;
- background:radial-gradient(ellipse,#141332bb 32%,#2a24499c 34% 56%,#100e27aa 57% 65%,transparent 66%);
- border:none;box-shadow:none;color:#ffe889;font-size:21px
+ left:calc(10px + var(--fight-inset));width:calc(2 * var(--cap));height:calc(2 * var(--cap));
+ bottom:calc(5px + env(safe-area-inset-bottom));border-radius:50%;
+ background:radial-gradient(circle,#0f0d23ab 44%,#504879aa 45%,#14132aca 48% 68%,#a397c699 69%);
+ border:2px solid #c8bdec88;box-shadow:0 3px 0 #120f2da6;color:#ffe889
 }
-body.gestures #match .retroMove:before{width:72%;left:14%;background:#0e0b23aa}
+body.gestures #match .retroMove:before{display:none}
+#match .retroMove i{
+ position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;
+ border:6px solid transparent;border-right:0;border-left:9px solid #fff1c9c9;
+ transform:translate(-50%,-50%) rotate(var(--angle)) translateX(calc(.79 * var(--cap)))
+}
+#match .retroMove i.lit{border-left-color:#ffc631;filter:drop-shadow(0 0 4px #ff8411)}
 body.gestures #match .retroMove b{
+ transform:translate(calc(-50% + var(--travel,0px)),calc(-50% + var(--rise,0px)));
  width:var(--cap);height:var(--cap);border:2px solid #ffd9bfbc;
  background:radial-gradient(circle at 32% 24%,#fff8f1 0%,#ffaf91 9%,#ef513ee6 35%,#9e1938e3 69%,#380e29eb 90%);
  box-shadow:0 4px 0 #100f2399,0 0 15px #ff815263;z-index:2
 }
 body.gestures #match .retroFight{
- grid-template-areas:". jump jump super super ." "quick quick heavy heavy guard guard";
- width:calc(3 * var(--cap) + 16px);gap:5px;padding:2px;border:0;background:none;box-shadow:none;
- bottom:calc(6px + env(safe-area-inset-bottom));right:calc(12px + var(--fight-inset))
+ grid-template-areas:"quick heavy super";
+ width:calc(3 * var(--cap) + 14px);gap:5px;padding:2px;border:0;background:none;box-shadow:none;
+ bottom:calc(17px + env(safe-area-inset-bottom));right:calc(12px + var(--fight-inset))
 }
 body.gestures #match .retroFight button{
  width:100%;background:radial-gradient(ellipse at 46% 12%,#ffffff6e,transparent 55%),var(--dye);
@@ -224,10 +229,8 @@ body.gestures #match .retroFight button{
  border:2px solid #fff8e8c9;box-shadow:inset 0 0 0 3px #14132e4d,inset 0 -6px #14132e2b,0 3px #0d0d278c;
  border-radius:50%;opacity:.9
 }
-#match .act2{--dye:#6852d5}
 #match .act4{--dye:#14965d}
 #match .act5{--dye:#db384e}
-#match .act3{--dye:#167dd8}
 #match .act6{--dye:#886424}
 body.gestures #match .retroFight .act6:disabled{opacity:.73;color:#ffe7a3;border-color:#ffdd8d}
 body.gestures #match .retroFight .act6:enabled{background:#ffdb39;color:#251532;text-shadow:none;box-shadow:0 0 20px #ffbb3c,inset 0 -5px #ef8d30}
