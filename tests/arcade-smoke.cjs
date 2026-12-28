@@ -26,6 +26,11 @@ const {run:g}=context(false)
 console.log('course',g(`use(stage,W,H);p={x:25,y:179,dir:1,hp:3,extra:1,ground:true,grace:.1,buffer:0,shield:0,vx:0,vy:0};clock=cam=0;checkpoint=25;checkpointY=floor;points=0;shots=[];particles=[];buildRoute();enemy=makeLevelBoss();draw();({floor,arenaFloor,platforms:blocks.length,heights:[...new Set(blocks.map(b=>b[1]))],prizes:prizes.length,traps:traps.length,flags})`))
 assert(g('arenaFloor<floor && prizes.length===2 && blocks.length>=13 && springs.length===2'))
 assert(g('traps.every(t=>blocks.some(([x,y,w])=>t.y===y&&t.x>x&&t.x+t.width<=x+w))'))
+// A runner above the descent can see both their sprite and the lower roof.
+assert(g(`{p.x=650;p.y=18;const offset=courseCameraY();p.y+offset>=36&&160+offset<=H-29}`))
+// The deep shaft floor should not drag the camera away from the upper exit.
+assert(g(`{level=2;buildRoute();p.x=902;p.y=-117;const offset=courseCameraY();offset===100-p.y&&-105+offset<H-29}`))
+g('level=1;buildRoute()')
 g('active=true;p.x=arena+10;p.y=arenaFloor;p.ground=true;p.vx=0;p.vy=0;tick(1/120)')
 assert(g('enemy.seen && checkpointY===arenaFloor'))
 // All heroes, including the shortest jump, use the spring's lift to reach
@@ -118,7 +123,7 @@ console.log('all combat tests OK')
 
 // Both languages use the same fresh URLs while retaining parameters.
 const library=fs.readFileSync('arcade/library.js','utf8'),race=fs.readFileSync('race.js','utf8')
-assert(library.includes("fight.html?controls=dock1")&&library.includes("v=38&lang='+L('fr','en')"))
-assert(race.includes("game=course&controls=hold&v=38")&&race.includes("'#final='+ids.join(',')"))
-assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=38'))
+assert(library.includes("fight.html?controls=dock1")&&library.includes("v=39&lang='+L('fr','en')"))
+assert(race.includes("game=course&controls=hold&v=39")&&race.includes("'#final='+ids.join(',')"))
+assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=39'))
 console.log('French and English release links OK')

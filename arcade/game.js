@@ -9,7 +9,7 @@ if(simulation){
   url.searchParams.set('lang',e.data.arcadeLanguage)
   history.replaceState(null,'',url)
  })
- frame.title='Panique à l’Élysée !';frame.src='../?v=38&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
+ frame.title='Panique à l’Élysée !';frame.src='../?v=39&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
 }else document.querySelector('main').hidden=false
 
 let hero=0,rival=1,picking=false,active=false,paused=false,keys={},p,enemy,blocks,votes,mobs,shots,checkpoint,checkpointY,cam,clock,points,particles
@@ -796,6 +796,19 @@ function drawLevelBoss(e){
   box(e.x-1,arenaFloor-39,3,3,cream)
  }
 }
+function courseCameraY(){
+ const follow=Math.max(0,100-p.y)
+ let offset=follow
+ for(const [x,y,w] of blocks){
+  const ahead=x-p.x,behind=p.x-(x+w)
+  const drop=y-p.y
+  // Keep nearby landing surfaces above the bottom of the view. Ease out
+  // distant roofs and deep drops so they cannot pull focus off a climb.
+  const weight=Math.max(0,Math.min(1,(175-ahead)/65,(35-behind)/27,(210-drop)/45))
+  offset=Math.min(offset,follow-Math.max(0,y+follow-(H-29))*weight)
+ }
+ return Math.max(36-p.y,offset)
+}
 function draw(){
  world(W,H,rival,cam,clock)
  if(level===2){
@@ -807,7 +820,7 @@ function draw(){
    c.fillStyle=beam;c.beginPath();c.moveTo(x,32);c.lineTo(x-39,178);c.lineTo(x+44,178);c.fill()
   }
  }
- const camY=Math.max(0,120-p.y)
+ const camY=courseCameraY()
  c.save();c.translate(-Math.round(cam),Math.round(camY))
  if(level===2){
   palace(arena+140,arenaFloor,rival)
