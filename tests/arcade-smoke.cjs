@@ -75,14 +75,41 @@ console.log('Mélenchon fall',combat(8,2,`fighters[0].charge=5;queue[0]={attack:
 assert(f('fighters[1].fall>0'))
 console.log('Riner Ippon',combat(12,2,`fighters[0].chain="00";fighters[0].lastHit=0;queue[0]={attack:1};for(let j=0;j<35;j++)step(1/120);({toss:fighters[1].toss,hp:fighters[1].hp,finish:fighters[0].finish})`))
 assert(f('fighters[1].toss && fighters[0].finish==="Ippon"'))
-console.log('Hollande KO',combat(2,12,`fighters[1].hp=5;queue[0]={attack:0};for(let j=0;j<30;j++)step(1/120);paint();({hp:fighters[1].hp,knockout,winner:koScene.winner,blood:koScene.blood.length})`))
-assert(f('koScene?.winner===0 && knockout>2 && koScene.blood.length===32'))
+// Riner's arms are physically anchored at the shoulders, and strikes are
+// drawn/collide at chest height rather than the waist.
+for(const kind of ['quick','heavy','throw','talk','guard']){
+ const arms=f(`judokaArms({kind:'${kind}',reach:1})`)
+ assert(arms.every(a=>a.shoulder[1]===-21&&a.hand[1]<=-15))
+ if(['quick','heavy','throw'].includes(kind))assert(arms[1].hand[0]>=20)
+}
+for(const n of [0,1]){
+ const strike=combat(12,2,`{const a=fighters[0],m={n:${n},reach:kits[12][${n}][2],damage:8};release(a,m);const o=objects.at(-1);({y:o.y,height:o.h,kind:rinerPose({...a,move:{n:${n},t:.2,wind:.2,sent:true}},fighters[1]).kind})}`)
+ assert(strike.y<=193-40&&strike.kind===(n?'heavy':'quick'))
+}
+console.log('Hollande KO',combat(2,12,`fighters[1].hp=5;queue[0]={attack:0};for(let j=0;j<30;j++)step(1/120);paint();({hp:fighters[1].hp,knockout,winner:koScene.winner,blood:koScene.blood.length,hit:koScene.impacts[0]})`))
+assert(f('koScene?.winner===0 && knockout>3 && koScene.blood.length===32 && koScene.impacts[0].n===0'))
+assert(f('fighters[1].koPath.to>fighters[1].koPath.from'))
+f('for(let j=0;j<35;j++)step(1/120);paint()')
+assert(f('fighters[1].y<ground && fighters[1].x>fighters[1].koPath.from'))
 f('for(let j=0;j<180;j++)step(1/120);paint()')
+assert(f('fighters[1].y===ground && fighters[1].x===fighters[1].koPath.to && koScene.age>koParty && fighters[1].hp===0'))
+// Fatality tracks actual fatal attacks, including the Ippon grab and a super.
+console.log('Riner fatal Ippon',combat(12,2,`fighters[1].hp=5;fighters[0].chain="00";fighters[0].lastHit=0;queue[0]={attack:1};for(let j=0;j<35;j++)step(1/120);paint();({winner:koScene?.winner,type:koScene?.impacts[0].type,path:fighters[1].koPath})`))
+assert(f('koScene?.impacts[0].type==="grab" && fighters[1].koPath.arc===79'))
+console.log('Sarkozy fatal super',combat(3,2,`fighters[1].hp=5;fighters[0].charge=5;queue[0]={attack:2};for(let j=0;j<90;j++)step(1/120);paint();({winner:koScene?.winner,attack:koScene?.impacts[0].n})`))
+assert(f('koScene?.winner===0 && koScene.impacts[0].n===2'))
+// Right-side wins use their real impact direction; held inputs do not
+// damage either fighter during the scripted finishing sequence.
+combat(2,12,`fighters[0].hp=5;queue[1]={attack:0};for(let j=0;j<40;j++)step(1/120)`)
+assert(f('koScene?.winner===1 && koScene.impacts[0].dir===-1 && fighters[0].koPath.to<fighters[0].koPath.from'))
+// Practice never triggers fatalities, and its fighters recover health.
+f(`startRound(true,true);intro=0;fighters[0].x=190;fighters[1].x=245;fighters[1].hp=1;queue[0]={attack:0};for(let j=0;j<45;j++)step(1/120)`)
+assert(f('!koScene && fighters[1].hp>0'))
 console.log('all combat tests OK')
 
 // Both languages use the same fresh URLs while retaining parameters.
 const library=fs.readFileSync('arcade/library.js','utf8'),race=fs.readFileSync('race.js','utf8')
-assert(library.includes("fight.html?controls=dock1")&&library.includes("v=35&lang='+L('fr','en')"))
-assert(race.includes("game=course&controls=hold&v=35")&&race.includes("'#final='+ids.join(',')"))
-assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=35'))
+assert(library.includes("fight.html?controls=dock1")&&library.includes("v=36&lang='+L('fr','en')"))
+assert(race.includes("game=course&controls=hold&v=36")&&race.includes("'#final='+ids.join(',')"))
+assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=36'))
 console.log('French and English release links OK')

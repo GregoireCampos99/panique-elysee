@@ -81,7 +81,27 @@ const mascotNames=[
  ['L’Avenir en commun','A Future in Common']
 ]
 mascotNames.push(['Guitare électrique','Electric guitar'],['Micro de cristal','Crystal mic'])
-function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
+// Local arm endpoints relative to the judoka's actual shoulders. The same
+// geometry drives quick grips, sweeping arm strikes, throws and idle guards.
+function judokaArms(pose){
+ const t=Math.max(0,Math.min(1,pose?.reach||0)),kind=pose?.kind
+ if(kind==='throw')return [
+  {shoulder:[-7,-21],elbow:[2,-24-4*t],hand:[8+12*t,-23-3*t]},
+  {shoulder:[7,-21],elbow:[12+4*t,-17-3*t],hand:[14+9*t,-18-4*t]}]
+ if(kind==='heavy')return [
+  {shoulder:[-7,-21],elbow:[-12,-19],hand:[-9,-15]},
+  {shoulder:[7,-21],elbow:[11+4*t,-24+4*t],hand:[12+12*t,-26+7*t]}]
+ if(kind==='quick')return [
+  {shoulder:[-7,-21],elbow:[-12,-18],hand:[-8,-16]},
+  {shoulder:[7,-21],elbow:[11+4*t,-19],hand:[12+12*t,-19]}]
+ if(kind==='talk'||kind==='guard')return [
+  {shoulder:[-7,-21],elbow:[-12,-19],hand:[-13,-25]},
+  {shoulder:[7,-21],elbow:[12,-19],hand:[13,-25]}]
+ return [
+  {shoulder:[-7,-21],elbow:[-11,-17],hand:[-12,-15]},
+  {shoulder:[7,-21],elbow:[11,-17],hand:[12,-15]}]
+}
+function sprite(id,x,y,s=1,step=0,dir=1,boss=false,pose=null){
  const a=cast[id][3],gold='#ffcd45',red='#ed3c50',white='#fffae1'
  c.save();c.translate(Math.round(x),Math.round(y));c.scale(dir*s,s)
  const rect=box
@@ -122,15 +142,24 @@ function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
     box(d*4-3+shift,-11,2,9,fold)
     panel(d*5-3+shift,-3,6,2,skin)
    }
-   // The crossed lapels, tied black belt and compact bent sleeves establish
-   // the judoka silhouette without exaggerating the face or physique.
+   // Rear sleeve, torso, then foreground sleeve. Actual shoulders anchor
+   // every pose; both fists remain visibly above the belt and trousers.
+   const arms=judokaArms(pose)
+   function arm({shoulder,elbow,hand}){
+    const points=[]
+    for(const [from,to] of [[shoulder,elbow],[elbow,hand]]){
+     const count=Math.max(1,Math.ceil(Math.hypot(to[0]-from[0],to[1]-from[1])))
+     for(let i=0;i<=count;i++)points.push([Math.round(from[0]+(to[0]-from[0])*i/count),Math.round(from[1]+(to[1]-from[1])*i/count)])
+    }
+    for(const [x,y] of points)rect(x-3,y-3,7,7,ink)
+    for(const [x,y] of points)rect(x-2,y-2,5,5,gi)
+    for(const [x,y] of points)rect(x-1,y+1,4,1,fold)
+    panel(Math.round(hand[0])-2,Math.round(hand[1])-2,5,4,skin)
+    rect(Math.round(hand[0])-1,Math.round(hand[1])-2,3,1,light)
+   }
+   arm(arms[0])
    panel(-9,-23,18,14,gi)
    box(-8,-22,3,12,fold);box(6,-21,2,11,fold)
-   for(const d of [-1,1]){
-    panel(d*9-2,-22,5,6,gi)
-    panel(d*10-2,-17,5,4,fold)
-    panel(d*11-2,-15,4,3,skin)
-   }
    for(let j=0;j<9;j++){
     box(-6+j,-23+j,3,2,seam)
     box(5-j,-23+j,2,2,'#fff')
@@ -145,6 +174,7 @@ function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
    box(-5,-30,2,5,light);box(4,-30,2,5,shade);box(-4,-25,8,1,skin)
    box(-3,-29,1,1,ink);box(3,-29,1,1,ink)
    box(0,-28,1,1,shade);box(-1,-26,3,1,shade)
+   arm(arms[1])
   }else if(id===13){
    disc(10,-14,6,ink);disc(10,-14,4,gold);disc(10,-14,2,ink)
    panel(-10,-21,20,16,'#295ed3');panel(-12,-6,24,3,white)
@@ -180,7 +210,7 @@ function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
    rect(10*d,-18,1,6+offset,ink);panel(10*d-3,-13+offset,7,2,gold)
   }
  }else if(id===2){
-  // Sealed Flanby cup: wide blue foil lid, translucent ribbed plastic,
+  // Sealed Flashy custard cup: wide blue foil lid, translucent ribbed plastic,
   // yellow custard fading into a dark caramel layer at the narrower base.
   const wobble=Math.round(step*.65)
   const shades=['#fff0aa','#fce19a','#e9b75d','#dd9947','#bc6c32','#88482d','#522e2b']
@@ -211,9 +241,9 @@ function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
   rect(-15+wobble,-24,31,2,'#e5f4f6')
   rect(-14+wobble,-23,29,1,'#a6cddd')
   rect(12+wobble,-28,3,3,'#f7d188')
-  // Compact hand-pixelled lettering, never mirrored when the mascot turns.
+  // Original FLASHY lid lettering, never mirrored when the mascot turns.
   c.save();c.translate(wobble,0);c.scale(dir,1)
-  const lidLetters=[['111','100','110','100'],['100','100','100','111'],['010','101','111','101'],['101','111','111','101'],['110','101','110','111'],['101','101','010','010']]
+  const lidLetters=[['111','100','110','100'],['100','100','100','111'],['010','101','111','101'],['111','100','011','111'],['101','111','101','101'],['101','101','010','010']]
   for(let i=0;i<lidLetters.length;i++)for(let row=0;row<4;row++)for(let col=0;col<3;col++)if(lidLetters[i][row][col]==='1')rect(-11+i*4+col,-28+row,1,1,'#f44c40')
   c.restore()
   // Friendly pixel face over the cup, not a human face or an unwrapped flan.

@@ -32,7 +32,7 @@ const sides=['#67e5ff','#ff8094'],selection=[0,8],cost=5,ground=193
 const bindings=[['KeyA','KeyD','KeyW','KeyS','KeyF','KeyG','KeyH'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyJ','KeyK','KeyL']]
 let selecting=0,solo=true,phase='select',wins,round,fighters,objects,sparks,held={},queue=[],time,intro,freeze,stamp,elapsed,decision,ai,shake
 let nightmare=null,knockout=0,koScene=null
-const koDuration=2.6
+const koDuration=3.8,koHold=.14,koLand=.78,koParty=1.05
 const rosterIds=[0,1,2,3,4,5,6,7,8,12,13]
 const walkSpeed=175
 // Only the CPU's reaction intervals, reads, damage and follow-up odds vary.
@@ -557,7 +557,8 @@ function release(a,m){
    return
   }
   const w=m.reach-16
-  objects.push({...shot,type:'strike',x:a.x+a.f*w/2,y:a.y-(m.n?26:23),w,h:m.n?36:22,damage:m.damage,life:.105})
+  const judoka=a.id===12&&!cast[a.id].badge
+  objects.push({...shot,type:'strike',x:a.x+a.f*w/2,y:a.y-(judoka?m.n?40:41:m.n?26:23),w,h:judoka?m.n?36:30:m.n?36:22,damage:m.damage,life:.105})
   return
  }
  if(a.id===6&&!cast[a.id].badge){
@@ -649,6 +650,10 @@ function hit(o,b){
  if(solo&&a.i===1)power=Math.round(power*levels[difficulty].damage)
  if(o.n===2)superImpact(b,a,blocked)
  const damage=fixed?1:blocked?Math.max(1,Math.floor(power*.15)):power
+ if(b.hp>0&&b.hp<=damage&&!practicing){
+  const dir=Math.sign(b.x-a.x)||a.f
+  b.finalImpact={by:a.i,n:o.n,type:o.type||(a.immune>0?'spin':'strike'),x:b.x,y:b.y-25,dir,blocked}
+ }
  b.hp=Math.max(0,b.hp-damage)
  if(!blocked){
   if(o.n<2)chargeSuper(a,o.n+1+(o.move?.motion?1:0)+(link?.meter||0))
@@ -669,7 +674,7 @@ function hit(o,b){
  if(launched)comboBurst('launch',a,b)
  freeze=blocked?.018:o.n===0?.028:o.n===2?.08:.052
  shake=blocked||reducedMotion.matches?0:o.n===2?7:fixed?0:o.n===0?2:4
- for(let i=0;i<12;i++)sparks.push({x:b.x,y:b.y-25,vx:Math.random()*260-130,vy:Math.random()*250-150,t:.22,color:blocked?'#98faff':i%2?cream:'#ff9345'})
+ for(let i=0;i<12;i++)sparks.push({x:b.x,y:b.y-(a.id===12&&!cast[a.id].badge?34:25),vx:Math.random()*260-130,vy:Math.random()*250-150,t:.22,color:blocked?'#98faff':i%2?cream:'#ff9345'})
 }
 function advanceShot(o,dt){
  o.age+=dt;o.x+=o.vx*dt
@@ -693,13 +698,30 @@ function step(dt){
  for(const fx of bursts)fx.age+=dt
  if(bursts.length)bursts=bursts.filter(fx=>fx.age<fx.life)
  if(knockout>0){
-  // Finish a winning pass during the KO without reopening combat.
-  for(const o of objects)advanceShot(o,dt)
-  objects=objects.filter(keepShot)
-  for(const v of fighters)if(v.toss)tossStep(v,dt)
-  if(koScene){koScene.age+=dt;for(const q of koScene.blood){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=250*dt;if(q.y>=ground-1){q.y=ground-1;q.vy=0;q.vx=0}}}
-  for(const q of sparks){q.x+=q.vx*dt;q.y+=q.vy*dt;q.t-=dt}
-  sparks=sparks.filter(q=>q.t>0)
+  const oldAge=koScene?.age||0
+  if(koScene)koScene.age+=dt
+  if(koScene?.age>=koHold){
+   // The last damaging hit has already connected. No attack checks run here.
+   // Let the actual winning projectile/vehicle finish its pass.
+   for(const o of objects)advanceShot(o,dt)
+   objects=objects.filter(keepShot)
+   for(const v of fighters){
+    if(v.hp===0){
+     const k=v.koPath,t=Math.max(0,Math.min(1,(koScene.age-koHold)/(koLand-koHold)))
+     const u=1-(1-t)**1.3
+     v.x=k.from+(k.to-k.from)*u
+     v.y=k.startY+(ground-k.startY)*t-(reducedMotion.matches?0:k.arc*4*t*(1-t))
+     if(t===1){v.y=ground;v.toss=null}
+    }else if(v.move&&!v.move.flight)v.move.t=Math.min(v.move.wind+.4,v.move.t+dt)
+   }
+   for(const q of koScene.blood){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=250*dt;if(q.y>=ground-1){q.y=ground-1;q.vy=0;q.vx=0}}
+   if(oldAge<koLand&&koScene.age>=koLand){
+    beep(68,.18)
+    for(const v of fighters)if(!v.hp)for(let i=0;i<15;i++)sparks.push({x:v.x,y:ground-2,vx:(rand(i+13)-.5)*190,vy:-rand(i+22)*105,t:.36,color:i%2?'#ffd88b':'#f45b68'})
+   }
+   for(const q of sparks){q.x+=q.vx*dt;q.y+=q.vy*dt;q.t-=dt}
+   sparks=sparks.filter(q=>q.t>0)
+  }
   knockout-=dt
   if(knockout<=0){
    if(nightmare){nightmare=null;story(true)}
@@ -747,12 +769,20 @@ function step(dt){
 function startKO(){
  const dead=fighters.filter(v=>v.hp===0)
  const winner=fighters.find(v=>v.hp>0)
- koScene={age:0,winner:winner?.i??-1,blood:dead.flatMap(v=>v.target?[]:Array.from({length:32},(_,i)=>({
-  x:v.x,y:v.y-20,vx:(rand(i+15)-.5)*120,vy:-35-rand(i+64)*120
+ const impacts=dead.map(v=>v.finalImpact||{by:1-v.i,n:0,type:'strike',x:v.x,y:v.y-25,dir:-v.f})
+ koScene={age:0,winner:winner?.i??-1,impacts,blood:dead.flatMap((v,idx)=>v.target?[]:Array.from({length:32},(_,i)=>({
+  x:impacts[idx].x,y:impacts[idx].y,vx:impacts[idx].dir*(25+rand(i+15)*115)+(rand(i+7)-.5)*65,vy:-35-rand(i+64)*120
  })))}
- for(const v of dead){v.koX=v.x;v.koDir=v.f;v.koY=v.y}
+ for(const [idx,v] of dead.entries()){
+  const impact=impacts[idx],dir=impact.dir
+  const distance=impact.type==='grab'?146:impact.n===2?152:impact.n===1?123:96
+  const from=v.toss?.from??v.x,to=v.toss?.to??Math.max(35,Math.min(445,from+dir*distance))
+  v.koPath={from,to,startY:v.y,arc:impact.type==='grab'?79:impact.n===2?72:impact.n===1?57:40}
+  v.koX=to;v.koDir=Math.sign(to-from)||dir;v.koY=v.y
+  v.move=null;v.fall=0
+ }
  knockout=koDuration
- if(winner){winner.immune=0;winner.guard=false;winner.flash=0;winner.confused=0}
+ if(winner){winner.immune=0;winner.guard=false;winner.flash=0;winner.confused=0;beep(95,.22)}
 }
 function finishRound(){
  const [a,b]=fighters
@@ -769,6 +799,13 @@ function effect(o){
  c.save();c.translate(Math.round(x),Math.round(y));c.scale(o.vx?Math.sign(o.vx):a.f,1)
  const bar=(k)=>box(-w/2,-h/2,w,h,k)
  if(o.type==='strike'){
+  if(a.id===12&&!cast[a.id].badge){
+   // A small shoulder-height motion trail only; the hands are part of
+   // the sprite. Never paint a floating orb or beam at waist level.
+   c.globalAlpha=Math.max(0,.8-o.age*5)
+   for(let i=0;i<3;i++)box(w/2-20+i*4,-5-i*4,14-i*3,2,i===1?'#fff':'#b6deff')
+   c.restore();return
+  }
   bar(k+'60');box(-w/2,-3,w,6,k)
   if(a.id===3)for(let i=-2;i<=2;i++)box(w/2-9,3*i,13,2,cream)
   else if(a.id===6){box(w/2-15,-10,16,20,'#2868b4');box(w/2-11,-6,8,12,cream);box(w/2-13,-3,12,6,cream)}
@@ -808,6 +845,16 @@ function superCue(a,hudHeight,compact){
  }
  textAt(label+key,0,4,13,ink)
  c.restore()
+}
+function rinerPose(a,other){
+ if(a.id!==12||cast[a.id].badge)return null
+ const m=a.move
+ if(other?.toss&&(m?.ippon||!m))return {kind:'throw',reach:Math.min(1,other.toss.time*5+.6)}
+ if(a.guard)return {kind:'guard',reach:1}
+ if(a.talk>0||m?.n===2)return {kind:'talk',reach:1}
+ if(!m)return null
+ const reach=m.sent?Math.max(.18,1-(m.t-m.wind)*2.7):Math.max(0,m.t/m.wind)
+ return {kind:m.ippon?'throw':m.n===1?'heavy':'quick',reach}
 }
 function paint(){
  const mobile=document.body.classList.contains('gestures')
@@ -857,16 +904,18 @@ function paint(){
   c.save();c.translate(0,y);c.scale(1,1/projection);c.translate(0,-y)
   const swing=m?Math.min(1,m.t/m.wind):0
   const lean=m?(m.sent?6:-4)*swing*a.f:0
-  if(koScene&&a.hp===0&&!a.toss&&(!m?.flight||koScene.age>.5)){
-   const t=Math.min(1,Math.max(0,(koScene.age-.12)/.5)),dir=a.koDir||a.f
-   c.save();c.translate(x+dir*t*13,ground);c.rotate(-dir*Math.PI*.5*t)
-   if(a.target)drawNemesis(a.target.art,0,0,2)
-   else sprite(a.id,0,0,2.2,0,dir)
+  if(koScene&&a.hp===0){
+   const t=Math.max(0,Math.min(1,(koScene.age-koHold)/(koLand-koHold))),dir=a.koDir||a.f
+   const throwHit=a.finalImpact?.type==='grab'
+   const turn=reducedMotion.matches?(t>=1?Math.PI*.5:0):throwHit?(t>=1?Math.PI*2.5:Math.PI*2.5*t):Math.PI*.5*t
+   c.save();c.translate(x,y-(t<1?24:0));c.rotate(-dir*turn)
+   if(a.target)drawNemesis(a.target.art,0,t<1?24:0,2)
+   else sprite(a.id,0,t<1?24:0,2.2,0,dir)
    c.restore();c.restore();continue
   }
-  if(koScene&&koScene.winner===a.i&&koScene.age>.75){
+  if(koScene&&koScene.winner===a.i&&koScene.age>=koParty){
    const bob=reducedMotion.matches?0:12*Math.abs(Math.sin(koScene.age*8))
-   if(!a.target)sprite(a.id,x,ground-bob,2.2,Math.round(Math.sin(koScene.age*7)),a.f)
+   if(!a.target)sprite(a.id,x,ground-bob,2.2,Math.round(Math.sin(koScene.age*7)),a.f,false,a.id===12?{kind:'talk',reach:1}:null)
    c.restore();continue
   }
   if(m?.flight){
@@ -879,13 +928,6 @@ function paint(){
   if(a.id===0&&m?.n===1&&m.sent&&a.finish===signature(0).launch){
    const slam=Math.max(0,1-(m.t-m.wind)/.26)
    c.translate(x,y);c.scale(1+.2*slam,1-.38*slam);c.translate(-x,-y)
-  }
-  if(m?.ippon&&m.t<m.wind+.17){
-   const hand=a.f*Math.min(36,Math.abs(fighters[1-a.i].x-x))*Math.min(1,m.t/m.wind)
-   box(x+Math.min(hand,0),y-22,Math.abs(hand),9,ink)
-   box(x+Math.min(hand,0),y-20,Math.abs(hand),5,'#b0abfc')
-   disc(x+hand,y-18,6,ink);disc(x+hand,y-18,4,'#a56f51')
-   box(x+hand-2,y-21,4,1,'#c48d69')
   }
   if(a.guard||m?.n===2||a.immune>0){
    c.beginPath();c.arc(x,y-25,33,0,Math.PI*2);c.strokeStyle=a.guard?k:'#ffcd55';c.lineWidth=2;c.stroke()
@@ -903,7 +945,7 @@ function paint(){
   }else if(a.target)drawNemesis(a.target.art,x,y,2)
   else{c.save();c.translate(x+lean,y)
    if(a.immune>0){const spin=reducedMotion.matches?1:Math.cos((3-a.immune)*14);c.scale(spin*.81,1);sprite(a.id,0,0,2.2,stride,a.f)}
-   else{c.scale(.81,1);sprite(a.id,0,0,2.2,stride,a.f)}
+   else{c.scale(.81,1);sprite(a.id,0,0,2.2,stride,a.f,false,rinerPose(a,fighters[1-a.i]))}
    c.restore()}
   if(a.talk>0&&!koScene){const bx=Math.max(82,Math.min(398,x));const by=Math.max(65,y-100);box(bx-81,by-13,162,22,ink);box(bx-79,by-11,158,18,'#d9bdff');hudType(a.talk>1?L('LE MONDE IL EST MÉCHANT','THE WORLD IS MEAN'):L('C’EST PAS NOTRE GUERRE','IT’S NOT OUR WAR'),bx,by+1,10,ink,'center',152)}
   if(a.confused>0){for(let j=0;j<3;j++)twinkle(x+20*Math.cos(elapsed*6+j*2.1),y-55+5*Math.sin(elapsed*6+j*2.1),4,'#e8c6ff');hudType(L('CONFUS','DAZED'),x,y-65,10,'#d9a2ff')}
@@ -921,6 +963,7 @@ function paint(){
  }
  objects.forEach(effect)
  drawBursts(true)
+ if(koScene)drawFatalityImpact()
  sparks.forEach(q=>box(q.x,q.y,4,3,q.color))
  c.restore()
  if(mouse.x!==null){
@@ -931,7 +974,7 @@ function paint(){
  drawFightHud(compact,mobile,hudHeight)
  if(knockout>0){
   if(knockout<.32&&nightmare)knockoutPanel((hudHeight+floorTop)/2)
-  else if(koScene?.age>.38){hudType('K.O. !',240,111,28,'#fff1a5');if(koScene.winner>=0&&koScene.age>.8)hudType(fighterName(fighters[koScene.winner]).toUpperCase()+L(' A GAGNÉ !',' WINS!'),240,132,15,'#fff9ef')}
+  else if(koScene)drawFatalityDialogue(hudHeight,floorTop)
  }
  else if(intro>0){
   const title=nightmare?fighterName(fighters[1]):roundTitle()

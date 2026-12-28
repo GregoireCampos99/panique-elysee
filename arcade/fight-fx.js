@@ -266,18 +266,18 @@ function drawVespa(a,m){
 // before revealing the pool and the winner's celebration.
 function drawKOFloor(){
  const t=koScene.age
- for(const v of fighters)if(v.hp===0&&!v.target&&t>.35){
-  const r=Math.max(10,Math.min(25,(t-.35)*40)),x=v.koX+(v.koDir||1)*14
+ for(const v of fighters)if(v.hp===0&&!v.target&&t>koLand){
+  const r=Math.max(10,Math.min(25,(t-koLand)*40)),x=v.koX
   for(let j=-3;j<=3;j++)box(x-r+Math.abs(j)*3,ground-1+j,r*2-Math.abs(j)*6,2,j%2?'#a91d44':'#6e1833')
  }
  for(const q of koScene.blood)box(q.x,q.y,3,3,'#d9274f')
 }
 function drawKOParty(hudHeight,floorTop){
  const t=koScene.age
- if(t<.75||koScene.winner<0||nightmare)return
- const progress=Math.min(1,(t-.75)*3)
+ if(t<koParty||koScene.winner<0||nightmare)return
+ const progress=Math.min(1,(t-koParty)*3)
  c.save();c.globalAlpha=progress
- for(const [index,x] of [90,240,390].entries()){
+ for(const [index,x] of [25,455].entries()){
   const y=hudHeight+20+index%2*8
   box(x-1,hudHeight,2,y-hudHeight,'#d1c5e7')
   disc(x,y,18,ink);disc(x,y,16,'#a8cce7')
@@ -297,4 +297,96 @@ function drawKOParty(hudHeight,floorTop){
   box(x,y,2+j%4,3+j%3,spectrum[j%6])
  }
  c.restore()
+}
+
+
+// One impact, exaggerated as a comic-book freeze and knockback rather than
+// a second damaging attack. The motion trails follow the actual hit direction.
+function drawFatalityImpact(){
+ const t=koScene.age
+ if(t<.38){
+  const f=1-t/.38
+  c.save();c.globalAlpha=f
+  if(!reducedMotion.matches)box(0,39,480,ground-39,'#ffae7530')
+  for(const h of koScene.impacts){
+   const x=h.x,y=h.y,dir=h.dir
+   const r=25+(1-f)*43
+   // Directional red/gold impact burst and short streaks.
+   for(let i=0;i<12;i++){
+    const a=i*Math.PI/6,dx=Math.cos(a),dy=Math.sin(a),inner=8+6*(1-f)
+    hudShape([[x+dx*inner-dy*4,y+dy*inner+dx*4],[x+dx*r,y+dy*r],[x+dx*inner+dy*4,y+dy*inner-dx*4]],i%2?'#fff1a5':'#f2445d')
+   }
+   disc(x,y,11*f+4,'#fff4c7')
+   for(let i=0;i<6;i++)box(x-dir*(25+i*8),y-16+i*6,16,2,'#f8ce8b')
+  }
+  c.restore()
+ }
+ if(t>=koHold&&t<koLand&&!reducedMotion.matches){
+  for(const v of fighters)if(!v.hp){
+   c.save();c.globalAlpha=.8*(1-(t-koHold)/(koLand-koHold))
+   for(let j=1;j<=4;j++)box(v.x-v.koDir*(18+j*9),v.y-23+j*4,16-j*2,2,j%2?'#ffd39b':'#f26c66')
+   c.restore()
+  }
+ }
+ if(t>=koLand&&t<koLand+.42){
+  const z=(t-koLand)/.42,cx=1-z
+  c.save();c.globalAlpha=cx
+  for(const v of fighters)if(!v.hp){
+   c.strokeStyle='#ffd675';c.lineWidth=2;c.beginPath();c.ellipse(v.koX,ground-2,12+z*50,4+z*6,0,0,Math.PI*2);c.stroke()
+   for(let i=0;i<9;i++){
+    const dx=(i-4)*(5+z*6),dy=-(1-z)*(i%3+1)*7
+    box(v.koX+dx,ground+dy,4,3,i%2?'#ffca7a':'#ed6f66')
+   }
+  }
+  c.restore()
+ }
+}
+const fatalityLines=[
+ ['Ça, c’est du concret !','Now that is concrete!'],
+ ['Ha ha ha ! Et sans pépin !','Ha ha ha! Not a single pip!'],
+ ['Le caramel a pris !','The caramel has set!'],
+ ['Nettoyage terminé !','Cleaning complete!'],
+ ['Et il me reste huit vies.','And I still have eight lives.'],
+ ['Le débat est clos.','The debate is over.'],
+ ['Immunité confirmée.','Immunity confirmed.'],
+ ['Ça fera la une demain !','Tomorrow’s front page!'],
+ ['Motion adoptée !','Motion carried!'],
+ ['Dernier rappel !','Final encore!'],
+ ['La dernière note, c’est pour moi.','The final note is mine.'],
+ ['Merci, au revoir !','Thank you, goodbye!'],
+ ['Le monde il est méchant !','The world is mean!'],
+ ['Un dernier café ?','One last coffee?']
+]
+const defeatedLines=[
+ ['Je vais consulter…','I’ll consult…'],['Mes pommes…','My apples…'],
+ ['J’ai perdu la languette.','I lost the pull tab.'],['Il reste une tache…','There’s still a stain…'],
+ ['Mes chats vont protester.','My cats will protest.'],['Je demande un droit de réponse.','I demand a right of reply.'],
+ ['Je vais écrire une lettre.','I’ll write a letter.'],['Coupez les caméras !','Cut the cameras!'],
+ ['Je dépose un recours !','I’m filing an appeal!'],['Plus de son…','No more sound…'],
+ ['On baisse le rideau.','Lower the curtain.'],['Je demande un recomptage.','I demand a recount.'],
+ ['Le monde il est méchant…','The world is mean…'],['Trop d’expresso…','Too much espresso…']
+]
+function fatalityText(a,lines,fallback){
+ return !a||a.target||cast[a.id]?.badge?L(...fallback):L(...lines[a.id])
+}
+function drawFatalityDialogue(hudHeight,floorTop){
+ const t=koScene.age,winner=koScene.winner<0?null:fighters[koScene.winner]
+ if(t<koLand){
+  // A concise dramatic title, leaving the action area readable.
+  const word=nightmare?L('COUP FINAL !','FINAL HIT!'):L('FATALITÉ !','FATALITY!')
+  const y=hudHeight+23
+  box(129,hudHeight+4,222,26,'#170e26e8')
+  hudType(word,240,y,20,'#ffde73')
+  return
+ }
+ if(!winner){hudType(L('DOUBLE K.O. !','DOUBLE K.O.!'),240,hudHeight+30,24,'#fff1a5');return}
+ if(nightmare){hudType(L('CAUCHEMAR VAINCU !','NIGHTMARE DEFEATED!'),240,hudHeight+24,17,'#fff1a5');return}
+ const loser=fighters[1-winner.i],y=hudHeight+3
+ // Both lines are visible together long enough to read on mobile. The name
+ // labels identify the speaker even when the fighters are on opposite sides.
+ box(50,y,380,53,'#141127f4');box(50,y,380,2,sides[winner.i])
+ hudType(fighterName(winner).toUpperCase()+L(' GAGNE !',' WINS!'),240,y+15,14,'#ffdf76')
+ const line=winner.id===12&&koScene.impacts.some(h=>h.type==='grab')?L('Ippon ! Le débat est terminé.','Ippon! Debate over!'):fatalityText(winner,fatalityLines,['Le débat est terminé !','Debate over!'])
+ hudType(fighterName(winner)+' : « '+line+' »',240,y+31,11,'#fff8e8','center',368)
+ hudType(fighterName(loser)+' : « '+fatalityText(loser,defeatedLines,['Je demande un recomptage…','I demand a recount…'])+' »',240,y+46,11,'#d8cfe5','center',368)
 }
