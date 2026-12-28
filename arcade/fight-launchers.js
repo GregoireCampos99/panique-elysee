@@ -138,19 +138,22 @@ const {drawLauncher,drawSuperMenteur}=(()=>{
   c.restore()
  }
  function flan(t){
-  const rise=ease(t*5),squash=Math.sin(18*t)*(1-t)
-  c.save();c.translate(0,28-34*rise)
-  c.scale(1-.15*squash,1+.22*squash)
-  panel(-43,-7,86,7,white)
-  hudShape([[-37,-8],[-25,-54],[25,-54],[37,-8]],'#ffdc64',ink)
-  box(-25,-43,6,32,'#fff4a6')
-  hudShape([[-29,-39],[-25,-55],[25,-55],[30,-39],[20,-39],[16,-25],[11,-39],[-9,-39],[-13,-31],[-18,-39]],'#ad4520')
-  box(-22,-52,40,4,'#ff9552')
+  // A passport is pulled apart in two separate pieces.
+  const tear=ease((t-.18)*3),open=ease(t*5)
+  c.save();c.translate(0,-65*open)
   for(const d of [-1,1]){
-   disc(d*11,-25,3,ink)
-   for(let j=0;j<4;j++)disc(d*(31+18*t+j*7),-28-(j+1)*16*Math.sin(t*3.14),3,j%2?gold:'#bd5621')
+   c.save();c.translate(d*tear*35,-8+tear*10);c.rotate(d*tear*.4)
+   panel(d<0?-39:0,-37,39,69,'#7f2541')
+   box(d<0?-36:3,-34,33,63,'#b45064')
+   box(d<0?-32:8,-22,21,2,gold)
+   if(d<0){hudType('PASS',-19,-10,11,gold);disc(-18,6,10,gold);box(-19,-3,2,18,'#7f2541')}
+   else {hudType('PORT',19,-10,11,gold);box(8,0,22,20,cream);disc(19,7,5,ink)}
+   for(let i=0;i<8;i++)box(d<0?-2:0,-35+i*8,3,5,i%2?cream:ink)
+   c.restore()
   }
+  for(let i=0;i<12;i++){const d=i%2?1:-1;box(d*tear*(9+i*6),-10+(i%4)*12+tear*24,3,4,cream)}
   c.restore()
+  if(t>.12){box(-95,-125,190,19,ink);hudType(L('DÉCHÉANCE DE NATIONALITÉ','CITIZENSHIP REVOCATION'),0,-112,11,gold,'center',182)}
  }
  function privateJet(t){
   const u=ease(t*1.12)
@@ -396,10 +399,11 @@ const {drawLauncher,drawSuperMenteur}=(()=>{
   // Keep lettering upright even when the move comes from the right.
   if(cast[fx.id].badge)ballot(fx,t)
   else{
-   if(![0,1,5,6].includes(fx.id))c.scale(fx.dir,1)
+   if(![0,1,2,5,6,12].includes(fx.id))c.scale(fx.dir,1)
    scenes[fx.id](t,fx.dir)
   }
   c.restore()
  }
  return {drawLauncher,drawSuperMenteur}
 })()
+

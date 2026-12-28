@@ -1,22 +1,6 @@
 'use strict'
 // One high route per district. Platforms are one-way and never replace the safe landing.
 let prizes=[],collected=0,runTime=0
-function addHighRoute(base,y,roll){
- // Stay below the weakest single jump (about 58 pixels high).
- const x=base+roll(137,148),mid=y-38,top=mid-roll(32,39)
- blocks.push([x,mid,62],[x+84,top,64],[x+175,top+39,62],[x+247,top+71,49])
- prizes.push({x:x+116,y:top-16,route:[[base+38,y-15,-1],[x-10,mid-14,-1],[x+72,top-9,-1],[x+164,top+9,1],[x+238,top+47,1],[base+449,floor-50,0]]})
-}
-function drawRouteArrows(){
- for(const item of prizes)for(const [x,y,d] of item.route){
-  c.save();c.translate(x,y);c.rotate(d*Math.PI/4)
-  for(const [size,color] of [[5,ink],[3,'#fff269']]){
-   box(-8,-size/2,14,size,color)
-   for(let i=0;i<7;i++)box(i,-7+i-size/2,size,15-i*2,color)
-  }
-  c.restore()
- }
-}
 function collectPrizes(){
  for(const item of prizes){
   if(item.got||Math.abs(p.x-item.x)>14||Math.abs(p.y-12-item.y)>18)continue
@@ -92,3 +76,4 @@ function drawPrizes(){
   box(x+7,y-10,1,5,cream);box(x+5,y-8,5,1,cream)
  }
 }
+

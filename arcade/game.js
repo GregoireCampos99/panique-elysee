@@ -9,10 +9,10 @@ if(simulation){
   url.searchParams.set('lang',e.data.arcadeLanguage)
   history.replaceState(null,'',url)
  })
- frame.title='Panique à l’Élysée !';frame.src='../?v=32&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
+ frame.title='Panique à l’Élysée !';frame.src='../?v=33&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
 }else document.querySelector('main').hidden=false
 
-let hero=0,rival=1,picking=false,active=false,paused=false,keys={},p,enemy,blocks,votes,mobs,shots,checkpoint,cam,clock,points,particles
+let hero=0,rival=1,picking=false,active=false,paused=false,keys={},p,enemy,blocks,votes,mobs,shots,checkpoint,checkpointY,cam,clock,points,particles
 const portraits=originalIds
 function portrait(id){
  if(id===6)return villepinHead.toDataURL()
@@ -33,7 +33,7 @@ function translateGame(){
  document.querySelector('[data-key=Space]').textContent=L('Saut ↑','Jump ↑')
  instructions.textContent=L('Q/D ou ← → pour avancer, Espace pour sauter, P pour la pause. Sautez sur les ennemis. Touchez votre adversaire quatre fois par le haut, quand le bouclier disparaît.','Move with A/D or ← →. Jump with Space. P pauses. Stomp enemies. Land four hits from above when the rival’s shield is down.')
  instructions.dataset.rules=L('Sautez sur les ennemis. Frappez le boss quatre fois par le haut sans bouclier.','Stomp enemies. Land four hits from above when the boss drops its shield.')
- const trapTip=L(' Les pièges rouges coûtent un cœur et vous renvoient au drapeau. Prenez les plateformes jaunes.',' Red traps cost a heart and send you back to the flag. Ride the yellow platforms.')
+ const trapTip=L(' Les pièges rouges coûtent un cœur. Les plateformes jaunes bougent. Ramassez un jetpack et maintenez le saut en l’air pour monter.',' Red traps cost a heart. Yellow platforms move. Collect a jetpack and hold jump in the air to climb.')
  instructions.dataset.rules+=trapTip
  instructions.textContent+=trapTip
  gestures.update()
@@ -100,14 +100,15 @@ function showGuide(boss){
  if(boss)return
  guide.replaceChildren()
  const previous=c
- for(const good of [true,false]){
+ for(const good of [true,false,'jetpack']){
   const entry=document.createElement('div'),icon=document.createElement('canvas')
   const title=document.createElement('b'),action=document.createElement('span')
-  title.textContent=L(...(good?healthNames[hero]:foeNames[rival]))
-  action.textContent=good?L('Ramassez pour +1 cœur (max. '+maxHearts+').','Walk over it for +1 heart (max '+maxHearts+').'):L('Évitez ou sautez dessus.','Avoid or stomp from above.')
+  title.textContent=good==='jetpack'?'Jetpack':good?L(...healthNames[hero]):L('Patrouilles variées','Varied patrols')
+  action.textContent=good==='jetpack'?L('Maintenez le saut en l’air pour monter.','Hold jump in mid-air to climb.'):good?L('Ramassez pour +1 cœur (max. '+maxHearts+').','Walk over it for +1 heart (max '+maxHearts+').'):L('Évitez ou sautez dessus.','Avoid or stomp from above.')
   entry.append(icon,title,action);guide.append(entry)
   use(icon,32,28)
-  if(good)healthIcon(15,25,hero)
+  if(good==='jetpack')jetpackIcon(15,13,true)
+  else if(good)healthIcon(15,25,hero)
   else foe(16,22,rival,0)
  }
  c=previous
@@ -123,7 +124,7 @@ function speak(id,boss){
  speechLabel.textContent=boss?L('Duel final','Final showdown'):L('Départ de la campagne','Campaign kickoff')
  lineText.innerHTML=id===1?L('« Ha ha ha ! Touche pas à mes pommes ! »','“Ha ha ha! Hands off my apples!”'):portraits[id]!=null?signature(portraits[id]):id===9?L('Rock • Le scrutin passe à fond.','Rock • Turn the polls up loud.'):L('Pop • Les urnes montent dans les aigus.','Pop • The polls hit a high note.')
  speechTip.textContent=L(...mascotNames[id])+' · '+(boss?L('Quatre coups par le haut. Attendez la fin du bouclier doré.','Stomp four times. Wait for the gold shield to drop.'):L(powers[id],cast[id][1]))
- if(!boss)speechTip.textContent+=L(' · 4 trophées en hauteur pour battre le chrono !',' · Collect all 4 rooftop trophies for a time record!')
+ if(!boss)speechTip.textContent+=L(' · 4 trophées en hauteur. Le palais se trouve au sommet !',' · Collect all 4 rooftop trophies. The palace is at the summit!')
  proceed.textContent=boss?L('Affronter le boss ▶','Face the boss ▶'):L('En route ▶','Let’s go ▶')
  speech.showModal()
  proceed.focus()
@@ -148,10 +149,11 @@ function select(second){
   card.setAttribute('aria-pressed',String(Boolean(slot)===second))
   card.innerHTML='<canvas></canvas><small>'+ (slot?L('Adversaire','Rival'):L('Joueur','Player'))+'</small><strong>'+cast[id][0]+'</strong><span>'+ (slot?L(places[id],cast[id][2]):L(powers[id],cast[id][1]))+'</span>'
   card.onclick=()=>select(Boolean(slot))
-  use(card.firstChild,152,88);world(152,88,id,0,0);sprite(id,76,81,2.65,0,slot?-1:1)
+  use(card.firstChild,152,88);world(152,88,id,0,0);sprite(id,76,81,id===8?2.25:2.65,0,slot?-1:1)
  }
  choices.replaceChildren()
  cast.forEach(([name,power,place,color],i)=>{
+  if(i>=9)return // Retain reserved campaign slots without offering them in the arcade.
   let b=document.createElement('button')
   b.className='pick';b.innerHTML='<canvas></canvas><b>'+name+'</b><span>'+(second?L(places[i],place):L(powers[i],power))+'</span>'
   b.style.setProperty('--accent',color)
@@ -163,9 +165,9 @@ function select(second){
    else if(second)rival=i
    else hero=i
    select(second)
-   choices.children[i].focus({preventScroll:true})
+   choices.children[i]?.focus({preventScroll:true})
   }
-  choices.append(b);use(b.querySelector('canvas'),48,36);box(0,0,48,36,'#13152c');disc(24,18,15,cast[i][4]);sprite(i,24,31,1,0,1,second)
+  choices.append(b);use(b.querySelector('canvas'),48,36);box(0,0,48,36,'#13152c');disc(24,18,15,cast[i][4]);sprite(i,24,31,i===8?.8:1,0,1,second)
  })
  preview()
 }
@@ -186,44 +188,68 @@ if(simulation)language.hidden=true
 const district=600,districtsPerLevel=2,arena=district*districtsPerLevel
 const levelLength=arena+400
 let level=1
-let ferries,traps,healing
+let ferries,traps,healing,jetpacks=[],patrolShots=[],arenaFloor=179,flags=[]
+// A connected route of roofs, bridges, valleys and terraces. Every mandatory
+// gap is within the weakest hero's jump; jetpacks open quicker aerial paths.
 function buildRoute(){
  const roll=(min,max)=>min+Math.floor(Math.random()*(max-min+1))
- // Keep traversal distances stable for every hero.
- healing={x:district+roll(370,380),used:false}
- prizes=[];blocks=[];mobs=[];traps=[];ferries=[]
- const order=level===1?[0,roll(1,2)]:[3,4]
- if(Math.random()<.5)order.reverse()
+ prizes=[];blocks=[];mobs=[];traps=[];ferries=[];jetpacks=[];patrolShots=[]
+ const layouts=level===1?[
+  [[0,179,115],[148,148,82],[263,116,95],[389,148,70],[490,145,88]],
+  [[0,143,105],[136,170,77],[245,140,91],[369,110,81],[480,85,93]]
+ ]:[
+  [[0,179,102],[135,150,86],[250,119,90],[371,89,90],[493,116,83]],
+  [[0,116,110],[141,145,75],[247,169,84],[362,131,81],[480,96,97]]
+ ]
+ arenaFloor=level===1?88:70
+ flags=[{x:25,y:floor},{x:625,y:layouts[1][0][1]}]
  for(let n=0;n<districtsPerLevel;n++){
-  const base=n*district,edge=base+roll(410,438)
-  const a=base+roll(157,170),b=base+roll(203,220)
-  blocks.push([base,floor,edge-base])
-  const balcony=base+roll(48,59)
-  blocks.push([balcony,roll(131,145),roll(60,72)])
-  const balconyY=blocks.at(-1)[1]
-  const kind=rival
-  mobs.push({a,b,x:roll(a,b),y:floor,v:roll(42,65)*(Math.random()<.5?-1:1),kind,variant:level===2?'sentinel':'scout'})
-  if(n>0&&Math.random()<.7){
-   const left=balcony+7
-   mobs.push({a:left,b:left+51,x:left+25,y:blocks.at(-1)[1],deck:blocks.at(-1)[1],v:roll(24,42),kind:rival})
+  const base=n*district,segments=layouts[n]
+  const jitter=roll(-5,5)
+  for(const [i,[x,y,w]] of segments.entries()){
+   const yy=y+(i===0?0:jitter)
+   blocks.push([base+x,yy,w])
+   if(i===1||i===3){
+    const variant=['scout','hopper','shooter','flyer','roller'][(Math.floor(i/2)+n*2+level-1)%5]
+    mobs.push({a:base+x+12,b:base+x+w-12,x:base+x+w*.5,y:yy,deck:yy,v:roll(34,56)*(i%2?1:-1),
+      kind:(rival+i+n+level)%9,variant,nextShot:1.5+roll(0,10)/10})
+   }
+   if(i===2||i===4){
+    const type=(level===1?[0,1,2,5]:[3,4,6,5])[n*2+(i===4?1:0)]
+    traps.push({x:base+x+w*.52,width:24,type,y:yy,phase:Math.random()*6.28,speed:roll(23,34)/10})
+   }
   }
-  addHighRoute(base,balconyY,roll)
-  const x=base+roll(263,296),width=roll(4,6)*8
-  traps.push({x,width,type:order[n],phase:Math.random()*6.28,speed:roll(23,34)/10})
-  // Hero can wait safely on either lip. Rails mark the full travel.
-  const right=base+district,widthF=roll(62,74)
-  const mid=(edge+right-widthF)/2
-  ferries.push({x:mid,mid,y:floor-roll(9,23),w:widthF,edge,right,range:roll(20,28),phase:Math.random()*6.28,speed:roll(13,22)/10})
+  const [bx,by,bw]=segments[1]
+  const roofY=by-39+jitter
+  blocks.push([base+bx+12,roofY,57])
+  prizes.push({x:base+bx+40,y:roofY-15})
+  jetpacks.push({x:base+18,y:segments[0][1]-17,used:false})
+  // A moving optional shortcut across the middle of each district.
+  const from=base+segments[2][0]+segments[2][2]-12,to=base+segments[3][0]+14
+  const mid=(from+to-45)/2
+  ferries.push({x:mid,mid,y:Math.min(segments[2][1],segments[3][1])-33+jitter,
+    baseY:Math.min(segments[2][1],segments[3][1])-33+jitter,vertical:level===2?13:7,
+    w:45,edge:from,right:to,range:12,phase:Math.random()*6.28,speed:1.5})
  }
- blocks.push([arena,floor,400],[arena+18,141,54])
- votes=blocks.flatMap(([x,y,w])=>Array.from({length:Math.floor(w/30)},(_,i)=>({x:x+16+i*30,y:y-17})))
- votes=votes.filter(v=>Math.abs(v.x-healing.x)>21||v.y<floor-30)
- votes=votes.filter(v=>!prizes.some(item=>Math.abs(item.x-v.x)<20&&Math.abs(item.y-v.y)<20))
- for(const t of traps)for(const v of votes)if(v.y>floor-30&&v.x>t.x-22&&v.x<t.x+t.width+22)v.y-=37
+ blocks.push([arena,arenaFloor,400])
+ healing={x:district+32,y:layouts[1][0][1],used:false}
+ votes=blocks.flatMap(([x,y,w])=>Array.from({length:Math.floor(w/32)},(_,i)=>({x:x+16+i*32,y:y-17})))
+ votes=votes.filter(v=>Math.abs(v.x-healing.x)>20||Math.abs(v.y-(healing.y-17))>16)
+ votes=votes.filter(v=>!prizes.some(item=>Math.abs(item.x-v.x)<20&&Math.abs(item.y-v.y)<20)&&!jetpacks.some(item=>Math.abs(item.x-v.x)<20&&Math.abs(item.y-v.y)<20))
+ for(const t of traps)for(const v of votes)if(Math.abs(v.y-(t.y-17))<8&&v.x>t.x-21&&v.x<t.x+t.width+21)v.y-=31
  votes=votes.filter(v=>!blocks.some(([x,y,w])=>v.x>x-6&&v.x<x+w+6&&v.y>y-7&&v.y<y+20))
+}
+function jetpackIcon(x,y,fuel){
+ c.save();c.translate(x,y)
+ box(-9,-7,18,14,ink);box(-7,-5,5,10,'#8ceaff');box(3,-5,5,10,'#8ceaff')
+ box(-2,-7,4,12,'#ffd65c');box(-6,6,4,3,'#ff9137');box(3,6,4,3,'#ff9137')
+ if(fuel){box(-5,9,2,3+3*Math.abs(Math.sin(clock*17)),'#ffbe48');box(4,9,2,5,'#ff7045')}
+ c.restore()
 }
 function trapHeight(t){
  const wave=Math.sin(clock*t.speed+t.phase)
+ if(t.type===5)return 24
+ if(t.type===6)return wave>.1?35:0
  if(t.type===3)return wave>.18?23:0
  if(t.type===4)return wave>.35?27:0
  return t.type===0?13:t.type===1?Math.round(32*Math.max(0,wave)):wave>0?24:0
@@ -231,21 +257,24 @@ function trapHeight(t){
 function drawHazards(){
  for(const f of ferries){
   if(f.right<cam||f.edge>cam+W)continue
-  for(let x=f.edge;x<f.right;x+=8){
-   box(x,196,8,14,'#ce2446');box(x,193+Math.sin(x+clock*5)*2,8,5,'#ff8841')
-   box(x,f.y+6,4,1,cream)
-  }
+  box(f.edge,f.baseY+7,f.right-f.edge,2,'#b2a5a7')
+  box(f.mid+f.w/2,f.baseY-f.vertical,1,f.vertical*2+12,'#ddc785')
   platform(f.x,f.y,f.w,13,rival)
   box(f.x,f.y,f.w,3,'#ffdd63')
   for(let i=0;i<4;i++)for(let d of [-1,1])box(f.x+f.w/2+d*(9+i),f.y+5+i,2,7-2*i,cream)
  }
  for(const t of traps){
-  const {x,width,type}=t,h=trapHeight(t)
+  const {x,width,type,y:floor}=t,h=trapHeight(t)
   const warning=Math.sin(clock*t.speed+t.phase+.85)>0
   box(x-2,floor-3,width+4,9,ink)
+  if(type===5){
+   disc(x+width/2,floor-12,12,ink);disc(x+width/2,floor-12,9,'#a7c3cd')
+   for(let j=0;j<8;j++){const a=clock*5+j*Math.PI/4;box(x+width/2+Math.cos(a)*10-2,floor-12+Math.sin(a)*10-2,4,4,'#ff606f')}
+   disc(x+width/2,floor-12,3,ink);continue
+  }
   if(type>=3){
    // The bright volume matches the hitbox. Amber marks an imminent pulse.
-   const color=type===3?'#b986ff':'#ff7b42'
+   const color=type===3?'#b986ff':type===6?'#4de5ff':'#ff7b42'
    for(let i=0;i<width;i+=8)box(x+i,floor+1,5,3,h?color:warning?'#ffcf58':'#656079')
    if(h){
     box(x,floor-h,width,h,type===3?'#ac42ff63':'#f946285e')
@@ -276,7 +305,7 @@ function drawHazards(){
 const W=400,H=208,floor=179,maxHearts=5
 function makeLevelBoss(){
  const hp=level===1?3:4
- return {x:arena+260,y:floor,hp,maxHp:hp,hit:0,seen:false,shield:0,timer:1.15,v:-56}
+ return {x:arena+260,y:arenaFloor,hp,maxHp:hp,hit:0,seen:false,shield:0,timer:1.15,v:-56}
 }
 function showLevelBriefing(){
  const [title,copy,cta]=level===1?[
@@ -304,8 +333,8 @@ function enterNightLevel(){
  level=2
  setCourseNight(true)
  points+=10
- cam=clock=0;checkpoint=25;shots=[];particles=[]
- Object.assign(p,{x:25,y:floor,vx:0,vy:0,ground:true,grace:.09,extra:1,shield:0,ride:null,hp:Math.min(maxHearts,p.hp+1)})
+ cam=clock=0;checkpoint=25;checkpointY=floor;shots=[];particles=[]
+ Object.assign(p,{x:25,y:floor,vx:0,vy:0,ground:true,grace:.09,extra:1,fuel:0,jet:false,hasJet:false,shield:0,ride:null,hp:Math.min(maxHearts,p.hp+1)})
  buildRoute()
  enemy=makeLevelBoss()
  showLevelBriefing()
@@ -321,12 +350,12 @@ function start(train=false){
  stage.style.borderColor=cast[hero][3]
  score.style.color=cast[hero][3]
  face.src=portrait(hero);face.alt=cast[hero][0];use(stage,W,H);cam=clock=points=0;keys={};shots=[];particles=[]
- checkpoint=25
- p={x:25,y:floor,vx:0,vy:0,hp:hero===1?4:3,dir:1,shield:0,ground:true,extra:1,grace:.1,buffer:0}
+ checkpoint=25;checkpointY=floor
+ p={x:25,y:floor,vx:0,vy:0,hp:hero===1?4:3,dir:1,shield:0,ground:true,extra:1,fuel:0,jet:false,hasJet:false,grace:.1,buffer:0}
  if(train){
   blocks=[[0,floor,W],[98,139,68],[199,104,66],[310,139,65]]
   votes=blocks.slice(1).map(([x,y,w])=>({x:x+w/2,y:y-17}))
-  mobs=[];traps=[];ferries=[];healing={used:true}
+  mobs=[];traps=[];ferries=[];jetpacks=[];patrolShots=[];flags=[];arenaFloor=floor;healing={used:true}
  }else buildRoute()
  enemy=makeLevelBoss()
  active=true;paused=false;window.scrollTo(0,0);draw();if(!train)speak(hero,false)
@@ -380,7 +409,7 @@ function hurt(fall=false){
  p.shield=hero===4?2.1:1.08;p.vy=-125;p.vx=-p.dir*115
  if(fall){
   burst(p.x,p.y,'#ff3459')
-  p.x=checkpoint;p.y=floor;p.vx=p.vy=0;p.ride=null;p.ground=true;p.grace=ledgeGraceTime;p.extra=1
+  p.x=checkpoint;p.y=checkpointY;p.jet=false;p.fuel=p.hasJet?Math.max(p.fuel,.8):0;p.vx=p.vy=0;p.ride=null;p.ground=true;p.grace=ledgeGraceTime;p.extra=1
   p.buffer=0;keys={};shots=[]
  }
 }
@@ -408,11 +437,11 @@ function lastStand(e){
 function hazards({time:t,target:x}){
  const hits=[]
  const add=(type,x,y,w,h)=>hits.push({type,x,y,w,h})
- const mark=(x,w)=>add('mark',x,38,w,floor-38)
+ const mark=(x,w)=>add('mark',x,38,w,arenaFloor-38)
  const u=Math.max(0,t)/attackTime
  switch(rival===9?0:rival===10?2:rival){
  case 0:
-  for(const d of [-1,1])add('laser',200+d*(195-390*u)-9,floor-17,18,13)
+  for(const d of [-1,1])add('laser',200+d*(195-390*u)-9,arenaFloor-17,18,13)
   break
  case 1:
   for(let i=0;i<6;i++){
@@ -425,21 +454,21 @@ function hazards({time:t,target:x}){
   for(let i=-1;i<=1;i++){
    const a=x+i*114-15
    if(t<0||t%.8<.38)mark(a,30)
-   else add('bolt',a,32,30,floor-32)
+   else add('bolt',a,32,30,arenaFloor-32)
   }
   break
  case 3:
-  add('jet',430-510*u,floor-14,60,14)
+  add('jet',430-510*u,arenaFloor-14,60,14)
   break
  case 4:
   for(let i=0;i<3;i++){
    const a=65+135*i
    if(t<0)mark(a-12,24)
-   else add('cat',a+(i===1?1:-1)*58*u-12,floor-18-92*Math.sin(Math.PI*u),24,18)
+   else add('cat',a+(i===1?1:-1)*58*u-12,arenaFloor-18-92*Math.sin(Math.PI*u),24,18)
   }
   break
  case 5:
-  add('book',190-184*Math.cos(2*Math.PI*u),floor-18,20,18)
+  add('book',190-184*Math.cos(2*Math.PI*u),arenaFloor-18,20,18)
   break
  case 6:
   for(let i=0;i<4;i++){
@@ -450,16 +479,16 @@ function hazards({time:t,target:x}){
   break
  case 7:{
   const safe=Math.max(82,Math.min(318,x+(x<200?76:-76)))
-  add('safe',safe-45,32,90,floor-32)
+  add('safe',safe-45,32,90,arenaFloor-32)
   const type=t<.24?'mark':'flash'
-  add(type,0,32,safe-45,floor-32)
-  add(type,safe+45,32,355-safe,floor-32)
+  add(type,0,32,safe-45,arenaFloor-32)
+  add(type,safe+45,32,355-safe,arenaFloor-32)
   break
  }
  case 8:
   if(t<0)mark(x-20,40)
-  else if(t<.6)add('hammer',x-20,Math.min(floor-30,36+t*320),40,30)
-  if(t>.4)for(const d of [-1,1])add('shock',x+d*(t-.4)*216-8,floor-23,16,23)
+  else if(t<.6)add('hammer',x-20,Math.min(arenaFloor-30,36+t*320),40,30)
+  if(t>.4)for(const d of [-1,1])add('shock',x+d*(t-.4)*216-8,arenaFloor-23,16,23)
  }
  return hits
 }
@@ -484,7 +513,7 @@ function drawLast(move){
    const good=type==='safe',k=good?'#58ffae':'#ff5464'
    box(a,y,w,h,type==='flash'?'#fff0b6ad':k+'44')
    for(let j=0;j<h;j+=8){box(a,y+j,2,5,k);box(a+w-2,y+j,2,5,k)}
-   box(a,floor-3,w,3,k)
+   box(a,arenaFloor-3,w,3,k)
    if(!good){box(a+w/2-2,53,4,12,cream);box(a+w/2-2,68,4,4,cream)}
   }else if(['apple','cat','book','plane'].includes(type)){
    foe(a+w/2,y+h,rival,clock)
@@ -499,10 +528,7 @@ function drawLast(move){
    box(a,y,w,h,ink);box(a+2,y+2,w-4,h-4,color);box(a+4,y+4,w-8,h-8,cream)
   }
  }
- box(arena,0,W,29,ink)
- c.fillStyle=warn?'#ffcf51':cream;c.font='bold 13px monospace';c.textAlign='center'
- c.fillText(L(...lastMoves[rival]),arena+200,18,390)
- box(arena,26,W*(warn?-move.time/warningTime:1-move.time/attackTime),3,color)
+
 }
 
 function tick(dt){
@@ -516,9 +542,10 @@ function tick(dt){
   return
  }
  for(const f of ferries){
-  const old=f.x
+  const old=f.x,oldY=f.y
+  f.y=f.baseY+Math.sin(clock*f.speed*.7+f.phase)*f.vertical
   f.x=f.mid+Math.sin(clock*f.speed+f.phase)*f.range
-  if(p.ride===f)p.x+=f.x-old
+  if(p.ride===f){p.x+=f.x-old;p.y+=f.y-oldY}
  }
  p.ride=null
  let dx=Number(!!(keys.ArrowRight||keys.KeyD))-Number(!!(keys.ArrowLeft||keys.KeyA||keys.KeyQ))
@@ -537,6 +564,8 @@ function tick(dt){
  p.x=Math.max(7,Math.min(practicing?W-8:levelLength-10,p.x+p.vx*dt))
  let prev=p.y
  p.vy+=510*dt
+ p.jet=!!(jumpHeld&&!p.ground&&p.fuel>0&&p.vy>=-70)
+ if(p.jet){p.fuel=Math.max(0,p.fuel-dt);p.vy=Math.max(-112,p.vy-980*dt);if(Math.random()<.18)particles.push({x:p.x-5*p.dir,y:p.y-8,k:'#ffbb43',vx:-p.dir*24,vy:55,life:.28})}
  if(hero===2&&jumpHeld)p.vy=Math.min(67,p.vy)
  p.y+=p.vy*dt;p.ground=false
  for(let [x,y,w] of blocks)if(p.x>x-4&&p.x<x+w+4&&prev<=y&&p.y>=y){
@@ -545,16 +574,17 @@ function tick(dt){
  for(const f of ferries)if(p.x>f.x-4&&p.x<f.x+f.w+4&&prev<=f.y&&p.y>=f.y){
   p.y=f.y;p.vy=0;p.ground=true;p.grace=ledgeGraceTime;p.extra=1;p.ride=f
  }
- if(p.ground&&p.y===floor&&p.x<arena)checkpoint=Math.max(checkpoint,Math.floor(p.x/district)*district+25)
+ if(p.ground){for(const f of flags)if(f.x>checkpoint&&p.x>=f.x-15&&p.x<=f.x+55&&p.y===f.y){checkpoint=f.x;checkpointY=f.y}}
+ for(const j of jetpacks)if(!j.used&&Math.abs(p.x-j.x)<16&&Math.abs(p.y-13-j.y)<18){j.used=true;p.fuel=1.35;p.hasJet=true;beep(880,.17);burst(j.x,j.y,'#8ceaff')}
  const hit=traps.some(t=>{
   const h=trapHeight(t)
-  return h>0&&p.x>t.x-3&&p.x<t.x+t.width+3&&p.y>floor-h&&p.y<floor+12
+  return h>0&&p.x>t.x-3&&p.x<t.x+t.width+3&&p.y>t.y-h&&p.y<t.y+12
  })
  if(hit||p.y>H+8)hurt(true)
  if(!active)return
  cam=practicing?0:Math.min(arena,Math.max(0,p.x-140))
- if(!healing.used&&p.hp<maxHearts&&Math.abs(p.x-healing.x)<15&&p.y>=floor-20&&p.y<=floor){
-  healing.used=true;p.hp++;burst(healing.x,floor-12,'#53ffab')
+ if(!healing.used&&p.hp<maxHearts&&Math.abs(p.x-healing.x)<15&&p.y>=healing.y-20&&p.y<=healing.y){
+  healing.used=true;p.hp++;burst(healing.x,healing.y-12,'#53ffab')
  }
  for(let v of votes)if(!v.got&&Math.abs(v.x-p.x)<(hero===5?36:11)&&Math.abs(v.y-p.y+11)<(hero===5?36:16)){
   beep(1130);points++;if(hero===8&&points%15===0)p.hp=Math.min(maxHearts,p.hp+1);v.got=true;burst(v.x,v.y,'#ffdc66')
@@ -564,8 +594,9 @@ function tick(dt){
   if(m.dead)continue
   m.x+=m.v*dt
   if(m.x>m.b||m.x<m.a){m.x=Math.max(m.a,Math.min(m.x,m.b));m.v*=-1}
-  const float=[0,2,5,6].includes(m.kind)?10+7*Math.sin(clock*3+m.a):0
-  const hop=m.variant==='sentinel'?15*Math.max(0,Math.sin(clock*3+m.a))**2:0
+  const float=m.variant==='flyer'?20+11*Math.sin(clock*3+m.a):0
+  const hop=m.variant==='hopper'?25*Math.max(0,Math.sin(clock*3+m.a))**2:0
+  if(m.variant==='shooter'&&Math.abs(m.x-p.x)<180&&clock>m.nextShot){m.nextShot=clock+2.1;patrolShots.push({x:m.x,y:m.deck-10,v:(Math.sign(p.x-m.x)||1)*92,life:1.35})}
   m.y=(m.deck??floor)-Math.max(float,hop)
   if(Math.abs(m.x-p.x)<12&&p.y>m.y-14&&p.y<m.y+19){
    if(p.vy>0&&prev<=m.y-10){m.dead=true;p.vy=-193;burst(m.x,m.y,cream)}
@@ -574,7 +605,8 @@ function tick(dt){
  }
  if(!active)return
  let e=enemy
- if(!e.seen&&p.x>=arena){
+ if(!e.seen&&p.x>=arena&&p.ground&&p.y===arenaFloor){
+  checkpoint=arena+25;checkpointY=arenaFloor;patrolShots=[];
   e.seen=true;cam=arena
   if(level===1)showLevelBriefing()
   else speak(rival,true)
@@ -590,7 +622,7 @@ function tick(dt){
   if(e.x<arena+92||e.x>arena+360){e.v*=-1;e.x=Math.max(arena+92,Math.min(arena+360,e.x))}
   if(level===1&&e.timer<=0){
    e.timer=1.7
-   shots.push({x:e.x,y:floor-10,v:(Math.sign(p.x-e.x)||-1)*125,vy:0,lieutenant:true})
+   shots.push({x:e.x,y:arenaFloor-10,v:(Math.sign(p.x-e.x)||-1)*125,vy:0,lieutenant:true})
   }
   if(level===2&&!e.last&&e.timer<=0){
    const [interval,speed,lift]=[
@@ -598,14 +630,14 @@ function tick(dt){
     [1.45,86,0],[2,93,-115],[1.6,0,122],[1.95,134,0],[1.25,79,0],[1.5,114,0],[1.34,0,110]
    ][rival]
    e.timer=interval*(.92-.105*(4-e.hp))
-   shots.push({x:speed?e.x:p.x,y:speed?floor-12:0,v:(Math.sign(p.x-e.x)||-1)*speed,vy:lift})
+   shots.push({x:speed?e.x:p.x,y:speed?arenaFloor-12:0,v:(Math.sign(p.x-e.x)||-1)*speed,vy:lift})
   }
-  if(!e.last&&e.shield<=0&&Math.abs(e.x-p.x)<19&&p.y>=floor-40){
-   if(p.vy>0&&prev<=floor-34){
+  if(!e.last&&e.shield<=0&&Math.abs(e.x-p.x)<19&&p.y>=arenaFloor-40){
+   if(p.vy>0&&prev<=arenaFloor-34){
     p.vy=-220;e.shield=1.04
     e.v=(e.x<arena+230?1:-1)*(90+10*(4-e.hp))
     e.timer=.85
-    burst(e.x,floor-40,cast[rival][3])
+    burst(e.x,arenaFloor-40,cast[rival][3])
     e.hp--
     e.hit=e.hp===0?.42:.28
     if(level===2&&e.hp===1)lastStand(e)
@@ -613,13 +645,15 @@ function tick(dt){
    }else hurt()
   }
  }
- shots=shots.filter(s=>s.x>arena-80&&s.x<levelLength&&s.y<185)
+ shots=shots.filter(s=>s.x>arena-80&&s.x<levelLength&&s.y<arenaFloor+12)
  for(let s of shots){
   s.x+=s.v*dt;s.y+=s.vy*dt
-  if(!s.lieutenant&&(rival===1||rival===5)){s.vy+=300*dt;if(s.y>172)s.vy=-121}
+  if(!s.lieutenant&&(rival===1||rival===5)){s.vy+=300*dt;if(s.y>arenaFloor-7)s.vy=-121}
   if(Math.abs(p.x-s.x)<9&&Math.abs(p.y-11-s.y)<13)hurt()
   if(!active)return
  }
+ patrolShots=patrolShots.filter(s=>(s.life-=dt)>0)
+ for(const s of patrolShots){s.x+=s.v*dt;if(Math.abs(s.x-p.x)<9&&Math.abs(s.y-p.y+10)<10){s.life=0;hurt()}}
  particles=particles.filter(f=>(f.life-=dt)>0)
  for(let f of particles){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=240*dt}
 }
@@ -640,6 +674,9 @@ function foe(x,y,id,t){
 }
 function drawPatrolGear(m){
  const color=cast[m.kind][3]
+ if(m.variant==='shooter'){box(m.x-15,m.y-9,29,4,'#ffcf54');box(m.x-4,m.y-17,8,7,'#ff555e');return}
+ if(m.variant==='flyer'){for(const d of [-1,1]){box(m.x+d*9-4,m.y-17,8,2,cream);box(m.x+d*9-2,m.y-16,4,5,'#8ceaff')}return}
+ if(m.variant==='roller'){disc(m.x-8,m.y-1,4,ink);disc(m.x+8,m.y-1,4,ink);return}
  if(m.variant==='scout'){
   box(m.x-11,m.y-4,4,4,'#ffbf51');box(m.x+8,m.y-4,4,4,'#ffbf51')
   return
@@ -654,7 +691,7 @@ function drawLevelBoss(e){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const motion=reduced?0:impact
  c.save()
- c.translate(e.x-Math.sign(e.v)*5*motion,floor-13*Math.sin(motion*Math.PI))
+ c.translate(e.x-Math.sign(e.v)*5*motion,arenaFloor-13*Math.sin(motion*Math.PI))
  c.rotate(motion*.19)
  c.scale(1+motion*.18,1-motion*.16)
  if(e.hp===0)c.globalAlpha=.15+.85*impact
@@ -664,7 +701,7 @@ function drawLevelBoss(e){
  else paintLieutenant(rival)
  c.restore()
  if(impact>0){
-  const y=floor-40-(1-impact)*17
+  const y=arenaFloor-40-(1-impact)*17
   for(let i=0;i<6;i++){
    const angle=i*Math.PI/3,radius=12+(1-impact)*16
    box(e.x+Math.cos(angle)*radius,y+Math.sin(angle)*radius,3,3,'#ffe49a')
@@ -672,8 +709,8 @@ function drawLevelBoss(e){
   c.save();c.font='bold 11px monospace';c.textAlign='center';c.fillStyle=cream
   c.fillText('-1',e.x,y-8);c.restore()
  }else if(level===1&&e.hp&&e.timer<.32){
-  box(e.x-1,floor-49,3,8,'#ffcc54')
-  box(e.x-1,floor-39,3,3,cream)
+  box(e.x-1,arenaFloor-49,3,8,'#ffcc54')
+  box(e.x-1,arenaFloor-39,3,3,cream)
  }
 }
 function draw(){
@@ -687,32 +724,44 @@ function draw(){
    c.fillStyle=beam;c.beginPath();c.moveTo(x,32);c.lineTo(x-39,178);c.lineTo(x+44,178);c.fill()
   }
  }
- c.save();c.translate(-Math.round(cam),Math.round(Math.max(0,64-p.y)))
+ const camY=enemy.seen?Math.max(145-arenaFloor,64-p.y,0):Math.max(0,120-p.y)
+ c.save();c.translate(-Math.round(cam),Math.round(camY))
  if(level===2){
-  palace(arena+140,floor,rival)
+  palace(arena+140,arenaFloor,rival)
  }else{
   const gate=arena+155
-  box(gate,floor-91,144,91,'#30283c')
-  box(gate+25,floor-66,94,66,ink)
-  for(let x=gate+29;x<gate+117;x+=12)box(x,floor-66,3,66,'#8d7689')
+  box(gate,arenaFloor-91,144,91,'#30283c')
+  box(gate+25,arenaFloor-66,94,66,ink)
+  for(let x=gate+29;x<gate+117;x+=12)box(x,arenaFloor-66,3,66,'#8d7689')
   for(const x of [gate-19,gate+135]){
-   box(x,floor-110,26,110,ink);box(x+3,floor-105,20,4,cast[rival][3])
-   box(x+8,floor-81,10,15,'#ffbe52')
+   box(x,arenaFloor-110,26,110,ink);box(x+3,arenaFloor-105,20,4,cast[rival][3])
+   box(x+8,arenaFloor-81,10,15,'#ffbe52')
   }
  }
- for(let [x,y,w] of blocks)platform(x,y,w,y===floor?30:14,rival)
+ for(let [x,y,w] of blocks){
+  const rooftop=w>=74
+  if(rooftop){
+   const depth=Math.max(25,H-y+16)
+   box(x,y,w,depth,'#292641');box(x+3,y+7,w-6,depth-7,'#38324f')
+   for(let j=12;j<depth;j+=16)for(let i=8;i<w-9;i+=20){
+    box(x+i,y+j,10,8,ink);box(x+i+2,y+j+2,6,4,level===2?'#bf8b54':'#7283aa')
+   }
+  }
+  platform(x,y,w,rooftop?12:14,rival)
+ }
  drawHazards()
- for(let x of [625]){
-  flag(x,129,7);box(x,155,1,24,ink)
-  if(checkpoint>=x)box(x-3,125,7,4,cast[hero][3])
+ for(const {x,y} of flags){
+  flag(x,y-48,7);box(x,y-22,1,22,ink)
+  if(checkpoint>=x)box(x-3,y-52,7,4,cast[hero][3])
  }
  for(let v of votes)if(!v.got){
   let y=v.y+2*Math.sin(clock*4+v.x)
   box(v.x-4,y-5,9,11,ink);box(v.x-3,y-4,7,9,'#ffdc66');box(v.x-2,y,2,2,ink);box(v.x,y-2,2,3,ink)
  }
  drawPrizes()
- drawRouteArrows()
- if(!healing.used)healthIcon(healing.x,floor,hero)
+ if(!healing.used)healthIcon(healing.x,healing.y,hero)
+ for(const j of jetpacks)if(!j.used)jetpackIcon(j.x,j.y+Math.sin(clock*4)*2,true)
+ for(const s of patrolShots){disc(s.x,s.y,4,'#ff485b');disc(s.x,s.y,2,cream)}
  for(const m of mobs)if(!m.dead){
   foe(m.x,m.y,m.kind,clock)
   if(m.variant)drawPatrolGear(m)
@@ -720,7 +769,7 @@ function draw(){
  if(enemy.last)drawLast(enemy.last)
  if(enemy.hp>0&&enemy.shield>0){
   const expansion=enemy.hit>0?5*(1-enemy.hit/.28):5
-  c.strokeStyle='#ffdf71';c.lineWidth=2;c.beginPath();c.arc(enemy.x,floor-24,25+expansion,0,Math.PI*2);c.stroke()
+  c.strokeStyle='#ffdf71';c.lineWidth=2;c.beginPath();c.arc(enemy.x,arenaFloor-24,25+expansion,0,Math.PI*2);c.stroke()
  }
  drawLevelBoss(enemy)
  for(const s of shots){
@@ -729,8 +778,10 @@ function draw(){
   else rivalIcon(s.x,s.y,.77)
  }
  for(let f of particles)box(f.x,f.y,2,2,f.k)
+ if(p.fuel>0){jetpackIcon(p.x-9*p.dir,p.y-14,p.jet);box(p.x-10,p.y-33,20,3,ink);box(p.x-9,p.y-32,18*p.fuel/1.35,1,'#83f7ff')}
  if(!(p.shield>0&&Math.floor(clock*12)%2))sprite(hero,p.x,p.y,1,!p.ground?1:Math.abs(p.vx)>5?Math.round(Math.sin(clock*18)):0,p.dir)
  c.restore()
+ if(enemy.last){const warn=enemy.last.time<0;box(0,0,W,24,ink);c.fillStyle=warn?'#ffcf51':cream;c.font='bold 12px monospace';c.textAlign='center';c.fillText(L(...lastMoves[rival]),W/2,15,W-12);box(0,21,W*(warn?-enemy.last.time/warningTime:1-enemy.last.time/attackTime),3,cast[rival][3])}
  score.textContent=practicing?L('Essai ','Practice ')+points+'/3':'♥'.repeat(Math.max(0,p.hp))+' · '+points+' · ★ '+collected+'/4'
  area.textContent=practicing?'':level+'/2 · '+(enemy.seen
   ?(level===1?L(...lieutenantOf(rival).slice(0,2)):cast[rival][0])+' '+ '◆'.repeat(enemy.hp)
@@ -757,3 +808,4 @@ if(!simulation){
  soundSwitch(document.querySelector('#setup .startRow'));locale();
  if(contenders)change.textContent='Arcade'
  requestAnimationFrame(frame)}
+

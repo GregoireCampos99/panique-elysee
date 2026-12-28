@@ -97,3 +97,11 @@ body.gestures #hud .langSwitch{display:inline-block}
  #hud .langSwitch,#match:not([hidden])>.langSwitch{display:block}
  body:not(.gestures,.sharedRing) #match:not([hidden])>.langSwitch{position:fixed;right:6px;top:4px}
 }
+
+
+#cards .copy .line{flex-wrap:wrap;justify-content:flex-start;gap:8px}
+#cards .trailerBtn{font-size:13px}
+#trailerDialog{width:min(92vw,760px);max-width:760px;padding:20px}
+#trailerDialog h2{font-size:clamp(18px,3vw,28px);padding-right:40px;margin:0 0 12px}
+#trailerDialog video{width:100%;aspect-ratio:16/9;background:#100d24;border:1px solid #6f668b;display:block}
+#trailerDialog .trailerNote{color:#c1bad5;font-size:13px}

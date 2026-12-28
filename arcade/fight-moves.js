@@ -4,7 +4,7 @@
 const signatures=[
  ['C’est notre projet !','This is our project!','Start-up nation','Unicorn rush','unicorn',990,224],
  ['Mangez des pommes','Mangez des pommes','Tempête du verger','Orchard storm','apple',960,245],
- ['Flan renversé','Flying flan','Alerte orange','Storm warning','storm',1070,212],
+ ['Déchéance de nationalité','Citizenship revocation','Alerte orange','Storm warning','storm',1070,212],
  ['Jet privé','Private jet','Kärcher turbo','Turbo wash','jet',1100,218],
  ['Patte de velours','Velvet paw','Meute féline','Cat stampede','cat',1040,236],
  ['Révision express','Pop quiz','Cours magistral','History lesson','book',974,220],
@@ -14,7 +14,7 @@ const signatures=[
  ['Allumage','Ignition','Feu de scène','Stage inferno','flame',1020,238],
  ['Note aiguë','High note','Cœur de glace','Frozen heart','ice',1060,230],
  ['Bravitude','Bravitude','Vague rose','Pink wave','rose',1005,235],
- ['Planchette','Sacrifice throw','Or olympique','Olympic gold','medal',979,264],
+ ['Ippon','Ippon','Le monde il est méchant','The world is mean','medal',979,264],
  ['Eurocratie','Eurocracy','Nuit à Bruxelles','Brussels all-nighter','stars',1040,225]
 ]
 // Campaign-only candidates share two roster slots. Key their artwork, titles
@@ -254,3 +254,4 @@ function guideText(label){
  }
  return fragment
 }
+

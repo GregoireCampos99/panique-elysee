@@ -56,7 +56,7 @@ function finalRound(){
 function launchFinal(fight){
  if(!marathon||state.phase!=='between'||!qualified())return
  const ids=[player(),state.finalists.find(i=>i!==player())]
- window.top.location.href=new URL('arcade/',location.href).href+(fight?'fight.html?controls=dock1&v=32':'play.html?game=course&controls=hold&v=32')+'&lang='+L('fr','en')+'#final='+ids.join(',')
+ window.top.location.href=new URL('arcade/',location.href).href+(fight?'fight.html?controls=dock1&v=33':'play.html?game=course&controls=hold&v=33')+'&lang='+L('fr','en')+'#final='+ids.join(',')
 }
 function roster(){
  return `<section class="roster"><div class="label">${L('Présidentielle 2027 · 27 candidats','2027 election · 27 candidates')}</div>
@@ -523,3 +523,4 @@ if(typeof window.addEventListener==='function')window.addEventListener('hashchan
 setLanguage(isEnglish)
 soundSwitch(document.querySelector("header"))
 render()
+

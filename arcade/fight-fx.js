@@ -65,11 +65,14 @@ function aviators(x,y,scale,t){
 // The stripe is the warning. Only the projectile can do damage.
 function superLane(a,t){
  const dir=a.f,color=cast[a.id][3]
- if(a.id===6){
-  c.save();c.translate(a.x,ground);c.scale(dir,1)
-  c.globalAlpha=.25+t*.4;box(0,-30,grabRange,30,'#ff5739')
-  c.globalAlpha=1;box(grabRange-2,-32,3,32,'#ffdf57')
-  for(let i=0;i<grabRange;i+=10)box(i,-3,6,3,cream)
+ if(a.id===6&&!cast[a.id].badge){
+  c.save();c.translate(a.x,a.y-27);c.globalAlpha=.35+t*.45
+  c.strokeStyle='#ffd45d';c.lineWidth=3;c.beginPath();c.ellipse(0,0,superWidths[6]/2,28,0,0,2*Math.PI);c.stroke()
+  c.restore();return
+ }
+ if([8,12].includes(a.id)&&!cast[a.id].badge){
+  c.save();c.translate(a.x,a.y-52)
+  box(-65,-24,130,20,ink);hudType(a.id===12?L('LE MONDE IL EST MÉCHANT','THE WORLD IS MEAN'):L('LA RÉPUBLIQUE, C’EST MOI !','I AM THE REPUBLIC!'),0,-10,10,cream,'center',124)
   c.restore();return
  }
  c.save();c.translate(a.x,ground-12);c.scale(dir,1)
@@ -87,16 +90,39 @@ function superLane(a,t){
 function drawSuperShot(o){
  const dir=Math.sign(o.vx),id=o.owner.id
  c.save();c.translate(o.x,o.y);c.scale(dir,1)
+ if(id===3&&!cast[id].badge){
+  // A horizontal, continuous high-pressure stream with a turbulent edge.
+  for(let j=0;j<9;j++){
+   const y=j*2-8,flow=Math.sin(o.age*53+j)
+   const start=-o.w/2+Math.abs(j-4)*2
+   box(start,y+flow,o.w-Math.abs(j-4)*4,3,j===4?'#ffffff':j%2?'#b1f8ff':'#44baff')
+  }
+  for(let j=0;j<16;j++)box(-o.w/2+((j*13+o.age*300)%o.w),-11+rand(j)*22,5,2,'#e1fcff')
+  c.restore();return
+ }
+ if(o.shout||o.speech){
+  for(let j=0;j<5;j++){
+   const x=-o.w/2+8+j*(o.w-16)/5
+   c.strokeStyle=o.shout?(j%2?'#fff59a':'#ff5c68'):(j%2?'#d2acff':'#81edff')
+   c.lineWidth=3
+   c.beginPath();c.moveTo(x,-o.h/2+2);c.quadraticCurveTo(x+17,0,x,o.h/2-2);c.stroke()
+  }
+  c.restore()
+  const bx=Math.max(78,Math.min(402,o.owner.x)),by=Math.max(68,o.owner.y-82)
+  box(bx-77,by-13,154,24,ink);box(bx-75,by-11,150,20,o.speech?'#d9bdff':'#ffce58')
+  hudType(o.shout?L('LA RÉPUBLIQUE, C’EST MOI !','I AM THE REPUBLIC!'):o.age<.25?L('LE MONDE IL EST MÉCHANT','THE WORLD IS MEAN'):L('C’EST PAS NOTRE GUERRE','IT’S NOT OUR WAR'),bx,by+3,10,ink,'center',145)
+  return
+ }
  for(let j=0;j<5;j++){
-  const len=62-Math.abs(j-2)*14
+  const len=o.w*(.92-Math.abs(j-2)*.12)
   c.globalAlpha=.6
   box(-len,j*3-7,len,2,j===2?cream:cast[id][3])
  }
  c.restore()
  c.save();c.translate(o.x,o.y)
  c.fillStyle='#ffb52b88';c.strokeStyle='#fff6b0';c.lineWidth=2
- c.beginPath();c.ellipse(0,0,32,11,0,0,2*Math.PI);c.fill();c.stroke()
- c.scale(2,1)
+ c.beginPath();c.ellipse(0,0,o.w/2,o.h/2,0,0,2*Math.PI);c.fill();c.stroke()
+ c.scale(o.w/32,1)
  if(id===0)aviators(0,0,1,o.age*2)
  else token(id,0,0,dir,1,o.age*3)
  c.restore()
@@ -232,5 +258,43 @@ function drawVespa(a,m){
  c.restore()
  const hop=reducedMotion.matches?0:Math.sin(start*Math.PI)*23
  sprite(2,-8,-21*start-hop,1.4)
+ c.restore()
+}
+
+
+// Tiny arcade pixels instead of graphic injury. Resolve the final contact
+// before revealing the pool and the winner's celebration.
+function drawKOFloor(){
+ const t=koScene.age
+ for(const v of fighters)if(v.hp===0&&!v.target&&t>.35){
+  const r=Math.max(10,Math.min(25,(t-.35)*40)),x=v.koX+(v.koDir||1)*14
+  for(let j=-3;j<=3;j++)box(x-r+Math.abs(j)*3,ground-1+j,r*2-Math.abs(j)*6,2,j%2?'#a91d44':'#6e1833')
+ }
+ for(const q of koScene.blood)box(q.x,q.y,3,3,'#d9274f')
+}
+function drawKOParty(hudHeight,floorTop){
+ const t=koScene.age
+ if(t<.75||koScene.winner<0||nightmare)return
+ const progress=Math.min(1,(t-.75)*3)
+ c.save();c.globalAlpha=progress
+ for(const [index,x] of [90,240,390].entries()){
+  const y=hudHeight+20+index%2*8
+  box(x-1,hudHeight,2,y-hudHeight,'#d1c5e7')
+  disc(x,y,18,ink);disc(x,y,16,'#a8cce7')
+  c.save();c.beginPath();c.arc(x,y,15,0,Math.PI*2);c.clip()
+  for(let j=-3;j<=3;j++)for(let k=-4;k<=4;k++){
+   const shine=Math.sin(t*5+k*.8+j+index)
+   box(x-18+k*5,y+j*5,4,4,shine>.4?cream:shine<-.3?'#6f87b3':'#d7e7ff')
+  }
+  c.restore()
+  const ray=reducedMotion.matches?0:Math.sin(t*3+index)*47
+  c.globalAlpha=.12*progress;hudShape([[x,y],[x+ray-48,floorTop],[x+ray+48,floorTop]],spectrum[index*2]);c.globalAlpha=progress
+  twinkle(x+10,y-11,4,cream)
+ }
+ for(let j=0;j<104;j++){
+  const x=(rand(j)*480+(reducedMotion.matches?0:10*Math.sin(t*4+j))+480)%480
+  const y=hudHeight+((rand(j+82)*120+(reducedMotion.matches?0:t*62))%(floorTop-hudHeight))
+  box(x,y,2+j%4,3+j%3,spectrum[j%6])
+ }
  c.restore()
 }

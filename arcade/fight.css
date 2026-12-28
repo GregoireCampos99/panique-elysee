@@ -155,3 +155,10 @@ body.sharedRing #match:not([hidden]){
 #comboBook header{gap:5px}
 @media(max-width:380px){#comboBook header button{min-width:33px;padding:4px}#comboBook h2{font-size:14px}}
 @media(max-width:365px){#setup #roster button:last-child{font-size:10px;letter-spacing:-.4px;padding-inline:0}}
+
+
+#signatureCombos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}
+#signatureCombos div{padding:10px 8px;background:#33234e;border:1px solid #ffcc62;border-radius:5px;color:#fff3bf}
+#signatureCombos div>*{display:block}
+#signatureCombos strong{font-size:13px}
+#signatureCombos span{margin-top:5px;font-size:16px;font-weight:800;color:#fff}

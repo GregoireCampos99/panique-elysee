@@ -1,4 +1,5 @@
 paris(banner)
+let trailerGame=null
 const games=[
  {id:'panique',title:'Panique à l’Élysée !',genre:'Simulation',description:['Menez votre candidat au second tour.','Lead your candidate to the runoff.']},
  {id:'course',title:'La Course à l’Élysée !',genre:'Platformer',description:['Ramassez les bulletins et évitez les pièges.','Collect ballots and dodge traps.']},
@@ -13,11 +14,18 @@ function renderCards(){
   card.innerHTML='<a><canvas></canvas></a><div class="copy"><small></small><h3></h3><p></p><div class="line"><a class="btn gold"></a></div></div>'
   const [cover,play]=card.querySelectorAll('a')
   for(const link of [cover,play]){
-   link.href=(id==='fight'?'fight.html?controls=dock1':'play.html?game='+id+'&controls=jump1')+'&v=32&lang='+L('fr','en')
+   link.href=(id==='fight'?'fight.html?controls=dock1':'play.html?game='+id+'&controls=jump1')+'&v=33&lang='+L('fr','en')
    link.setAttribute('aria-label',L('Jouer à ','Play ')+title)
 
   }
   play.textContent=L('▶  Jouer','▶  Play')
+  if(id!=='course'){
+   const trailer=document.createElement('button')
+   trailer.type='button';trailer.className='btn trailerBtn'
+   trailer.textContent=L('Bande-annonce','Trailer (FR)')
+   trailer.onclick=()=>openTrailer(game)
+   play.parentElement.append(trailer)
+  }
   card.querySelector('small').textContent=(genre==='Fighting'?L('Combat',genre):genre==='Platformer'?L('Plateforme',genre):genre)
   card.querySelector('h3').textContent=title
   card.querySelector('p').textContent=L(...description)
@@ -26,13 +34,13 @@ function renderCards(){
    use(pic,288,108);world(288,108,7,0,0)
    box(0,0,288,108,'#160d3690')
    for(let i=-5;i<6;i++)for(let j=0;j<10;j++)box(145+i*4-j,11+j*8,3,8,i%2?'#ff4859':'#ffbd4a')
-   sprite(4,69,98,3.4);sprite(8,216,98,3.4,1,-1)
+   sprite(4,69,98,3.4);sprite(8,216,98,2.65,1,-1)
    c.font='italic 1000 37px Arial';c.fillStyle=ink;c.fillText('VS',116,72);c.fillStyle=cream;c.fillText('VS',116,68)
   }else if(id==='panique')paris(pic,true)
   else{
    use(pic,288,108);world(288,108,0,0,0)
-   platform(0,86,96,24,0);platform(124,65,51,16,0);platform(202,88,86,22,0)
-   sprite(0,67,86,2,1);sprite(3,242,88,2,0,-1,true)
+   platform(0,90,75,24,0);platform(102,70,62,38,0);platform(204,48,84,64,0)
+   sprite(0,55,90,2,1);sprite(3,243,48,2,0,-1,true)
    for(let i=0;i<5;i++){let y=39-Math.sin(i*.78)*15;disc(96+i*19,y,5,'#d9772b');disc(96+i*19,y-1,4,'#ffe785');box(95+i*19,y-4,2,5,'#f8ae34')}
   }
   cards.append(card)
@@ -40,11 +48,24 @@ function renderCards(){
 }
 filter.onchange=renderCards
 
+function openTrailer(game){
+ trailerGame=game
+ const dialog=document.querySelector('#trailerDialog'),video=dialog.querySelector('video')
+ video.src='media/'+(game.id==='fight'?'debat-ko':'panique-elysee')+'.mp4?v=33'
+ dialog.querySelector('h2').textContent=game.title
+ dialog.querySelector('.closeTrailer').textContent=L('Fermer','Close')
+ dialog.querySelector('.trailerNote').textContent=L('Aperçu du jeu · sans son','Game preview · French · no audio')
+ dialog.showModal()
+}
+const trailerDialog=document.querySelector('#trailerDialog')
+trailerDialog.querySelector('.closeTrailer').onclick=()=>trailerDialog.close()
+trailerDialog.onclose=()=>{const video=trailerDialog.querySelector('video');video.pause();video.removeAttribute('src');video.load();trailerGame=null}
+
 function translateLibrary(){
  const put=(q,fr,en)=>document.querySelector(q).textContent=L(fr,en)
  put('nav .row a','Jeux','Games')
  document.querySelector('h1').innerHTML=L('À vous de<br><em>jouer !</em>','Play your way<br>to <em>power.</em>')
- document.querySelector('.hero .gold').href='play.html?game=panique&campaign=1&v=32&lang='+L('fr','en')
+ document.querySelector('.hero .gold').href='play.html?game=panique&campaign=1&v=33&lang='+L('fr','en')
  put('.hero .gold','▶  Mode campagne','▶  Campaign mode')
  put('.hero .btn:last-child','Tous les jeux ↓','All games ↓')
  put('#library h2','Les jeux','Game library')
@@ -56,5 +77,7 @@ function translateLibrary(){
  filter.options[2].textContent=L('Plateforme','Platformer')
  filter.options[3].textContent=L('Combat','Fighting')
  renderCards()
+ if(trailerGame){trailerDialog.querySelector('.closeTrailer').textContent=L('Fermer','Close');trailerDialog.querySelector('.trailerNote').textContent=L('Aperçu du jeu · sans son','Game preview · French · no audio')}
 }
 locale()
+

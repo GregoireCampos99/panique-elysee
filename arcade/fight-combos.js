@@ -38,12 +38,16 @@ const wheelGuide=(()=>{
   $('comboIntro').textContent=L('Face '+(facing>0?'à droite':'à gauche')+' · Enchaînez les deux coups au contact.',
     'Facing '+(facing>0?'right':'left')+' · Chain the second attack on contact.')
   const pin=phase==='select'||practicing
+  const fighter=phase==='select'?selection[i]:fighters[i].id
+  const style=signature(fighter)
+  const basics=document.getElementById('signatureCombos')
+  basics.replaceChildren(...[[style.launch,keys[0]+' › '+keys[0]+' › '+keys[1]],[style.finish,keys[1]+' › '+(touch?labels()[2]:bindings[i][6].slice(-1))]].map(([name,sequence])=>{const tile=document.createElement('div');const title=document.createElement('strong'),line=document.createElement('span');title.textContent=name;line.textContent=sequence;tile.append(title,line);return tile}))
   $('pinHint').hidden=!pin
   $('pinHint').textContent=L('Choisissez un combo à afficher à l’entraînement.','Select a combo to pin it in practice.')
   $('comboRows').replaceChildren(...wheelCombos.map((row,index)=>{
    const tile=document.createElement(pin?'button':'div')
    const title=document.createElement('strong'),effect=document.createElement('small')
-   title.textContent=String(index+1).padStart(2,'0')+'  '+L(...row.name)
+   title.textContent=L(...row.name)
    effect.textContent=comboEffect(row)
    const motion=document.createElement('b'),line=document.createElement('span')
    const directions=arrows(row,facing)
@@ -72,7 +76,7 @@ const wheelGuide=(()=>{
  function translate(){
   if(dialog.open)render(side)
   $('closeCombos').onclick=()=>dialog.close()
-  $('comboTitle').textContent=L('Combos à la roue','Wheel combos')
+  $('comboTitle').textContent=L('Combos signatures et à la roue','Signature and wheel combos')
   $('closeCombos').setAttribute('aria-label',L('Fermer','Close'))
   $('showCombos').onclick=$('pauseCombos').onclick=open
  }
@@ -90,3 +94,4 @@ const wheelGuide=(()=>{
  }
  return {translate,drill,isOpen:()=>dialog.open}
 })()
+

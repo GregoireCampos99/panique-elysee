@@ -6,30 +6,34 @@ const names=['Macron','Chirac','Hollande','Sarkozy','Le Pen','Zemmour','de Ville
 const kits=[
  [['Pivot','Pivot',65,7,.12,8],['Contrepoids','Counterweight',79,15,.32,17],['For sure','For sure']],
  [['Pépin','Pip',64,8,.115,9],['Coup de cidre','Cider smash',73,19,.345,20],['Super Menteur','Super Menteur']],
- [['Baleine','Umbrella rib',74,6,.11,4],['Parapluie','Canopy pop',90,15,.36,6],['Vespa express','Vespa express']],
+ [['Caramel','Caramel',74,6,.11,4],['Coup de flan','Custard smash',90,15,.36,6],['Vespa express','Vespa express']],
  [['Jet court','Quick spray',75,6,.135,3],['Haute pression','Power wash',100,14,.4,0],['Grand nettoyage','Jet stream']],
  [['Griffe','Claw',55,7,.095,11],['Bond félin','Cat leap',62,15,.335,38],['Neuf vies','Nine lives']],
  [['Pique','Barb',58,8,.13,11],['Coup de gueule','Outburst',82,17,.35,9],['Polémique','Uproar']],
  [['Diplomatie','Diplomacy',78,6,.13,2],['Veto','Veto',88,16,.37,10],['Immunité diplomatique','Diplomatic immunity']],
  [['Manchette','Headline',68,7,.12,5],['Édition spéciale','Extra edition',74,16,.34,20],['Flash info','News flash']],
- [['Faucille','Sickle',64,8,.125,9],['Marteau','Hammer',75,21,.39,20],['Séisme social','Shockwave']]
+ [['Faucille','Sickle',64,8,.125,9],['Marteau','Hammer',75,21,.39,20],['La République, c’est moi !','I am the Republic!']]
 ]
 // One low pass per Super. Keep each fighter's damage close to the
 // previous full volley. A stationary target loses exactly one segment.
 const superDamage=[26,22,29,25,30,32,28,28,30,27,28,28,27,29]
+// Each Super has its own horizontal footprint, used in render and hit tests.
+const superWidths=[96,80,100,142,86,112,72,94,166,92,104,85,132,118]
 const superWind=.29,grabRange=84
 names.push('Hallyday','Dion','Royal','Riner','Glucksmann')
 kits.push([['Accord','Chord',68,7,.115,7],['Solo','Solo',82,17,.34,12],['Mur du son','Sound wall']],
  [['Vibrato','Vibrato',73,6,.11,5],['Crescendo','Crescendo',88,16,.36,9],['Note de cristal','Crystal note']],
  [['Épine','Thorn',70,7,.115,6],['Poing à la rose','Rose punch',81,16,.35,13],['Désirs d’avenir','Hopes for the future']],
- [['Prise','Grip',62,8,.11,10],['Fauchage','Reap',71,19,.37,18],['Ippon','Ippon']],
+ [['Prise','Grip',62,8,.11,10],['Fauchage','Reap',71,19,.37,18],['Le monde il est méchant','The world is mean']],
  [['Expresso','Espresso',73,6,.12,6],['Amendement','Amendment',88,15,.34,11],['Vague européenne','European wave']])
 applyBallots()
 if(contenders)for(const i of contenders)if(i>=9)names[i]=cast[i][0].split(' ').at(-1)
 const sides=['#67e5ff','#ff8094'],selection=[0,8],cost=5,ground=193
 const bindings=[['KeyA','KeyD','KeyW','KeyS','KeyF','KeyG','KeyH'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyJ','KeyK','KeyL']]
 let selecting=0,solo=true,phase='select',wins,round,fighters,objects,sparks,held={},queue=[],time,intro,freeze,stamp,elapsed,decision,ai,shake
-let nightmare=null,knockout=0
+let nightmare=null,knockout=0,koScene=null
+const koDuration=2.6
+const rosterIds=[0,1,2,3,4,5,6,7,8,12,13]
 const walkSpeed=175
 // Only the CPU's reaction intervals, reads, damage and follow-up odds vary.
 const levels=[
@@ -94,20 +98,21 @@ function choose(){
   card.classList.toggle('current',selecting===i)
   card.innerHTML='<canvas></canvas><small>'+sideName(i)+'</small><strong>'+cast[id][0]+'</strong>'+moves(i)+'<span class="hint">'+'Combo · '+signature(id).launch+'</span>'
   card.onclick=()=>{selecting=i;choose()}
-  use(card.firstChild,152,88);world(152,88,$('venue').value===''?id:venueId(),0,0);sprite(id,76,81,2.65,0,i?-1:1)
+  use(card.firstChild,152,88);world(152,88,$('venue').value===''?id:venueId(),0,0);sprite(id,76,81,id===12?1.95:id===8?2.25:2.65,0,i?-1:1)
  }
  $('roster').replaceChildren()
- names.forEach((name,id)=>{
+ rosterIds.forEach(id=>{
+  const name=names[id]
   const b=document.createElement('button')
   b.innerHTML='<canvas></canvas>'+name
-  b.className='p'+selection.indexOf(id)
+  b.className='p'+selection.indexOf(id);b.dataset.fighter=id
   b.setAttribute('aria-pressed',String(selection[selecting]===id))
   b.onclick=()=>{
    if(selection[1-selecting]===id)selection.reverse()
    else selection[selecting]=id
    choose()
   }
-  $('roster').append(b);use(b.firstChild,48,32);sprite(id,24,29)
+  $('roster').append(b);use(b.firstChild,48,32);sprite(id,24,29,id===12?.73:id===8?.82:1)
  })
  $('selectTip').textContent=sideName(selecting)+L(' · Flèches pour naviguer · Entrée pour choisir · Espace pour jouer',' · Arrows to browse · Enter to pick · Space to fight')
  if(contenders)$('selectTip').textContent=L('Finale · Se battre comme une bête','Final · Fight like an animal')
@@ -158,7 +163,7 @@ function story(finale){
  showComic(finale,()=>startRound(true))
 }
 function startRound(reset,train=false){
- knockout=0
+ knockout=0;koScene=null
  gestures.reset()
  training.mode(train)
  down.clear()
@@ -166,7 +171,7 @@ function startRound(reset,train=false){
  $('intermission').close();$('setup').hidden=true;$('match').hidden=false
  if(reset){wins=[0,0];round=0}
  round++;time=45;intro=1;phase='fight';freeze=shake=elapsed=decision=0;ai={};held={};queue=[{},{}];objects=[];sparks=[];bursts=[]
- fighters=selection.map((id,i)=>({id,i,x:i?358:122,y:ground,vy:0,f:i?-1:1,hp:100,charge:0,chargedAt:null,stun:0,flash:0,guard:false,path:[],guardBuffer:0,jumpBuffer:0,pending:null,hits:0,lastHit:-2,chain:"",move:null,walk:0}))
+ fighters=selection.map((id,i)=>({id,i,x:i?358:122,y:ground,vy:0,f:i?-1:1,hp:100,charge:0,chargedAt:null,stun:0,flash:0,confused:0,talk:0,immune:0,spinHit:false,fall:0,guard:false,path:[],guardBuffer:0,jumpBuffer:0,pending:null,hits:0,lastHit:-2,chain:"",move:null,walk:0}))
  if(nightmare){
   Object.assign(fighters[1],{id:null,target:nightmare,hp:dreamHits,x:265})
   fighters[0].x=215
@@ -204,7 +209,7 @@ function roundResult(state,w){
   help.replaceChildren(guideText(description))
  }
  $('next').textContent=state==='pause'?L('Reprendre','Resume'):state==='over'?L('Revanche','Rematch'):L('Manche suivante','Next round')
- if(state==='over'){
+ if(state==='over'&&w>=0){
   podium($('intermission'),selection[w],selection[1-w],venueId())
   if(contenders)$('winner').textContent=cast[selection[w]][0]+L(' gagne la présidentielle !',' wins the presidency!')
  }else $('intermission').querySelector('.podium')?.setAttribute('hidden','')
@@ -257,7 +262,7 @@ function navigate(e,code){
  const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-cols,ArrowDown:cols}[code]
  if(delta){
   e.preventDefault()
-  const start=i<0?selection[selecting]:i
+  const start=i<0?Math.max(0,rosterIds.indexOf(selection[selecting])):i
   tiles[(start+delta+tiles.length)%tiles.length].focus()
  }else if(code==='Space'||(code==='Enter'&&document.activeElement===document.body)){
   e.preventDefault()
@@ -266,7 +271,7 @@ function navigate(e,code){
   e.preventDefault()
   if(!e.repeat){
    tiles[i].click()
-   $('roster').children[selection[selecting]].focus()
+   $('roster').querySelector('[data-fighter="'+selection[selecting]+'"]')?.focus()
   }
  }
 }
@@ -364,6 +369,7 @@ function plan(a,b){
   return {dir,...extra}
  }
  if(a.stun>0)return action(0,.09)
+ if(a.immune>0)return action(toward,.15)
  if(a.move){
   if(a.move.connected&&!a.move.followed&&a.move.n<2){
    a.move.followed=true
@@ -436,16 +442,29 @@ function tossStep(a,dt){
 }
 function grab(o,b){
  const a=o.owner,distance=(b.x-a.x)*a.f
- if(distance<0||distance>grabRange||b.y<=ground-30||b.move?.flight||b.toss)return
+ if(distance<0||distance>grabRange||b.y<=ground-30||b.move?.flight||b.toss||b.immune>0)return
  hit(o,b)
  if(b.guard||b.target)return
  b.move=null;b.vy=0
- // Throw forward when there's no space behind Villepin.
+ // Same throw arc as the original Villepin Super.
  const dir=(a.f>0?a.x-28:452-a.x)<75?a.f:-a.f
  b.toss={from:b.x,to:Math.min(452,Math.max(28,a.x+dir*146)),time:0}
 }
 function act(a,b,cmd,dt){
  a.stun-=dt;a.flash-=dt;a.guard=false;a.walk=0
+ a.confused=Math.max(0,a.confused-dt);a.talk=Math.max(0,a.talk-dt)
+ if(a.confused){cmd={dir:-(cmd.dir||0)};a.pending=null;a.guardBuffer=0;a.jumpBuffer=0}
+ if(a.fall>0){a.fall=Math.max(0,a.fall-dt);a.y=ground;a.vy=0;return}
+ if(a.immune>0){
+  a.immune=Math.max(0,a.immune-dt);a.walk=cmd.dir||0;a.x+=a.walk*walkSpeed*1.65*dt
+  a.x=Math.max(28,Math.min(452,a.x))
+  a.y=ground;a.vy=0
+  if(!a.spinHit&&Math.abs(a.x-b.x)<superWidths[6]/2+16&&Math.abs(b.y-ground)<34){
+   a.spinHit=true;hit({owner:a,n:2,damage:superDamage[6],move:a.move},b)
+  }
+  if(a.immune===0)a.move=null
+  return
+ }
  if(a.toss){tossStep(a,dt);return}
  // Keep short taps through a landing or the tail of normal attack recovery.
  if(!solo||a.i===0){
@@ -506,6 +525,7 @@ function act(a,b,cmd,dt){
     a.repeat=n===a.lastAttack&&elapsed-a.lastTime<1.4?a.repeat+1:1
     a.lastAttack=n;a.lastTime=elapsed
     a.move={n,motion,link,reach,damage,wind,travel,linkedAt,t:0,sent:false}
+    if(n===1&&a.id===12&&launch&&!cast[a.id].badge)a.move.ippon=true
     if(n===2&&(a.id===1||a.id===2)){
      // Transform immediately. Even an airborne activation dives into the same low lane.
      a.move.flight=true
@@ -524,7 +544,7 @@ function act(a,b,cmd,dt){
   const m=a.move;m.t+=dt
   if(m.t<=m.wind)a.x+=a.f*m.travel*dt/m.wind
   if(m.t>=m.wind&&!m.sent){m.sent=true;release(a,m)}
-  if(m.flight)return
+  if(m.flight||a.immune>0)return
   const end=m.recoverUntil??(m.wind+(m.recovery||0)+[.19,.26,.35][m.n])
   if(m.t>end)a.move=null
  }
@@ -532,20 +552,35 @@ function act(a,b,cmd,dt){
 function release(a,m){
  const shot={owner:a,move:m,n:m.n,age:0,vx:0}
  if(m.n<2){
+  if(m.ippon){
+   objects.push({...shot,type:'grab',x:a.x,y:ground,w:grabRange,h:30,damage:m.damage,life:0})
+   return
+  }
   const w=m.reach-16
   objects.push({...shot,type:'strike',x:a.x+a.f*w/2,y:a.y-(m.n?26:23),w,h:m.n?36:22,damage:m.damage,life:.105})
   return
  }
- if(a.id===6){
-  // Resolve after both fighters move, with the same dodge window on either side.
-  objects.push({...shot,type:'grab',x:a.x,y:ground,damage:superDamage[6],life:0})
+ if(a.id===6&&!cast[a.id].badge){
+  a.immune=3;a.spinHit=false;a.stun=0;a.y=ground;a.vy=0
+  return
+ }
+ if(a.id===12&&!cast[a.id].badge){
+  a.talk=2
+  // A voiced wave of empty promises. On contact, confusion lasts two seconds.
+  objects.push({...shot,type:'super',speech:true,x:a.x+a.f*16,y:ground-35,vx:signature(a.id).speed*.6*a.f,
+    w:superWidths[a.id],h:44,damage:12,life:.75})
+  return
+ }
+ if(a.id===8&&!cast[a.id].badge){
+  objects.push({...shot,type:'super',shout:true,x:a.x+a.f*20,y:ground-29,vx:signature(a.id).speed*.78*a.f,
+    w:superWidths[a.id],h:40,damage:superDamage[a.id],life:.68})
   return
  }
  // A jump clears this lane from ~0.07 to 0.76 s. Even at opposite
  // walls the back edge passes by 0.75 s, including the wind-up.
  // Super Menteur carries his hitbox all the way to the wall, even on a block.
  objects.push({...shot,type:m.flight?'flight':'super',x:a.x+(m.flight?0:a.f*16),y:ground-12,vx:signature(a.id).speed*a.f,
-  w:64,h:20,damage:superDamage[a.id],life:.52})
+  w:superWidths[a.id],h:20,damage:superDamage[a.id],life:.52})
 }
 function chargeSuper(fighter,points){
  if(fighter.target||fighter.charge===cost)return
@@ -568,6 +603,7 @@ function chargeSuper(fighter,points){
  }
 }
 function hit(o,b){
+ if(b.immune>0)return
  beep(o.n===2?100:190,.14)
  const a=o.owner,blocked=b.guard
  // Each connecting strike or projectile takes one segment from the nightmare target.
@@ -622,6 +658,8 @@ function hit(o,b){
    b.stun=link?.stun||(o.n===0?.17:.22)
    if(b.move?.n!==2)b.move=null
   }
+  if(!fixed&&o.speech){b.confused=2;b.move=null;b.pending=null;b.stun=0}
+  if(!fixed&&o.shout){b.fall=.95;b.move=null;b.vy=0;b.stun=1.02}
   b.flash=.09
   if(!fixed&&!b.vy&&o.n===1&&[1,2,8].includes(a.id))b.vy=-150
  }
@@ -656,9 +694,12 @@ function step(dt){
  if(bursts.length)bursts=bursts.filter(fx=>fx.age<fx.life)
  if(knockout>0){
   // Finish a winning pass during the KO without reopening combat.
-  for(const o of objects)if(o.type==='flight')advanceShot(o,dt)
+  for(const o of objects)advanceShot(o,dt)
   objects=objects.filter(keepShot)
   for(const v of fighters)if(v.toss)tossStep(v,dt)
+  if(koScene){koScene.age+=dt;for(const q of koScene.blood){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=250*dt;if(q.y>=ground-1){q.y=ground-1;q.vy=0;q.vx=0}}}
+  for(const q of sparks){q.x+=q.vx*dt;q.y+=q.vy*dt;q.t-=dt}
+  sparks=sparks.filter(q=>q.t>0)
   knockout-=dt
   if(knockout<=0){
    if(nightmare){nightmare=null;story(true)}
@@ -685,7 +726,7 @@ function step(dt){
   const target=fighters[1-o.owner.i]
   if(o.type==='grab'){grab(o,target);continue}
   if(!o.spent&&Math.abs(o.x-target.x)<o.w/2+16&&Math.abs(o.y-target.y+22)<o.h/2+21){
-   if(!target.toss&&!target.move?.flight)hit(o,target)
+   if(!target.toss&&!target.move?.flight&&target.immune<=0)hit(o,target)
    o.spent=true
    if(o.type==='super')o.life=o.age
   }
@@ -698,11 +739,20 @@ function step(dt){
  if(practicing){
   for(const fighter of fighters)if(fighter.hp<=0)fighter.hp=100
  }else if(nightmare){
-  if(!b.hp)knockout=.65
- }else if(a.hp===0||b.hp===0||time<=0){
-  if(bursts.some(fx=>['blast','launch','stampede'].includes(fx.kind)&&fx.age<.42))knockout=fighters.some(v=>v.toss||v.move?.flight) ? .64 : .42
-  else finishRound()
- }
+  if(!b.hp)startKO()
+ }else if(a.hp===0||b.hp===0){
+  startKO()
+ }else if(time<=0)finishRound()
+}
+function startKO(){
+ const dead=fighters.filter(v=>v.hp===0)
+ const winner=fighters.find(v=>v.hp>0)
+ koScene={age:0,winner:winner?.i??-1,blood:dead.flatMap(v=>v.target?[]:Array.from({length:32},(_,i)=>({
+  x:v.x,y:v.y-20,vx:(rand(i+15)-.5)*120,vy:-35-rand(i+64)*120
+ })))}
+ for(const v of dead){v.koX=v.x;v.koDir=v.f;v.koY=v.y}
+ knockout=koDuration
+ if(winner){winner.immune=0;winner.guard=false;winner.flash=0;winner.confused=0}
 }
 function finishRound(){
  const [a,b]=fighters
@@ -714,7 +764,7 @@ function textAt(str,x,y,size,color,align='center'){
 }
 function effect(o){
  const a=o.owner,k=cast[a.id][3],x=o.x,y=o.y,w=o.w,h=o.h
- if(o.type==='flight')return
+ if(o.type==='flight'||o.type==='grab')return
  if(o.type==='super'){drawSuperShot(o);return}
  c.save();c.translate(Math.round(x),Math.round(y));c.scale(o.vx?Math.sign(o.vx):a.f,1)
  const bar=(k)=>box(-w/2,-h/2,w,h,k)
@@ -798,6 +848,7 @@ function paint(){
  c.restore()
  c.save();c.scale(1,projection)
  for(const a of fighters)if(a.move?.n===2&&!a.move.sent)superLane(a,a.move.t/a.move.wind)
+ if(koScene)drawKOFloor()
  drawBursts(false)
  if(shake>0)c.translate(Math.round(Math.sin(elapsed*82)*shake),0)
  for(const a of fighters){
@@ -806,6 +857,18 @@ function paint(){
   c.save();c.translate(0,y);c.scale(1,1/projection);c.translate(0,-y)
   const swing=m?Math.min(1,m.t/m.wind):0
   const lean=m?(m.sent?6:-4)*swing*a.f:0
+  if(koScene&&a.hp===0&&!a.toss&&(!m?.flight||koScene.age>.5)){
+   const t=Math.min(1,Math.max(0,(koScene.age-.12)/.5)),dir=a.koDir||a.f
+   c.save();c.translate(x+dir*t*13,ground);c.rotate(-dir*Math.PI*.5*t)
+   if(a.target)drawNemesis(a.target.art,0,0,2)
+   else sprite(a.id,0,0,2.2,0,dir)
+   c.restore();c.restore();continue
+  }
+  if(koScene&&koScene.winner===a.i&&koScene.age>.75){
+   const bob=reducedMotion.matches?0:12*Math.abs(Math.sin(koScene.age*8))
+   if(!a.target)sprite(a.id,x,ground-bob,2.2,Math.round(Math.sin(koScene.age*7)),a.f)
+   c.restore();continue
+  }
   if(m?.flight){
    if(a.id===2)drawVespa(a,m)
    else drawSuperMenteur(a,m)
@@ -817,26 +880,34 @@ function paint(){
    const slam=Math.max(0,1-(m.t-m.wind)/.26)
    c.translate(x,y);c.scale(1+.2*slam,1-.38*slam);c.translate(-x,-y)
   }
-  if(m?.n===2&&a.id===6&&m.t<m.wind+.17){
+  if(m?.ippon&&m.t<m.wind+.17){
    const hand=a.f*Math.min(grabRange,Math.abs(fighters[1-a.i].x-x))*Math.min(1,m.t/m.wind)
    box(x+Math.min(hand,0),y-22,Math.abs(hand),9,ink)
    box(x+Math.min(hand,0),y-20,Math.abs(hand),5,'#b0abfc')
    disc(x+hand,y-18,9,ink);disc(x+hand,y-18,7,'#feb897')
    box(x+hand-4,y-23,9,2,cream)
   }
-  if(a.guard||m?.n===2){
+  if(a.guard||m?.n===2||a.immune>0){
    c.beginPath();c.arc(x,y-25,33,0,Math.PI*2);c.strokeStyle=a.guard?k:'#ffcd55';c.lineWidth=2;c.stroke()
   }
   if(a.flash>0)c.filter='brightness(2.5)'
   const stride=a.walk?Math.round(Math.sin(elapsed*30)):0
-  if(a.toss){
+  if(a.fall>0){
+   c.save();c.translate(x,y);c.rotate(-a.f*Math.PI*.47*Math.min(1,a.fall*5));sprite(a.id,0,0,2.2,0,a.f);c.restore()
+  }else if(a.toss){
    const t=a.toss.time/.56
    c.save();c.translate(x,y-26)
    if(!reducedMotion.matches)c.rotate(t*Math.PI*2*Math.sign(a.toss.to-a.toss.from))
    sprite(a.id,0,26,2)
    c.restore()
   }else if(a.target)drawNemesis(a.target.art,x,y,2)
-  else{c.save();c.translate(x+lean,y);c.scale(.81,1);sprite(a.id,0,0,2.2,stride,a.f);c.restore()}
+  else{c.save();c.translate(x+lean,y)
+   if(a.immune>0){const spin=reducedMotion.matches?1:Math.cos((3-a.immune)*14);c.scale(spin*.81,1);sprite(a.id,0,0,2.2,stride,a.f)}
+   else{c.scale(.81,1);sprite(a.id,0,0,2.2,stride,a.f)}
+   c.restore()}
+  if(a.talk>0&&!koScene){const bx=Math.max(82,Math.min(398,x));const by=Math.max(65,y-100);box(bx-81,by-13,162,22,ink);box(bx-79,by-11,158,18,'#d9bdff');hudType(a.talk>1?L('LE MONDE IL EST MÉCHANT','THE WORLD IS MEAN'):L('C’EST PAS NOTRE GUERRE','IT’S NOT OUR WAR'),bx,by+1,10,ink,'center',152)}
+  if(a.confused>0){for(let j=0;j<3;j++)twinkle(x+20*Math.cos(elapsed*6+j*2.1),y-55+5*Math.sin(elapsed*6+j*2.1),4,'#e8c6ff');hudType(L('CONFUS','DAZED'),x,y-65,10,'#d9a2ff')}
+  if(a.immune>0){for(let j=0;j<5;j++)box(x-34+Math.sin(elapsed*18+j)*17,y-45+j*8,67,2,'#ffd75d88');hudType(a.immune.toFixed(1)+'s',x,y-61,11,'#ffe471')}
   c.filter='none'
   if(a.guard)box(x+a.f*23,y-43,4,38,k)
   const namedEffect=m?.n===2||m?.sent&&a.finish&&elapsed-a.lastHit<.4
@@ -856,9 +927,11 @@ function paint(){
   const x=mouse.x
   for(let i=0;i<5;i++)box(x-5+i,207+i,11-2*i,1,sides[0])
  }
+ if(koScene)drawKOParty(hudHeight,floorTop)
  drawFightHud(compact,mobile,hudHeight)
  if(knockout>0){
   if(knockout<.32&&nightmare)knockoutPanel((hudHeight+floorTop)/2)
+  else if(koScene?.age>.38){hudType('K.O. !',240,111,28,'#fff1a5');if(koScene.winner>=0&&koScene.age>.8)hudType(fighterName(fighters[koScene.winner]).toUpperCase()+L(' A GAGNÉ !',' WINS!'),240,132,15,'#fff9ef')}
  }
  else if(intro>0){
   const title=nightmare?fighterName(fighters[1]):roundTitle()
@@ -885,3 +958,4 @@ if(contenders){
 }
 soundSwitch(document.querySelector('#setup .startRow'))
 locale();requestAnimationFrame(loop)
+

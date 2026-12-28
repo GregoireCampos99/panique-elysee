@@ -86,12 +86,12 @@ const scripts=[
   ["Ton parti a oublié de participer.", "Your party forgot to participate."],
   ["Et ton poste d’ambassadrice des pôles chez Macron ?", "And that polar ambassador job under Macron?"],
   ["Après l’accueil du PS, le Groenland, c’était les tropiques.", "After the party’s welcome, Greenland felt tropical."] ],[
-  ["J’ai demandé un tatami à l’Assemblée.", "I asked for a judo mat in parliament."],
-  ["On m’a proposé un tapis rouge.", "They offered me a red carpet."],
-  ["Dix secondes et c’est plié.", "Ten seconds and it’s over."],
-  ["Pour le budget, on en est au troisième mois.", "The budget’s in its third month."],
-  ["Tu comptes gouverner par la force ?", "Planning to govern by force?"],
-  ["Non. Je me sers du poids de l’opposition.", "No. I use the opposition’s weight."] ],[
+  ["Le monde il est méchant.", "The world is mean."],
+  ["C’est pas notre guerre. Mon projet ? Euh…", "It’s not our war. My platform? Um…"],
+  ["Mon programme ? Je vous répondrai après l’ippon.", "My platform? I’ll answer after the ippon."],
+  ["Un programme vide, mais un kimono bien rempli !", "An empty platform, but a very full gi!"],
+  ["Dans les rumeurs de campagne : cadeaux du Maroc, locations de voitures soi-disant irrégulières… Ton fisc a plus de questions que ton programme !", "The campaign rumour mill: Moroccan gifts, supposedly irregular car rentals… The tax office has more questions than your platform!"],
+  ["Le monde il est méchant… C’est pas notre guerre !", "The world is mean… It’s not our war!"] ],[
   ["J’ai commandé un café à Bruxelles.", "I ordered coffee in Brussels."],
   ["Vingt-sept cuillères. Toujours pas de café.", "Twenty-seven spoons. Still no coffee."],
   ["Sur l’Europe, j’ai mis tout le monde d’accord !", "Everyone agrees with me on Europe!"],
@@ -150,6 +150,8 @@ function storyLines(hero,boss,finale){
   [0,['J’avais appelé à voter pour toi !','I told people to vote for you!']],
   [1,['Au téléphone ? Tu avais oublié de raccrocher, j’ai entendu la suite.','On the phone? You forgot to hang up. I heard the rest.']],
   [0,['C’est pour ça que je communique par communiqué.','That’s why I stick to press releases.']]]
+ if(boss===12)return [[1,wake],[1,b[2]],[0,b[3]],[0,b[4]],[1,b[5]]]
+ if(hero===12)return [[1,wake],[1,a[4]],[0,a[5]],[1,a[3]],[0,a[1]]]
  if(hero===0)return [[1,wake],[1,b[2]],[0,b[3]],[1,dissolutionJab(boss,a[4])],[0,a[5]]]
  if(boss===0)return [[1,wake],[1,b[2]],[0,dissolutionJab(hero,b[3])],[1,a[4]],[0,a[5]]]
  // In these duels the rivals remember the same episode very differently.
@@ -200,7 +202,7 @@ function showComic(finale,done){
  function draw(){
   const [side,line]=lines[page],id=selection[side]
   dialog.classList.toggle('reply',!!side)
-  $('sceneTag').textContent=finale?L('02 / Réveil','02 / Wake up'):L('01 / Cauchemar','01 / Nightmare')
+  $('sceneTag').textContent=finale?L('Réveil · Dialogue fictif','Wake up · Fictional dialogue'):L('Cauchemar · Dialogue fictif','Nightmare · Fictional dialogue')
   $('voice').textContent=cast[id][0]
   $('speech').textContent=L(...line)
   $('panelCount').textContent=(page+1)+' / '+lines.length
@@ -217,7 +219,7 @@ function showComic(finale,done){
   }
   use($('portrait'),160,160)
   if(id===1||id===6)c.drawImage(id===1?chiracHead:villepinHead,18,3,124,135)
-  else sprite(id,80,137,page%2?4.3:3.9,0,side?-1:1)
+  else sprite(id,80,137,id===12?3.2:id===8?3.7:page%2?4.3:3.9,0,side?-1:1)
   c=prev
   panelSound(id,side)
  }
@@ -263,3 +265,4 @@ function knockoutPanel(y){
  c.fillStyle='white';c.fillText(word,0,9)
  c.restore()
 }
+

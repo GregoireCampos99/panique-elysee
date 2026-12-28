@@ -41,9 +41,8 @@ function cornerHud(a){
  hudShape([[5,4],[45,4],[37,39],[5,39]],i?'#772541':'#194480')
  c.clip()
  for(let j=0;j<7;j++)box(4,6+j*5,40,2,'#ffffff19')
- if(a.target)drawNemesis(a.target.art,24,42,1.32)
- else if(a.id===1||a.id===6)c.drawImage(a.id===1?chiracHead:villepinHead,7,3,33,36)
- else sprite(a.id,24,43,1.49)
+ if(a.id===1||a.id===6)c.drawImage(a.id===1?chiracHead:villepinHead,7,3,33,36)
+ else{if(i){c.translate(48,0);c.scale(-1,1)}if(a.target)drawNemesis(a.target.art,24,42,1.32);else sprite(a.id,24,43,a.id===12?1.02:a.id===8?1.16:1.49,0,i?-1:1)}
  c.restore()
  const align=i?'right':'left'
  hudType(fighterName(a).toUpperCase(),right(48),27,11.5,'#fff9ed',align,a.target?121:145)
@@ -144,3 +143,4 @@ function motionHint(label,x,y){
  hudType(keys,left+span,y,11,'#ffe173','left',180-span)
  c.restore()
 }
+

@@ -14,7 +14,7 @@ const nightmares=[
  ['fire','Extincteur','Extinguisher','Qui a invité un extincteur à mon concert ?','Who let a fire extinguisher into my concert?'],
  ['ice','Iceberg','Iceberg','Pas encore cet iceberg au premier rang…','That iceberg is back in the front row…'],
  ['umbrella','François Hollande','François Hollande','François, tu m’as déjà quittée en 2007. Tu peux au moins me laisser le parapluie !','François, you already left me in 2007. At least leave me the umbrella!'],
- ['ice','Tatami gelé','Frozen mat','Qui a mis mon tatami au congélateur ?','Who put my mat in the freezer?'],
+ ['program','Mon programme','My platform','Mon programme ? Je ne sais pas ce qu’il y a dedans !','My platform? I have no idea what is in it!'],
  ['mute','Micro coupé','Muted mic','Mon temps de parole est écoulé ? Je traduisais juste bonjour !','Time’s up? I was still translating hello!']
 ]
 // Extra ballot mascots use their campaign ID, not the two shared finale slots.
@@ -117,6 +117,10 @@ function drawNemesis(art,x,y,scale){
   panel(-12,-21,25,18,'#204fc8')
   for(let i=0;i<12;i++)box(Math.round(8*Math.cos(i*Math.PI/6))-1,Math.round(7*Math.sin(i*Math.PI/6))-13,2,2,gold)
   eyes(-13);break
+ case 'program':
+  panel(-12,-28,25,25,white);box(-11,-27,23,5,blue);box(-9,-25,19,1,white)
+  for(let j=0;j<5;j++)box(-9,-18+j*3,17-j%2*5,1,'#a5a8c3')
+  eyes(-15);box(-2,-9,4,3,red);c.fillStyle=ink;c.font='bold 5px monospace';c.textAlign='center';c.fillText('PROJET ?',0,-23,22);break
  case 'review':
   panel(-11,-22,23,18,white);box(-10,-21,21,3,red)
   for(let i=0;i<5;i++)box(-9+4*i,-9,3,3,i?'#888495':gold)
@@ -150,3 +154,4 @@ function dreamSky(w,h){
  tower(w*.23,h,1.1,'#211943')
  c.save();c.scale(1,-1);skyline(w,0,6,'#120d32','#7f5ecf',2);c.restore()
 }
+

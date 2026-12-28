@@ -72,13 +72,13 @@ function paris(el,poster=false){
 const mascotNames=[
  ['La balance du « en même temps »','The both-ways scales'],
  ['La marionnette','The puppet'],
- ['Le parapluie présidentiel','The presidential umbrella'],
+ ['Le Flamby présidentiel','The presidential flan'],
  ['Le Kärcher de campagne','The campaign pressure washer'],
  ['Le chat de campagne','The campaign cat'],
  ['Le polémiste en colère','The angry pundit'],
  ['La plume diplomatique','The diplomatic quill'],
  ['La une de la Croisette','The Cannes front page'],
- ['La faucille et le marteau','The hammer and sickle']
+ ['L’Avenir en commun','A Future in Common']
 ]
 mascotNames.push(['Guitare électrique','Electric guitar'],['Micro de cristal','Crystal mic'])
 function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
@@ -111,13 +111,15 @@ function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
    panel(-9,-20,18,16,a);panel(-6,-25,12,6,white)
    c.fillStyle=ink;c.font='bold 8px monospace';c.textAlign='center';c.fillText(cast[id].badge,0,-9)
   }else if(id===12){
+   // Crowned judoka: face, crossed lapels, black belt and gold crown.
    panel(-11,-21,23,17,white)
-   for(const d of [-1,1]){
-    panel(d*12-3,-20,6,10,'#bfeaff')
-    for(let j=0;j<8;j++)box(d*(7-j)-1,-25+j,4,3,'#3075c6')
-   }
-   panel(-12,-11,25,4,ink);box(-3,-10,7,2,gold)
-   box(4,-7,3,4,ink);box(-6,-7,3,4,ink)
+   for(const d of [-1,1]){panel(d*12-3,-20,6,12,'#bfeaff');panel(d*13-2,-10,5,4,'#8d4b33')}
+   for(let j=0;j<9;j++){box(-8+j,-23+j,3,3,'#80aac9');box(6-j,-23+j,3,3,'#eaf5ff')}
+   panel(-11,-11,23,4,ink);box(-2,-11,5,4,'#52526c')
+   panel(-7,-31,15,10,'#8d4b33');box(-6,-32,13,3,ink)
+   box(-4,-27,3,2,white);box(3,-27,3,2,white);box(-4,-27,1,2,ink);box(4,-27,1,2,ink)
+   box(-2,-23,5,1,ink)
+   panel(-9,-35,19,4,gold);for(const d of [-1,0,1]){panel(d*7-2,-39-Math.abs(d)*-1,5,6,gold);box(d*7,-35,2,2,red)}
   }else if(id===13){
    disc(10,-14,6,ink);disc(10,-14,4,gold);disc(10,-14,2,ink)
    panel(-10,-21,20,16,'#295ed3');panel(-12,-6,24,3,white)
@@ -142,7 +144,7 @@ function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
    for(let j=-23;j<-13;j+=3)box(-6,j,13,1,'#6848ac')
    box(-1,-8,3,3,white)
   }
-  if(!cast[id].badge){box(-6,-18,13,5,ink);box(-3,-17,2,2,white);box(3,-17,2,2,white)}
+  if(!cast[id].badge&&id!==12){box(-6,-18,13,5,ink);box(-3,-17,2,2,white);box(3,-17,2,2,white)}
   c.restore();return
  }
  if(id===0){
@@ -153,13 +155,13 @@ function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
    rect(10*d,-18,1,6+offset,ink);panel(10*d-3,-13+offset,7,2,gold)
   }
  }else if(id===2){
-  panel(-4,-14,10,9,'#455b9d');panel(-1,-24,2,12,gold)
-  for(let j=0;j<6;j++){
-   const w=5+j
-   rect(-w-1,-22+j,2*w+3,3,ink)
-   rect(-w,-22+j,2*w+1,1,a);rect(-3,-22+j,7,1,white)
-  }
-  rect(-10,-14,3,2,'#68dfff');rect(9,-12,2,4,'#68dfff')
+  // Wobbly caramel custard, not an umbrella.
+  const wobble=Math.round(step*.6)
+  for(let j=0;j<23;j++){const w=7+Math.floor(j*.19);rect(-w-2,-26+j,2*w+4,1,ink)}
+  for(let j=1;j<22;j++){const w=7+Math.floor(j*.19);rect(-w-1,-26+j,2*w+2,1,j<5?'#a34a20':j<9?'#ef943e':'#ffda72');if(j>8)rect(-w+1+wobble,-26+j,3,1,'#fff0a4')}
+  rect(-6,-26,13,3,'#d37629');rect(-6,-23,3,5,'#b64b23');rect(3,-22,4,7,'#c55a24')
+  rect(-5,-15,3,4,ink);rect(3,-15,3,4,ink);rect(-4,-15,1,1,white);rect(4,-15,1,1,white);rect(-2,-8,5,2,'#a34a20')
+  for(const d of [-1,1]){panel(d*12-2,-13+step*d,5,4,'#ffce68')}
  }else if(id===3){
   // Yellow pressure washer, hose, trigger and water jet.
   panel(-6,-22,9,6,ink);rect(-4,-20,5,3,white)
@@ -213,34 +215,18 @@ function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
   for(let i=0;i<4;i++)rect(0,-14+i*2,i===3?4:7,1,ink)
   rect(9,-17,1,10,ink)
  }else{
-  // Keep the hammer and sickle legible in both travel directions.
+  // Printed L'Avenir en commun platform with a Che-style beret.
   c.save();c.scale(dir,1)
-  panel(-10,-23,21,20,'#cd1b33')
-  const yellow='#ffe256'
-  const emblem=[
-   '..........#.......',
-   '...........##.....',
-   '.....##......#....',
-   '....####......#...',
-   '...####........#..',
-   '..####.........##.',
-   '.######........##.',
-   '..##..##.......##.',
-   '.......##......##.',
-   '........##.....##.',
-   '.........##...###.',
-   '...#......##.###..',
-   '....###....####...',
-   '...##########.##..',
-   '..###..####....##.',
-   '.###............##',
-   '.##...............'
-  ]
-  emblem.forEach((row,j)=>{for(let i=0;i<row.length;i++)if(row[i]==='#')rect(i-9,j-22,1,1,yellow)})
+  panel(-13,-25,27,22,'#fcfff3')
+  rect(-12,-24,25,5,'#e9425d');rect(-12,-7,25,3,'#1b9e96')
+  c.fillStyle='#242645';c.font='bold 6px sans-serif';c.textAlign='center'
+  c.fillText("L’AVENIR",0,-15,24);c.fillText("EN",0,-10,20);c.fillText("COMMUN",0,-4,24)
+  panel(-11,-29,22,5,'#253f30');panel(-7,-34,15,7,'#355740');rect(-12,-29,26,3,'#142a23')
+  rect(0,-33,2,6,gold);rect(-2,-31,6,2,gold)
   c.restore()
  }
- if(id<4)for(let u of [-2,3]){rect(u-1,-13,4,4,ink);rect(u,-13,2,2,white)}
- if(boss){
+ if(id<4&&id!==2)for(let u of [-2,3]){rect(u-1,-13,4,4,ink);rect(u,-13,2,2,white)}
+ if(boss&&id!==8){
   rect(-7,-27,15,4,ink);rect(-6,-26,13,2,gold)
   for(let i=-6;i<=6;i+=6)rect(i,-29,2,4,gold)
   if(id<4){rect(-4,-15,4,1,ink);rect(4,-15,4,1,ink)}
@@ -324,3 +310,4 @@ function palace(x,y,id){
   box(a,y-71,16,38,ink);box(a+2,y-71,12,34,trim);box(a+5,y-66,6,21,ink)
  }
 }
+
