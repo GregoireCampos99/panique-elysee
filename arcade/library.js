@@ -3,7 +3,8 @@ let trailerGame=null
 const games=[
  {id:'panique',title:'Panique à l’Élysée !',genre:'Simulation',description:['Menez votre candidat au second tour.','Lead your candidate to the runoff.']},
  {id:'course',title:'La Course à l’Élysée !',genre:'Platformer',description:['Rebondissez de toit en toit jusqu’au palais.','Bounce from rooftop to rooftop up to the palace.']},
- {id:'fight',title:'Débat K.-O. !',genre:'Fighting',description:['Sortez du cauchemar ou défiez un ami.','Escape a nightmare or challenge a friend.']}
+ {id:'fight',title:'Débat K.-O. !',genre:'Fighting',description:['Sortez du cauchemar ou défiez un ami.','Escape a nightmare or challenge a friend.']},
+ {id:'novel',title:'Le Poste',genre:'Visual novel',description:['Rejoignez une campagne et visez un ministère ou la présidence.','Join a campaign and aim for the cabinet or the presidency.']}
 ]
 function renderCards(){
  cards.replaceChildren()
@@ -14,19 +15,19 @@ function renderCards(){
   card.innerHTML='<a><canvas></canvas></a><div class="copy"><small></small><h3></h3><p></p><div class="line"><a class="btn gold"></a></div></div>'
   const [cover,play]=card.querySelectorAll('a')
   for(const link of [cover,play]){
-   link.href=(id==='fight'?'fight.html?controls=dock1':'play.html?game='+id+'&controls=jump1')+'&v=39&lang='+L('fr','en')
+   link.href=id==='novel'?'novel.html?v=45&lang='+L('fr','en'):(id==='fight'?'fight.html?controls=dock1':'play.html?game='+id+'&controls=jump1')+'&v=40&lang='+L('fr','en')
    link.setAttribute('aria-label',L('Jouer à ','Play ')+title)
 
   }
   play.textContent=L('▶  Jouer','▶  Play')
-  if(id!=='course'){
+  if(id==='panique'||id==='fight'){
    const trailer=document.createElement('button')
    trailer.type='button';trailer.className='btn trailerBtn'
    trailer.textContent=L('Bande-annonce','Trailer (FR)')
    trailer.onclick=()=>openTrailer(game)
    play.parentElement.append(trailer)
   }
-  card.querySelector('small').textContent=(genre==='Fighting'?L('Combat',genre):genre==='Platformer'?L('Plateforme',genre):genre)
+  card.querySelector('small').textContent=filter.querySelector(`option[value="${genre}"]`)?.textContent??genre
   card.querySelector('h3').textContent=title
   card.querySelector('p').textContent=L(...description)
   const pic=cover.firstChild
@@ -37,6 +38,17 @@ function renderCards(){
    sprite(4,69,98,3.4);sprite(8,216,98,2.65,1,-1)
    c.font='italic 1000 37px Arial';c.fillStyle=ink;c.fillText('VS',116,72);c.fillStyle=cream;c.fillText('VS',116,68)
   }else if(id==='panique')paris(pic,true)
+  else if(id==='novel'){
+   const portraits=document.createElement('div')
+   portraits.className='novel-cover'
+   for(const id of [0,1,2]){
+    const portrait=document.createElement('img')
+    portrait.src='../photos/'+id+'.jpg'
+    portrait.alt=''
+    portraits.append(portrait)
+   }
+   pic.replaceWith(portraits)
+  }
   else{
    use(pic,288,108);world(288,108,0,0,0)
    platform(0,90,75,24,0);platform(102,70,62,38,0);platform(204,39,84,73,0)
@@ -66,7 +78,7 @@ function translateLibrary(){
  const put=(q,fr,en)=>document.querySelector(q).textContent=L(fr,en)
  put('nav .row a','Jeux','Games')
  document.querySelector('h1').innerHTML=L('À vous de<br><em>jouer !</em>','Play your way<br>to <em>power.</em>')
- document.querySelector('.hero .gold').href='play.html?game=panique&campaign=1&v=39&lang='+L('fr','en')
+ document.querySelector('.hero .gold').href='play.html?game=panique&campaign=1&v=40&lang='+L('fr','en')
  put('.hero .gold','▶  Mode campagne','▶  Campaign mode')
  put('.hero .btn:last-child','Tous les jeux ↓','All games ↓')
  put('#library h2','Les jeux','Game library')
@@ -77,6 +89,7 @@ function translateLibrary(){
  filter.options[2].value='Platformer'
  filter.options[2].textContent=L('Plateforme','Platformer')
  filter.options[3].textContent=L('Combat','Fighting')
+ filter.options[4].textContent=L('Roman visuel','Visual novel')
  renderCards()
  if(trailerGame){trailerDialog.querySelector('.closeTrailer').textContent=L('Fermer','Close');trailerDialog.querySelector('.trailerNote').textContent=L('Aperçu du jeu · sans son','Game preview · French · no audio')}
 }

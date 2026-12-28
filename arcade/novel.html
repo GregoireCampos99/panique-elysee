@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le Poste · République Arcade</title>
+<link rel="stylesheet" href="style.css?v=34">
+<link rel="stylesheet" href="novel.css?v=45">
+<nav class="wrap novel-nav"><a href="./#library">← Arcade</a><strong>Le Poste</strong><button id="language" type="button">EN</button></nav>
+<main class="wrap">
+ <section id="casting">
+  <h1 id="castingTitle" tabindex="-1"></h1>
+  <p id="intro"></p>
+  <div id="roster"></div>
+ </section>
+ <section id="story" hidden aria-labelledby="speaker">
+  <div class="scene">
+   <div id="portrait" aria-hidden="true"></div>
+   <div class="scene-caption"><strong id="portraitName"></strong><span id="campaignRole"></span></div>
+  </div>
+  <div class="page">
+   <div class="line toolbar"><div><time id="campaignDate"></time><p id="place"></p></div><button id="openFactions" type="button"></button></div>
+   <h1 id="speaker" tabindex="-1"></h1>
+   <p id="outletLine" class="muted" hidden></p>
+   <p id="questionLabel" hidden></p>
+   <p id="dialogue"></p>
+   <section id="raceDashboard" aria-labelledby="raceTitle"><h2 id="raceTitle"></h2><div id="raceNumbers"></div><p id="raceNote"></p></section>
+   <div id="impact"></div>
+   <div id="actions"></div>
+  </div>
+  <aside id="campaignState" aria-labelledby="stateTitle">
+   <h2 id="stateTitle"></h2>
+   <div id="meters"></div>
+   <details id="profile"><summary id="profileTitle"></summary><div id="profileBody"></div></details>
+   <details id="historyPanel"><summary id="openLog"></summary><ol id="entries"></ol></details>
+  </aside>
+ </section>
+ <p id="fiction" class="muted"></p>
+</main>
+<dialog id="factionOverlay" aria-labelledby="factionTitle">
+ <div class="line"><h2 id="factionTitle"></h2><button id="closeFactions" type="button" autofocus></button></div>
+ <p id="factionLegend"></p>
+ <ul id="factionRows"></ul>
+</dialog>
+<script src="../engine.js?v=5"></script>
+<script src="locale.js?v=8"></script>
+<script src="novel-cast.js?v=42"></script>
+<script src="novel-media.js?v=45"></script>
+<script src="novel-road.js?v=44"></script>
+<script src="novel-election.js?v=44"></script>
+<script src="novel-story.js?v=44"></script>
+<script src="novel.js?v=45"></script>
+</html>

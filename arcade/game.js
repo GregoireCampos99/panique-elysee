@@ -9,7 +9,7 @@ if(simulation){
   url.searchParams.set('lang',e.data.arcadeLanguage)
   history.replaceState(null,'',url)
  })
- frame.title='Panique à l’Élysée !';frame.src='../?v=39&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
+ frame.title='Panique à l’Élysée !';frame.src='../?v=40&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
 }else document.querySelector('main').hidden=false
 
 let hero=0,rival=1,picking=false,active=false,paused=false,keys={},p,enemy,blocks,votes,mobs,shots,checkpoint,checkpointY,cam,clock,points,particles
@@ -349,6 +349,7 @@ function drawHazards(){
 }
 
 const W=400,H=208,floor=179,maxHearts=5
+let camY=0
 function makeLevelBoss(){
  const hp=level===1?3:4
  return {x:arena+260,y:arenaFloor,hp,maxHp:hp,hit:0,seen:false,shield:0,timer:1.15,v:-56}
@@ -379,7 +380,7 @@ function enterNightLevel(){
  level=2
  setCourseNight(true)
  points+=10
- cam=clock=0;checkpoint=25;checkpointY=floor;shots=[];particles=[]
+ cam=camY=clock=0;checkpoint=25;checkpointY=floor;shots=[];particles=[]
  Object.assign(p,{x:25,y:floor,vx:0,vy:0,ground:true,grace:.09,extra:1,wall:0,wallLock:0,shield:0,ride:null,hp:Math.min(maxHearts,p.hp+1)})
  buildRoute()
  enemy=makeLevelBoss()
@@ -395,7 +396,7 @@ function start(train=false){
  finish.close();setup.hidden=true;run.hidden=false;document.body.classList.add('playing')
  stage.style.borderColor=cast[hero][3]
  score.style.color=cast[hero][3]
- face.src=portrait(hero);face.alt=cast[hero][0];use(stage,W,H);cam=clock=points=0;keys={};shots=[];particles=[]
+ face.src=portrait(hero);face.alt=cast[hero][0];use(stage,W,H);cam=camY=clock=points=0;keys={};shots=[];particles=[]
  checkpoint=25;checkpointY=floor
  p={x:25,y:floor,vx:0,vy:0,hp:hero===1?4:3,dir:1,shield:0,ground:true,extra:1,wall:0,wallLock:0,grace:.1,buffer:0}
  if(train){
@@ -456,6 +457,7 @@ function hurt(fall=false){
  if(fall){
   burst(p.x,p.y,'#ff3459')
   p.x=checkpoint;p.y=checkpointY;p.wall=p.wallLock=0;p.vx=p.vy=0;p.ride=null;p.ground=true;p.grace=ledgeGraceTime;p.extra=1
+  camY=courseCameraTarget(0)
   p.buffer=0;keys={};shots=[]
  }
 }
@@ -739,6 +741,7 @@ function tick(dt){
  for(const s of patrolShots){s.x+=s.v*dt;if(Math.abs(s.x-p.x)<9&&Math.abs(s.y-p.y+10)<10){s.life=0;hurt()}}
  particles=particles.filter(f=>(f.life-=dt)>0)
  for(let f of particles){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=240*dt}
+ updateCourseCamera(dt)
 }
 function foe(x,y,id,t){
  const k=cast[id][3]
@@ -796,18 +799,32 @@ function drawLevelBoss(e){
   box(e.x-1,arenaFloor-39,3,3,cream)
  }
 }
-function courseCameraY(){
- const follow=Math.max(0,100-p.y)
+function courseCameraTarget(current){
+ // Let short hops play out inside the view before following them upward.
+ const follow=Math.max(-12,80-p.y,Math.min(current,150-p.y))
  let offset=follow
  for(const [x,y,w] of blocks){
   const ahead=x-p.x,behind=p.x-(x+w)
   const drop=y-p.y
-  // Keep nearby landing surfaces above the bottom of the view. Ease out
-  // distant roofs and deep drops so they cannot pull focus off a climb.
-  const weight=Math.max(0,Math.min(1,(175-ahead)/65,(35-behind)/27,(210-drop)/45))
-  offset=Math.min(offset,follow-Math.max(0,y+follow-(H-29))*weight)
+  const weight=Math.max(0,Math.min(1,(190-ahead)/70,(35-behind)/27,(205-drop)/40))
+  const landingOffset=Math.max(40-p.y,H-24-y)
+  offset=Math.min(offset,follow-Math.max(0,follow-landingOffset)*weight)
  }
- return Math.max(36-p.y,offset)
+ return offset
+}
+function updateCourseCamera(dt){
+ const target=courseCameraTarget(camY)
+ camY=Math.max(32-p.y,camY+(target-camY)*(1-Math.exp(-9*dt)))
+}
+function surfaceBelowRunner(){
+ let surface=Infinity
+ function consider(x,y,w){
+  if(p.x>=x&&p.x<=x+w&&y>p.y&&y<surface)surface=y
+ }
+ for(const [x,y,w] of blocks)consider(x,y,w)
+ for(const f of ferries)consider(f.x,f.y,f.w)
+ for(const w of walls)consider(w.x,w.top,w.w)
+ return surface
 }
 function draw(){
  world(W,H,rival,cam,clock)
@@ -820,7 +837,6 @@ function draw(){
    c.fillStyle=beam;c.beginPath();c.moveTo(x,32);c.lineTo(x-39,178);c.lineTo(x+44,178);c.fill()
   }
  }
- const camY=courseCameraY()
  c.save();c.translate(-Math.round(cam),Math.round(camY))
  if(level===2){
   palace(arena+140,arenaFloor,rival)
@@ -876,6 +892,14 @@ function draw(){
   else rivalIcon(s.x,s.y,.77)
  }
  for(let f of particles)box(f.x,f.y,2,2,f.k)
+ if(!p.ground){
+  // A shadow shows what is directly below the runner as they steer in air.
+  const surface=surfaceBelowRunner()
+  if(surface+camY<H&&surface-p.y>6){
+   box(p.x-7,surface-2,14,4,ink)
+   box(p.x-5,surface-1,10,2,'#fff4b8')
+  }
+ }
  if(!(p.shield>0&&Math.floor(clock*12)%2))sprite(hero,p.x,p.y,1,!p.ground?1:Math.abs(p.vx)>5?Math.round(Math.sin(clock*18)):0,p.dir)
  c.restore()
  if(enemy.last){const warn=enemy.last.time<0;box(0,0,W,24,ink);c.fillStyle=warn?'#ffcf51':cream;c.font='bold 12px monospace';c.textAlign='center';c.fillText(L(...lastMoves[rival]),W/2,15,W-12);box(0,21,W*(warn?-enemy.last.time/warningTime:1-enemy.last.time/attackTime),3,cast[rival][3])}

@@ -1,0 +1,59 @@
+main.wrap{max-width:800px;padding-bottom:32px}
+.novel-nav{min-height:64px}
+#story,#casting{scroll-margin-top:70px}
+h1{margin:0;font-size:clamp(26px,6vw,43px);line-height:1.15}
+#roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin:22px 0}
+#roster button{display:grid;align-content:start;justify-items:center;gap:8px;padding:10px 6px;font-size:14px}
+.candidate-photo{display:grid;place-items:center;object-fit:cover;object-position:50% 23%;border:2px solid var(--gold);background:#302842;color:var(--gold);font-weight:900}
+#roster .candidate-photo{width:62px;height:72px;border-radius:6px}
+.scene{display:flex;align-items:end;gap:clamp(16px,5vw,44px);min-height:160px;padding:clamp(14px,4vw,30px);border-radius:14px 14px 0 0;background:linear-gradient(115deg,#202f4c,#17192a)}
+#portrait .candidate-photo{width:clamp(90px,22vw,148px);height:clamp(112px,24vw,174px);border-radius:3px}
+.scene-caption{min-width:0;display:grid;gap:4px;padding-bottom:4px}
+.scene-caption strong{font:700 clamp(20px,5vw,40px)/1.06 Georgia,serif}
+.scene-caption span,#campaignDate{color:#d9c8a7;font-weight:700}
+.page{border:1px solid var(--edge);border-top:4px solid var(--gold);background:#191a30;border-radius:0 0 14px 14px;padding:clamp(15px,4vw,30px)}
+.toolbar{justify-content:space-between;gap:8px;margin-bottom:12px}
+#place{margin:0;color:var(--gold);font-weight:bold}
+#dialogue{max-width:65ch;line-height:1.65}
+#actions{display:grid;gap:9px}
+#actions button{text-align:left;min-height:44px}
+#actions small{display:block;letter-spacing:0;text-transform:none}
+#outletLine{margin-top:8px}
+#questionLabel{margin:12px 0 2px;color:var(--gold);font-size:13px;font-weight:700}
+#questionLabel:not([hidden])+#dialogue{margin-top:0}
+#raceDashboard{margin:14px 0;padding:10px 12px;border:1px solid var(--edge);border-radius:8px;background:#20213b}
+#raceTitle{margin:0 0 6px;font-size:16px;letter-spacing:0}
+#raceNumbers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px}
+.race-ticket{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;padding:6px 0}
+.race-ticket h3{grid-column:1/-1;margin:0;font-size:15px;letter-spacing:0}
+.race-ticket dl{display:contents}
+.race-ticket dl div{display:flex;flex-direction:column;line-height:1.35}
+.race-ticket dt{font-size:13px;color:#cccce2}
+.race-ticket dd{margin:0;font-size:20px;font-weight:bold;font-variant-numeric:tabular-nums}
+.race-ticket.projected{padding-inline-start:9px;border-inline-start:3px solid #80d8ff}
+#raceNote{margin:5px 0 0;font-size:13px;color:#cccce2}
+#entries{max-height:48dvh;padding-inline-start:24px;overflow:auto}
+#entries li+li{margin-top:12px}
+#entries small{display:block;color:var(--gold)}
+#campaignState{margin-top:14px;padding:16px;border-radius:12px;border:1px solid var(--edge);background:#191a30}
+#campaignState h2{font-size:17px;margin:0 0 10px}
+#meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.novel-meter{display:grid;gap:5px;line-height:1.35}
+.novel-meter progress{width:100%;height:13px;accent-color:var(--gold)}
+.novel-meter.support progress{accent-color:#80d8ff}
+.impact-tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.impact-tags span{border:1px solid currentColor;border-radius:12px;padding:2px 8px;font-size:13px;font-weight:bold}
+.impact-tags .up{color:#98e5bb}.impact-tags .down{color:#ffacae}
+#impact:not(:empty){margin:10px 0 14px;padding:8px 12px;border-inline-start:3px solid #9297ce;background:#222540}
+#impact p{margin:4px 0}
+#campaignState details{margin-top:12px;border-top:1px solid var(--edge);padding-top:10px}
+#campaignState summary{cursor:pointer;font-weight:bold;color:var(--gold)}
+#profileBody{max-width:70ch}
+#profileBody p{margin:7px 0}
+#factionOverlay{position:fixed;inset:0;margin:auto;width:min(94%,575px);padding:clamp(12px,4vw,24px);max-height:90dvh}
+#factionOverlay .line{padding-inline-end:38px;gap:8px}
+#factionTitle{font-size:clamp(17px,4vw,23px);margin:0}
+#factionRows{list-style:none;display:grid;gap:12px;margin:16px 0 0;padding:0}
+#factionRows li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px}
+#factionRows progress{grid-row:2;width:100%;grid-column:1/-1;accent-color:#80d8ff}
+#factionRows strong{font-variant-numeric:tabular-nums}

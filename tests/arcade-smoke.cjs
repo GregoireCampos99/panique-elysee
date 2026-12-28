@@ -27,15 +27,24 @@ console.log('course',g(`use(stage,W,H);p={x:25,y:179,dir:1,hp:3,extra:1,ground:t
 assert(g('arenaFloor<floor && prizes.length===2 && blocks.length>=13 && springs.length===2'))
 assert(g('traps.every(t=>blocks.some(([x,y,w])=>t.y===y&&t.x>x&&t.x+t.width<=x+w))'))
 // A runner above the descent can see both their sprite and the lower roof.
-assert(g(`{p.x=650;p.y=18;const offset=courseCameraY();p.y+offset>=36&&160+offset<=H-29}`))
+assert(g(`{p.x=650;p.y=18;const offset=courseCameraTarget(80);p.y+offset>=40&&160+offset<=H-24}`))
 // The deep shaft floor should not drag the camera away from the upper exit.
-assert(g(`{level=2;buildRoute();p.x=902;p.y=-117;const offset=courseCameraY();offset===100-p.y&&-105+offset<H-29}`))
+assert(g(`{level=2;buildRoute();p.x=902;p.y=-117;const offset=courseCameraTarget(0);offset===80-p.y&&-105+offset<H-24}`))
 g('level=1;buildRoute()')
 g('active=true;p.x=arena+10;p.y=arenaFloor;p.ground=true;p.vx=0;p.vy=0;tick(1/120)')
 assert(g('enemy.seen && checkpointY===arenaFloor'))
 // All heroes, including the shortest jump, use the spring's lift to reach
 // a platform far above their unassisted 61px jump height.
 g(`function resetTest(h,x,y){hero=h;active=true;points=clock=cam=0;shots=[];particles=[];keys={};checkpoint=x;checkpointY=y;p={x,y,vx:0,vy:0,ground:true,grace:.13,extra:1,shield:0,hp:5,dir:1,buffer:0,wall:0,wallLock:0};enemy=makeLevelBoss();mobs=[];traps=[];patrolShots=[]}`)
+const descent=g(`{resetTest(1,340,61);camY=courseCameraTarget(0);p.buffer=.1;keys.ArrowRight=true;
+ let marked=false,landed=false,largestStep=0;
+ for(let i=0;i<160&&!landed;i++){
+  const before=camY;tick(1/120);largestStep=Math.max(largestStep,Math.abs(camY-before));
+  if(p.vy>0&&surfaceBelowRunner()===96&&96+camY<H-12&&p.y+camY>=32)marked=true;
+  landed=p.ground&&p.y===96;
+ }
+ ({marked,landed,largestStep})}`)
+assert(descent.marked&&descent.landed&&descent.largestStep<3,JSON.stringify(descent))
 g(`resetTest(1,25,floor);p.y-=1;p.vy=130;p.ground=false;tick(1/120)`)
 assert(g('p.ground && particles.filter(f=>f.k==="#ded3b0").length===5'))
 g('tick(1/120)')
@@ -123,7 +132,67 @@ console.log('all combat tests OK')
 
 // Both languages use the same fresh URLs while retaining parameters.
 const library=fs.readFileSync('arcade/library.js','utf8'),race=fs.readFileSync('race.js','utf8')
-assert(library.includes("fight.html?controls=dock1")&&library.includes("v=39&lang='+L('fr','en')"))
-assert(race.includes("game=course&controls=hold&v=39")&&race.includes("'#final='+ids.join(',')"))
-assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=39'))
+assert(library.includes("fight.html?controls=dock1")&&library.includes("v=40&lang='+L('fr','en')"))
+assert(race.includes("game=course&controls=hold&v=40")&&race.includes("'#final='+ids.join(',')"))
+assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=45'))
 console.log('French and English release links OK')
+
+const {readNovel}=require('../arcade/novel-story.js')
+const {novelCast}=require('../arcade/novel-cast.js')
+const {novelMediaEffect,novelMediaFormat}=require('../arcade/novel-media.js')
+const {novelDates}=require('../arcade/novel-road.js')
+assert.deepEqual(Object.keys(novelCast).map(Number),[0,1,2,3,4,5,6,7,9,10,11,13,14,18,19,20,21,25])
+for(const [key,profile] of Object.entries(novelCast)){
+ const read=path=>readNovel(path,profile,Number(key))
+ const novelEndings=new Set()
+ for(const [route,metric,direction,cabinet] of [
+  ['minister','trust',1,'industry'],['minister','trust',1,'parliament'],['minister','trust',-1,'industry'],
+  ['president','base',1],['president','base',-1],['president','base',0]
+ ]){
+  const path=[]
+  let lastDate=0
+  for(;;){
+   const state=read(path),{id,scene}=state
+   const [month,day]=scene.date??novelDates[id],date=100*month+day
+   assert(date>=lastDate,'Campaign dates must run forward')
+   lastDate=date
+   if(!scene.next&&!scene.choices){
+    assert.equal(state.route,route)
+    assert(Number.isFinite(state.marchSupport))
+    const runner=route==='president'?state.campaign.personal:state.campaign.team
+    assert.equal(state.nomination,runner.endorsements>=500)
+    assert(path.length>=30&&path.length<=45,'Full campaign length')
+    novelEndings.add(id)
+    break
+   }
+   if(id==='decision'){
+    assert.equal(date,301)
+    path.push(route)
+    assert.deepEqual(read(path).campaign,state.campaign,'March 1 figures must carry over exactly')
+   }else if(id==='portfolio')path.push(cabinet)
+   else if(scene.next)path.push('continue')
+   else{
+    // Compare both parts of an interview when selecting a media invitation.
+    const outcomes=scene.choices.flatMap(choice=>{
+     const first=[...path,choice.id]
+     const next=read(first)
+     return choice.outletPick?next.scene.choices.map(answer=>[...first,answer.id]):[first]
+    })
+    function rank(result){
+     if(direction)return direction*result[metric]
+     const {endorsements}=result.campaign.personal
+     return endorsements>=500?2000-result.base:endorsements-7*result.base
+    }
+    outcomes.sort((a,b)=>rank(read(b))-rank(read(a)))
+    path.push(...outcomes[0].slice(path.length))
+   }
+  }
+ }
+ assert.deepEqual(novelEndings,new Set(['industry','parliament','president','adviser','backbench','unqualified']))
+}
+assert.equal(readNovel(['unknown'],novelCast[0]),null)
+assert.equal(novelMediaEffect('apart','workers').reaction,1)
+assert.equal(novelMediaEffect('noces','workers').reaction,-1)
+assert.equal(novelMediaFormat('noces'),'newspaper')
+assert.equal(novelMediaFormat('deux'),'tv')
+console.log('All six endings reachable for every visual novel candidate')
