@@ -10,6 +10,8 @@ function touchControls(canvas, fight, codes, release, playing){
  pad.className='fixedPad'
  const movement=document.createElement('div')
  movement.className='retroMove'
+ movement.innerHTML='<span aria-hidden="true">◀</span><span aria-hidden="true">▶</span><b aria-hidden="true"></b>'
+ movement.setAttribute('role','group')
  const actions=document.createElement('div')
  actions.className='retroActions'+(fight?' retroFight':'')
  pad.append(movement,actions)
@@ -21,7 +23,7 @@ function touchControls(canvas, fight, codes, release, playing){
  }
 
  const labels=[
-  ['◀','◀','Gauche','Left'],['▶','▶','Droite','Right'],
+  null,null,
   ['Saut','Jump'],['Garde','Protect'],['Vif','Quick','Coup vif','Quick hit'],
   ['Fort','Strong','Coup fort','Strong hit'],['Super','Super']
  ]
@@ -38,12 +40,11 @@ function touchControls(canvas, fight, codes, release, playing){
   }
  }
  const buttons=new Map()
- for(const n of fight?[0,1,2,4,6,5,3]:[0,1,2]){
+ for(const n of fight?[2,4,6,5,3]:[2]){
   const button=document.createElement('button')
   button.type='button'
   button.className='act'+n
-  const group=n<2?movement:actions
-  group.append(button)
+  actions.append(button)
   buttons.set(n,button)
   button.onpointerdown=e=>{
    if(!playing()||button.disabled)return
@@ -56,7 +57,44 @@ function touchControls(canvas, fight, codes, release, playing){
   }
   button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>releasePointer(e.pointerId)
  }
+ let movePointer=null,direction=0
+ function setDirection(next){
+  if(direction===next)return
+  if(direction)release(codes[direction<0?0:1])
+  direction=next
+  if(direction)press(codes[direction<0?0:1])
+  movement.dataset.direction=String(direction)
+ }
+ function steer(e){
+  if(e.pointerId!==movePointer||!playing())return
+  const bounds=movement.getBoundingClientRect()
+  // The game surface rotates clockwise on portrait phones.
+  const rotated=matchMedia('(orientation:portrait)').matches
+  const offset=rotated?e.clientY-(bounds.top+bounds.height/2):e.clientX-(bounds.left+bounds.width/2)
+  setDirection(Math.abs(offset)>8?Math.sign(offset):0)
+  const travel=Math.max(-28,Math.min(28,offset))
+  movement.style.setProperty('--travel',travel+'px')
+ }
+ function clearMovement(){
+  const pointer=movePointer
+  movePointer=null
+  setDirection(0)
+  movement.style.setProperty('--travel','0px')
+  if(pointer!==null&&movement.hasPointerCapture(pointer))movement.releasePointerCapture(pointer)
+ }
+ movement.onpointerdown=e=>{
+  if(movePointer!==null||!playing())return
+  e.preventDefault()
+  movePointer=e.pointerId
+  movement.setPointerCapture(movePointer)
+  steer(e)
+ }
+ movement.onpointermove=steer
+ movement.onpointerup=movement.onpointercancel=movement.onlostpointercapture=e=>{
+  if(e.pointerId===movePointer)clearMovement()
+ }
  function reset(){
+  clearMovement()
   for(const pointerId of fingers.keys())releasePointer(pointerId)
  }
  function update(){
@@ -69,10 +107,11 @@ function touchControls(canvas, fight, codes, release, playing){
    button.textContent=L(fr,en)
    button.setAttribute('aria-label',L(longFr,longEn))
   }
-  const hint=fight?L('Déplacez-vous avec les flèches à gauche. À droite, maintenez Saut ou Garde, ou touchez Vif, Fort ou Super.',
-   'Move with the arrows on the left. On the right, hold Jump or Protect, or tap Quick, Strong or Super.'):
-   L('Maintenez les flèches à gauche pour courir et le bouton Saut à droite pour sauter.',
-    'Hold the arrows on the left to run and the Jump button on the right to jump.')
+  movement.setAttribute('aria-label',L('Joystick horizontal','Horizontal joystick'))
+  const hint=fight?L('Glissez le joystick à gauche ou à droite. À droite, maintenez Saut ou Garde, ou touchez Vif, Fort ou Super.',
+   'Slide the joystick left or right. On the right, hold Jump or Protect, or tap Quick, Strong or Super.'):
+   L('Glissez le joystick à gauche ou à droite pour courir. Maintenez Saut pour sauter.',
+    'Slide the joystick left or right to run. Hold Jump to jump.')
   for(const {box,label} of panels){
    box.hidden=!available
    label.textContent=hint
