@@ -89,7 +89,7 @@ const scripts=[
   ["Le monde il est méchant.", "The world is mean."],
   ["C’est pas notre guerre. Mon projet ? Euh…", "It’s not our war. My platform? Um…"],
   ["Mon programme ? Je vous répondrai après l’ippon.", "My platform? I’ll answer after the ippon."],
-  ["Un programme vide, mais un kimono bien rempli !", "An empty platform, but a very full gi!"],
+  ["Ton programme a perdu par forfait !", "Your platform lost by forfeit!"],
   ["Dans les rumeurs de campagne : cadeaux du Maroc, locations de voitures soi-disant irrégulières… Ton fisc a plus de questions que ton programme !", "The campaign rumour mill: Moroccan gifts, supposedly irregular car rentals… The tax office has more questions than your platform!"],
   ["Le monde il est méchant… C’est pas notre guerre !", "The world is mean… It’s not our war!"] ],[
   ["J’ai commandé un café à Bruxelles.", "I ordered coffee in Brussels."],
@@ -219,7 +219,7 @@ function showComic(finale,done){
   }
   use($('portrait'),160,160)
   if(id===1||id===6)c.drawImage(id===1?chiracHead:villepinHead,18,3,124,135)
-  else sprite(id,80,137,id===12?3.2:id===8?3.7:page%2?4.3:3.9,0,side?-1:1)
+  else sprite(id,80,137,id===12?3.6:id===8?3.7:page%2?4.3:3.9,0,side?-1:1)
   c=prev
   panelSound(id,side)
  }

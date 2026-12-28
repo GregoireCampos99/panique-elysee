@@ -96,7 +96,7 @@ function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
   c.drawImage(chiracHead,-12,-28-Math.abs(step),24,25)
   c.restore();return
  }
- for(let d of [-1,1]){
+ if(id!==12||cast[id].badge)for(let d of [-1,1]){
   const foot=d*4+step*d
   rect(foot-2,-6,3,5,ink);panel(foot-2,-3-(step*d>0?1:0),5,2,a)
  }
@@ -111,15 +111,40 @@ function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
    panel(-9,-20,18,16,a);panel(-6,-25,12,6,white)
    c.fillStyle=ink;c.font='bold 8px monospace';c.textAlign='center';c.fillText(cast[id].badge,0,-9)
   }else if(id===12){
-   // Crowned judoka: face, crossed lapels, black belt and gold crown.
-   panel(-11,-21,23,17,white)
-   for(const d of [-1,1]){panel(d*12-3,-20,6,12,'#bfeaff');panel(d*13-2,-10,5,4,'#8d4b33')}
-   for(let j=0;j<9;j++){box(-8+j,-23+j,3,3,'#80aac9');box(6-j,-23+j,3,3,'#eaf5ff')}
-   panel(-11,-11,23,4,ink);box(-2,-11,5,4,'#52526c')
-   panel(-7,-31,15,10,'#8d4b33');box(-6,-32,13,3,ink)
-   box(-4,-27,3,2,white);box(3,-27,3,2,white);box(-4,-27,1,2,ink);box(4,-27,1,2,ink)
-   box(-2,-23,5,1,ink)
-   panel(-9,-35,19,4,gold);for(const d of [-1,0,1]){panel(d*7-2,-39-Math.abs(d)*-1,5,6,gold);box(d*7,-35,2,2,red)}
+   // Athletic judoka in a white competition gi. The face has natural
+   // proportions and the same small, neutral pixel features as the other art.
+   const skin='#a56f51',shade='#805138',light='#c48d69',hair='#242333'
+   const gi='#edf4f8',fold='#b1c8da',seam='#7e9bb8'
+   // Trouser legs stand in a balanced ready position, with bare feet.
+   for(const d of [-1,1]){
+    const shift=step*d
+    panel(d*4-3+shift,-12,6,10,gi)
+    box(d*4-3+shift,-11,2,9,fold)
+    panel(d*5-3+shift,-3,6,2,skin)
+   }
+   // The crossed lapels, tied black belt and compact bent sleeves establish
+   // the judoka silhouette without exaggerating the face or physique.
+   panel(-9,-23,18,14,gi)
+   box(-8,-22,3,12,fold);box(6,-21,2,11,fold)
+   for(const d of [-1,1]){
+    panel(d*9-2,-22,5,6,gi)
+    panel(d*10-2,-17,5,4,fold)
+    panel(d*11-2,-15,4,3,skin)
+   }
+   for(let j=0;j<9;j++){
+    box(-6+j,-23+j,3,2,seam)
+    box(5-j,-23+j,2,2,'#fff')
+   }
+   box(-9,-12,18,3,ink);box(-2,-12,5,3,'#41445a')
+   box(0,-10,2,5,ink);box(-3,-10,2,4,ink)
+   // Small team patch, not a crown or costume ornament.
+   box(5,-21,3,2,'#fff');box(5,-21,1,2,'#356bd5');box(7,-21,1,2,'#d44854')
+   panel(-3,-25,6,3,shade)
+   box(-5,-34,10,1,ink);box(-7,-33,14,8,ink);box(-5,-25,10,2,ink)
+   box(-5,-33,10,2,hair);box(-6,-31,12,6,skin)
+   box(-5,-30,2,5,light);box(4,-30,2,5,shade);box(-4,-25,8,1,skin)
+   box(-3,-29,1,1,ink);box(3,-29,1,1,ink)
+   box(0,-28,1,1,shade);box(-1,-26,3,1,shade)
   }else if(id===13){
    disc(10,-14,6,ink);disc(10,-14,4,gold);disc(10,-14,2,ink)
    panel(-10,-21,20,16,'#295ed3');panel(-12,-6,24,3,white)

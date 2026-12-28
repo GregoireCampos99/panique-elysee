@@ -9,7 +9,7 @@ if(simulation){
   url.searchParams.set('lang',e.data.arcadeLanguage)
   history.replaceState(null,'',url)
  })
- frame.title='Panique à l’Élysée !';frame.src='../?v=33&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
+ frame.title='Panique à l’Élysée !';frame.src='../?v=34&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
 }else document.querySelector('main').hidden=false
 
 let hero=0,rival=1,picking=false,active=false,paused=false,keys={},p,enemy,blocks,votes,mobs,shots,checkpoint,checkpointY,cam,clock,points,particles
@@ -33,7 +33,7 @@ function translateGame(){
  document.querySelector('[data-key=Space]').textContent=L('Saut ↑','Jump ↑')
  instructions.textContent=L('Q/D ou ← → pour avancer, Espace pour sauter, P pour la pause. Sautez sur les ennemis. Touchez votre adversaire quatre fois par le haut, quand le bouclier disparaît.','Move with A/D or ← →. Jump with Space. P pauses. Stomp enemies. Land four hits from above when the rival’s shield is down.')
  instructions.dataset.rules=L('Sautez sur les ennemis. Frappez le boss quatre fois par le haut sans bouclier.','Stomp enemies. Land four hits from above when the boss drops its shield.')
- const trapTip=L(' Les pièges rouges coûtent un cœur. Les plateformes jaunes bougent. Ramassez un jetpack et maintenez le saut en l’air pour monter.',' Red traps cost a heart. Yellow platforms move. Collect a jetpack and hold jump in the air to climb.')
+ const trapTip=L(' Les pièges rouges coûtent un cœur. Les trampolines vous propulsent. Niveau 2 : maintenez Saut contre un mur néon pour rebondir vers l’autre.',' Red traps cost a heart. Trampolines launch you upward. Level 2: hold Jump against a neon wall to bounce to the other side.')
  instructions.dataset.rules+=trapTip
  instructions.textContent+=trapTip
  gestures.update()
@@ -100,14 +100,14 @@ function showGuide(boss){
  if(boss)return
  guide.replaceChildren()
  const previous=c
- for(const good of [true,false,'jetpack']){
+ for(const good of [true,false,'spring']){
   const entry=document.createElement('div'),icon=document.createElement('canvas')
   const title=document.createElement('b'),action=document.createElement('span')
-  title.textContent=good==='jetpack'?'Jetpack':good?L(...healthNames[hero]):L('Patrouilles variées','Varied patrols')
-  action.textContent=good==='jetpack'?L('Maintenez le saut en l’air pour monter.','Hold jump in mid-air to climb.'):good?L('Ramassez pour +1 cœur (max. '+maxHearts+').','Walk over it for +1 heart (max '+maxHearts+').'):L('Évitez ou sautez dessus.','Avoid or stomp from above.')
+  title.textContent=good==='spring'?L('Trampoline','Trampoline'):good?L(...healthNames[hero]):L('Patrouilles variées','Varied patrols')
+  action.textContent=good==='spring'?L('Atterrissez dessus pour rebondir très haut.','Land on it to bounce high.'):good?L('Ramassez pour +1 cœur (max. '+maxHearts+').','Walk over it for +1 heart (max '+maxHearts+').'):L('Évitez ou sautez dessus.','Avoid or stomp from above.')
   entry.append(icon,title,action);guide.append(entry)
   use(icon,32,28)
-  if(good==='jetpack')jetpackIcon(15,13,true)
+  if(good==='spring')springArt(3,23,26,0)
   else if(good)healthIcon(15,25,hero)
   else foe(16,22,rival,0)
  }
@@ -123,8 +123,8 @@ function speak(id,boss){
  speakerName.textContent=cast[id][0]
  speechLabel.textContent=boss?L('Duel final','Final showdown'):L('Départ de la campagne','Campaign kickoff')
  lineText.innerHTML=id===1?L('« Ha ha ha ! Touche pas à mes pommes ! »','“Ha ha ha! Hands off my apples!”'):portraits[id]!=null?signature(portraits[id]):id===9?L('Rock • Le scrutin passe à fond.','Rock • Turn the polls up loud.'):L('Pop • Les urnes montent dans les aigus.','Pop • The polls hit a high note.')
- speechTip.textContent=L(...mascotNames[id])+' · '+(boss?L('Quatre coups par le haut. Attendez la fin du bouclier doré.','Stomp four times. Wait for the gold shield to drop.'):L(powers[id],cast[id][1]))
- if(!boss)speechTip.textContent+=L(' · 4 trophées en hauteur. Le palais se trouve au sommet !',' · Collect all 4 rooftop trophies. The palace is at the summit!')
+ speechTip.textContent=L(...mascotNames[id])+' · '+(boss?L('Le boss est sur la terrasse supérieure. Utilisez les trampolines ! Quatre coups par le haut, sans bouclier.','The boss is on the upper terrace. Use the trampolines! Stomp four times with the shield down.'):L(powers[id],cast[id][1]))
+ if(!boss)speechTip.textContent+=L(' · 4 trophées en hauteur. Grimpez jusqu’au palais !',' · Collect all 4 rooftop trophies. Climb up to the palace!')
  proceed.textContent=boss?L('Affronter le boss ▶','Face the boss ▶'):L('En route ▶','Let’s go ▶')
  speech.showModal()
  proceed.focus()
@@ -188,63 +188,109 @@ if(simulation)language.hidden=true
 const district=600,districtsPerLevel=2,arena=district*districtsPerLevel
 const levelLength=arena+400
 let level=1
-let ferries,traps,healing,jetpacks=[],patrolShots=[],arenaFloor=179,flags=[]
-// A connected route of roofs, bridges, valleys and terraces. Every mandatory
-// gap is within the weakest hero's jump; jetpacks open quicker aerial paths.
+let ferries,traps,healing,springs=[],walls=[],patrolShots=[],arenaFloor=179,arenaEntry=179,flags=[]
+// Hand-authored routes: two spring-powered climbs at dusk, then a true
+// vertical shaft at night. Smaller ledges are one-way; neon walls are solid.
 function buildRoute(){
  const roll=(min,max)=>min+Math.floor(Math.random()*(max-min+1))
- prizes=[];blocks=[];mobs=[];traps=[];ferries=[];jetpacks=[];patrolShots=[]
+ prizes=[];blocks=[];mobs=[];traps=[];ferries=[];springs=[];walls=[];patrolShots=[]
  const layouts=level===1?[
-  [[0,179,115],[148,148,82],[263,116,95],[389,148,70],[490,145,88]],
-  [[0,143,105],[136,170,77],[245,140,91],[369,110,81],[480,85,93]]
+  [[0,179,116],[148,151,90],[263,61,90],[385,96,84],[495,130,90]],
+  [[0,130,110],[139,160,94],[260,75,94],[381,42,80],[490,85,95]]
  ]:[
-  [[0,179,102],[135,150,86],[250,119,90],[371,89,90],[493,116,83]],
-  [[0,116,110],[141,145,75],[247,169,84],[362,131,81],[480,96,97]]
+  [[0,179,116],[145,150,92],[262,62,96],[386,96,84],[497,131,88]],
+  [[600,131,105],[737,159,60],[767,159,161],[892,-105,78],[1000,-136,82],[1110,-160,78]]
  ]
- arenaFloor=level===1?88:70
+ arenaEntry=level===1?85:-160
+ arenaFloor=level===1?arenaEntry:-250
  flags=[{x:25,y:floor},{x:625,y:layouts[1][0][1]}]
- for(let n=0;n<districtsPerLevel;n++){
-  const base=n*district,segments=layouts[n]
-  const jitter=roll(-5,5)
-  for(const [i,[x,y,w]] of segments.entries()){
-   const yy=y+(i===0?0:jitter)
-   blocks.push([base+x,yy,w])
-   if(i===1||i===3){
-    const variant=['scout','hopper','shooter','flyer','roller'][(Math.floor(i/2)+n*2+level-1)%5]
-    mobs.push({a:base+x+12,b:base+x+w-12,x:base+x+w*.5,y:yy,deck:yy,v:roll(34,56)*(i%2?1:-1),
-      kind:(rival+i+n+level)%9,variant,nextShot:1.5+roll(0,10)/10})
-   }
-   if(i===2||i===4){
-    const type=(level===1?[0,1,2,5]:[3,4,6,5])[n*2+(i===4?1:0)]
-    traps.push({x:base+x+w*.52,width:24,type,y:yy,phase:Math.random()*6.28,speed:roll(23,34)/10})
-   }
-  }
-  const [bx,by,bw]=segments[1]
-  const roofY=by-39+jitter
-  blocks.push([base+bx+12,roofY,57])
-  prizes.push({x:base+bx+40,y:roofY-15})
-  jetpacks.push({x:base+18,y:segments[0][1]-17,used:false})
-  // A moving optional shortcut across the middle of each district.
-  const from=base+segments[2][0]+segments[2][2]-12,to=base+segments[3][0]+14
-  const mid=(from+to-45)/2
-  ferries.push({x:mid,mid,y:Math.min(segments[2][1],segments[3][1])-33+jitter,
-    baseY:Math.min(segments[2][1],segments[3][1])-33+jitter,vertical:level===2?13:7,
-    w:45,edge:from,right:to,range:12,phase:Math.random()*6.28,speed:1.5})
+ const addPatrol=(x,y,w,n)=>{
+  const variant=['scout','hopper','shooter','flyer','roller'][n%5]
+  mobs.push({a:x+12,b:x+w-12,x:x+w*.5,y,deck:y,v:roll(34,56),kind:(rival+n+level)%9,variant,nextShot:1.5+roll(0,10)/10})
  }
- blocks.push([arena,arenaFloor,400])
- healing={x:district+32,y:layouts[1][0][1],used:false}
+ const addTrap=(x,y,type)=>traps.push({x,width:24,type,y,phase:Math.random()*6.28,speed:roll(23,34)/10})
+ const spring=(x,y,w=30,power=375)=>springs.push({x,y,w,power,kick:0})
+ for(let n=0;n<2;n++){
+  const base=n===1&&level===2?0:n*district,segments=layouts[n]
+  for(const [x,y,w] of segments)blocks.push([base+x,y,w])
+  if(level===2&&n===1){
+   // Enter below the left wall, then alternate between the inner faces.
+   // A small platform at the mouth of the shaft is a safe respawn.
+   walls.push({x:803,w:12,top:-115,bottom:129},{x:878,w:14,top:-105,bottom:159})
+   flags.push({x:835,y:159},{x:934,y:-105})
+   prizes.push({x:847,y:13})
+   addPatrol(600,131,105,3);addTrap(1030,-136,6)
+   addTrap(680,131,4)
+   addPatrol(1110,-160,78,4)
+   continue
+  }
+  const [sx,sy,sw]=segments[1]
+  spring(base+sx+sw-36,sy)
+  const [rx,ry,rw]=segments[2]
+  prizes.push({x:base+rx+28,y:ry-52})
+  addPatrol(base+segments[0][0]+40,segments[0][1],segments[0][2]-40,n+level-1)
+  addPatrol(base+segments[3][0],segments[3][1],segments[3][2],n+level+2)
+  addTrap(base+segments[4][0]+34,segments[4][1],level===1?(n?5:0):3)
+  if(level===1)addTrap(base+rx+rw-30,ry,n?2:1)
+  // Optional trophy lookout, within a normal jump of the spring landing.
+  blocks.push([base+rx+8,ry-37,41])
+  // An elevator moves between levels without blocking the main route.
+  const x=base+segments[3][0]-36,y=segments[3][1]-24
+  ferries.push({x,mid:x,y,baseY:y,vertical:23,w:38,edge:x-7,right:x+45,range:7,phase:Math.random()*6.28,speed:1.4})
+ }
+ if(level===2){
+  blocks.push([arena,arenaEntry,400],[arena+89,arenaFloor,288])
+  spring(arena+40,arenaEntry,36,380);spring(arena+361,arenaEntry,33,380)
+  // Checkpoint on the approach; the upper deck itself is where the boss lives.
+ }else blocks.push([arena,arenaFloor,400])
+ healing={x:district+58,y:layouts[1][0][1],used:false}
  votes=blocks.flatMap(([x,y,w])=>Array.from({length:Math.floor(w/32)},(_,i)=>({x:x+16+i*32,y:y-17})))
  votes=votes.filter(v=>Math.abs(v.x-healing.x)>20||Math.abs(v.y-(healing.y-17))>16)
- votes=votes.filter(v=>!prizes.some(item=>Math.abs(item.x-v.x)<20&&Math.abs(item.y-v.y)<20)&&!jetpacks.some(item=>Math.abs(item.x-v.x)<20&&Math.abs(item.y-v.y)<20))
+ votes=votes.filter(v=>!prizes.some(item=>Math.abs(item.x-v.x)<20&&Math.abs(item.y-v.y)<20)&&!springs.some(item=>v.x>item.x-6&&v.x<item.x+item.w+6&&Math.abs(item.y-v.y)<25))
+ if(level===2)for(let y=135;y>-90;y-=34)votes.push({x:846,y})
  for(const t of traps)for(const v of votes)if(Math.abs(v.y-(t.y-17))<8&&v.x>t.x-21&&v.x<t.x+t.width+21)v.y-=31
- votes=votes.filter(v=>!blocks.some(([x,y,w])=>v.x>x-6&&v.x<x+w+6&&v.y>y-7&&v.y<y+20))
+ votes=votes.filter(v=>!blocks.some(([x,y,w])=>v.x>x-6&&v.x<x+w+6&&v.y>y-7&&v.y<y+20)&&!walls.some(w=>v.x>w.x-5&&v.x<w.x+w.w+5&&v.y>w.top&&v.y<w.bottom))
 }
-function jetpackIcon(x,y,fuel){
- c.save();c.translate(x,y)
- box(-9,-7,18,14,ink);box(-7,-5,5,10,'#8ceaff');box(3,-5,5,10,'#8ceaff')
- box(-2,-7,4,12,'#ffd65c');box(-6,6,4,3,'#ff9137');box(3,6,4,3,'#ff9137')
- if(fuel){box(-5,9,2,3+3*Math.abs(Math.sin(clock*17)),'#ffbe48');box(4,9,2,5,'#ff7045')}
+function springArt(x,y,w,kick=0){
+ const h=kick>0?5:10
+ box(x-1,y-3,w+2,4,ink);box(x,y-2,w,2,'#4fc6e6')
+ for(let i=4;i<w-3;i+=8){
+  box(x+i,y-h+1,3,h-2,'#8092b7')
+  for(let j=2;j<h-1;j+=3)box(x+i-2+(j%2)*2,y-j,6,1,'#d4f7ff')
+ }
+ box(x-1,y-h-2,w+2,4,ink);box(x,y-h-2,w,2,'#b2ff66');box(x+2,y-h,w-4,2,'#46e69e')
+}
+function drawWalls(){
+ for(const w of walls){
+  box(w.x,w.top,w.w,w.bottom-w.top,'#222947')
+  box(w.x+2,w.top+2,w.w-4,w.bottom-w.top-4,'#353b62')
+  for(let y=w.top+4;y<w.bottom-4;y+=16){
+   box(w.x+1,y,w.w-2,2,'#56e1f4')
+   box(w.x+3,y+3,w.w-6,5,'#20273e')
+  }
+  box(w.x,w.top,2,w.bottom-w.top,'#8dffe9');box(w.x+w.w-2,w.top,2,w.bottom-w.top,'#8dffe9')
+ }
+}
+function neonArrow(x,y,angle,label){
+ c.save();c.translate(x,y);c.rotate(angle)
+ const glow='#5affd9'
+ c.shadowColor=glow;c.shadowBlur=7
+ c.strokeStyle='#162d47';c.lineWidth=8;c.lineJoin='round';c.lineCap='round'
+ c.beginPath();c.moveTo(0,12);c.lineTo(0,-13);c.moveTo(-8,-5);c.lineTo(0,-13);c.lineTo(8,-5);c.stroke()
+ c.strokeStyle=glow;c.lineWidth=3;c.stroke();c.shadowBlur=0
  c.restore()
+ if(label){c.save();c.font='bold 8px monospace';c.textAlign='center';box(x-42,y-27,84,11,'#172d47');c.fillStyle=glow;c.fillText(label,x,y-19,81);c.restore()}
+}
+function routeHint(){
+ // Show only the next decision point, and only while it is relevant.
+ if(level===2&&p.x>=700&&p.x<815&&p.y>130){neonArrow(786,112,Math.PI/2,L('VERS LES MURS','TO THE WALLS'));return}
+ if(level===2&&p.x>=815&&p.x<=885&&p.y>-116){neonArrow(846,p.y-43,0,L('MAINTENEZ SAUT','HOLD JUMP'));return}
+ if(level===2&&enemy.seen&&p.y>arenaFloor+22){
+  const x=p.x>arena+245?arena+377:arena+58
+  neonArrow(x,arenaEntry-38,0,L('BOSS EN HAUT','BOSS ABOVE'));return
+ }
+ const spring=springs.find(s=>s.x-p.x>-12&&s.x-p.x<96&&p.y>s.y-42&&p.x<arena)
+ if(spring)neonArrow(spring.x+spring.w/2,spring.y-31,Math.PI,L('TRAMPOLINE','TRAMPOLINE'))
 }
 function trapHeight(t){
  const wave=Math.sin(clock*t.speed+t.phase)
@@ -314,7 +360,7 @@ function showLevelBriefing(){
   L('Affronter le lieutenant ▶','Face the lieutenant ▶')
  ]:[
   L('Le palais de nuit','The palace at night'),
-  L('Un cœur de plus. Ambre ? Sautez avant la décharge !','One heart back. Amber? Jump before the blast!'),
+  L('Un cœur de plus. Dans la tour, maintenez Saut pour rebondir de mur en mur. Le boss attend tout en haut !','One heart back. In the tower, hold Jump to bounce from wall to wall. The boss awaits at the top!'),
   L('Entrer dans la nuit ▶','Enter the night ▶')
  ]
  speech.retranslate=showLevelBriefing
@@ -334,7 +380,7 @@ function enterNightLevel(){
  setCourseNight(true)
  points+=10
  cam=clock=0;checkpoint=25;checkpointY=floor;shots=[];particles=[]
- Object.assign(p,{x:25,y:floor,vx:0,vy:0,ground:true,grace:.09,extra:1,fuel:0,jet:false,hasJet:false,shield:0,ride:null,hp:Math.min(maxHearts,p.hp+1)})
+ Object.assign(p,{x:25,y:floor,vx:0,vy:0,ground:true,grace:.09,extra:1,wall:0,wallLock:0,shield:0,ride:null,hp:Math.min(maxHearts,p.hp+1)})
  buildRoute()
  enemy=makeLevelBoss()
  showLevelBriefing()
@@ -351,11 +397,11 @@ function start(train=false){
  score.style.color=cast[hero][3]
  face.src=portrait(hero);face.alt=cast[hero][0];use(stage,W,H);cam=clock=points=0;keys={};shots=[];particles=[]
  checkpoint=25;checkpointY=floor
- p={x:25,y:floor,vx:0,vy:0,hp:hero===1?4:3,dir:1,shield:0,ground:true,extra:1,fuel:0,jet:false,hasJet:false,grace:.1,buffer:0}
+ p={x:25,y:floor,vx:0,vy:0,hp:hero===1?4:3,dir:1,shield:0,ground:true,extra:1,wall:0,wallLock:0,grace:.1,buffer:0}
  if(train){
   blocks=[[0,floor,W],[98,139,68],[199,104,66],[310,139,65]]
   votes=blocks.slice(1).map(([x,y,w])=>({x:x+w/2,y:y-17}))
-  mobs=[];traps=[];ferries=[];jetpacks=[];patrolShots=[];flags=[];arenaFloor=floor;healing={used:true}
+  mobs=[];traps=[];ferries=[];springs=[{x:120,y:139,w:24,power:375,kick:0}];walls=[];patrolShots=[];flags=[];arenaEntry=arenaFloor=floor;healing={used:true}
  }else buildRoute()
  enemy=makeLevelBoss()
  active=true;paused=false;window.scrollTo(0,0);draw();if(!train)speak(hero,false)
@@ -409,7 +455,7 @@ function hurt(fall=false){
  p.shield=hero===4?2.1:1.08;p.vy=-125;p.vx=-p.dir*115
  if(fall){
   burst(p.x,p.y,'#ff3459')
-  p.x=checkpoint;p.y=checkpointY;p.jet=false;p.fuel=p.hasJet?Math.max(p.fuel,.8):0;p.vx=p.vy=0;p.ride=null;p.ground=true;p.grace=ledgeGraceTime;p.extra=1
+  p.x=checkpoint;p.y=checkpointY;p.wall=p.wallLock=0;p.vx=p.vy=0;p.ride=null;p.ground=true;p.grace=ledgeGraceTime;p.extra=1
   p.buffer=0;keys={};shots=[]
  }
 }
@@ -437,7 +483,8 @@ function lastStand(e){
 function hazards({time:t,target:x}){
  const hits=[]
  const add=(type,x,y,w,h)=>hits.push({type,x,y,w,h})
- const mark=(x,w)=>add('mark',x,38,w,arenaFloor-38)
+ const sky=arenaFloor-150
+ const mark=(x,w)=>add('mark',x,sky,w,arenaFloor-sky)
  const u=Math.max(0,t)/attackTime
  switch(rival===9?0:rival===10?2:rival){
  case 0:
@@ -447,14 +494,14 @@ function hazards({time:t,target:x}){
   for(let i=0;i<6;i++){
    const a=22+i*67
    if(t<0)mark(a,20)
-   else add('apple',a,-23+(t-(i%3)*.32)*150,20,20)
+   else add('apple',a,sky-23+(t-(i%3)*.32)*150,20,20)
   }
   break
  case 2:
   for(let i=-1;i<=1;i++){
    const a=x+i*114-15
    if(t<0||t%.8<.38)mark(a,30)
-   else add('bolt',a,32,30,arenaFloor-32)
+   else add('bolt',a,sky,30,arenaFloor-sky)
   }
   break
  case 3:
@@ -474,20 +521,20 @@ function hazards({time:t,target:x}){
   for(let i=0;i<4;i++){
    const a=30+i*106
    if(t<0)mark(a,22)
-   else add('plane',a+110-(t-i*.23)*92,-14+(t-i*.23)*151,22,13)
+   else add('plane',a+110-(t-i*.23)*92,sky-14+(t-i*.23)*151,22,13)
   }
   break
  case 7:{
   const safe=Math.max(82,Math.min(318,x+(x<200?76:-76)))
-  add('safe',safe-45,32,90,arenaFloor-32)
+  add('safe',safe-45,sky,90,arenaFloor-sky)
   const type=t<.24?'mark':'flash'
-  add(type,0,32,safe-45,arenaFloor-32)
-  add(type,safe+45,32,355-safe,arenaFloor-32)
+  add(type,0,sky,safe-45,arenaFloor-sky)
+  add(type,safe+45,sky,355-safe,arenaFloor-sky)
   break
  }
  case 8:
   if(t<0)mark(x-20,40)
-  else if(t<.6)add('hammer',x-20,Math.min(arenaFloor-30,36+t*320),40,30)
+  else if(t<.6)add('hammer',x-20,Math.min(arenaFloor-30,sky+t*320),40,30)
   if(t>.4)for(const d of [-1,1])add('shock',x+d*(t-.4)*216-8,arenaFloor-23,16,23)
  }
  return hits
@@ -514,7 +561,7 @@ function drawLast(move){
    box(a,y,w,h,type==='flash'?'#fff0b6ad':k+'44')
    for(let j=0;j<h;j+=8){box(a,y+j,2,5,k);box(a+w-2,y+j,2,5,k)}
    box(a,arenaFloor-3,w,3,k)
-   if(!good){box(a+w/2-2,53,4,12,cream);box(a+w/2-2,68,4,4,cream)}
+   if(!good){box(a+w/2-2,y+15,4,12,cream);box(a+w/2-2,y+30,4,4,cream)}
   }else if(['apple','cat','book','plane'].includes(type)){
    foe(a+w/2,y+h,rival,clock)
   }else if(type==='bolt'){
@@ -549,38 +596,67 @@ function tick(dt){
  }
  p.ride=null
  let dx=Number(!!(keys.ArrowRight||keys.KeyD))-Number(!!(keys.ArrowLeft||keys.KeyA||keys.KeyQ))
- if(dx)p.dir=dx
- p.vx+=(dx*(hero===3||hero===9?152:123)-p.vx)*Math.min(1,dt*(hero===7?52:19))
- p.shield-=dt;p.grace-=dt;p.buffer=Math.max(0,p.buffer-dt)
  const jumpHeld=gestures.jumpHeld()||keys.Space||keys.KeyZ||keys.KeyW||keys.ArrowUp
+ // A short input lock preserves the push away from the wall even when a
+ // thumb is still resting on the previous direction. Afterwards steer freely.
+ p.wallLock=Math.max(0,(p.wallLock||0)-dt)
+ if(!p.wallLock){
+  if(dx)p.dir=dx
+  p.vx+=(dx*(hero===3||hero===9?152:123)-p.vx)*Math.min(1,dt*(hero===7?52:19))
+ }
+ p.shield-=dt;p.grace-=dt;p.buffer=Math.max(0,p.buffer-dt)
  const canGroundJump=p.ground||p.grace>0
  const canDoubleJump=hero===0&&p.extra>0
  const heldDoubleJump=jumpHeld&&canDoubleJump&&!p.ground&&p.grace<=0&&p.vy>=0
- if((jumpHeld&&p.ground)||heldDoubleJump||(p.buffer>0&&(canGroundJump||canDoubleJump))){
+ if(p.wall&&!p.ground&&!p.wallLock&&(jumpHeld||p.buffer>0)){
+  p.dir=-p.wall;p.vx=p.dir*225;p.vy=-330;p.wall=0;p.wallLock=.32;p.extra=1
+  p.buffer=p.grace=0;beep(780,.09);burst(p.x,p.y-12,'#71ffe1')
+ }else if((jumpHeld&&p.ground)||heldDoubleJump||(p.buffer>0&&(canGroundJump||canDoubleJump))){
   if(!canGroundJump)p.extra--
   beep(640,.11);p.buffer=p.grace=0;p.vy=hero===6||hero===10?-285:-249;p.ground=false
   burst(p.x,p.y,cast[hero][3])
  }
+ const oldX=p.x,prev=p.y
  p.x=Math.max(7,Math.min(practicing?W-8:levelLength-10,p.x+p.vx*dt))
- let prev=p.y
  p.vy+=510*dt
- p.jet=!!(jumpHeld&&!p.ground&&p.fuel>0&&p.vy>=-70)
- if(p.jet){p.fuel=Math.max(0,p.fuel-dt);p.vy=Math.max(-112,p.vy-980*dt);if(Math.random()<.18)particles.push({x:p.x-5*p.dir,y:p.y-8,k:'#ffbb43',vx:-p.dir*24,vy:55,life:.28})}
  if(hero===2&&jumpHeld)p.vy=Math.min(67,p.vy)
- p.y+=p.vy*dt;p.ground=false
- for(let [x,y,w] of blocks)if(p.x>x-4&&p.x<x+w+4&&prev<=y&&p.y>=y){
+ p.y+=p.vy*dt;p.ground=false;p.wall=0
+ // Side collisions use the same wall rectangles as the renderer. Feet can
+ // clear the top, and the entry gap below the left wall remains open.
+ for(const w of walls){
+  if(p.y<=w.top||p.y-24>=w.bottom)continue
+  if(prev-24>=w.bottom&&p.y-24<w.bottom&&p.x>w.x-5&&p.x<w.x+w.w+5){p.y=w.bottom+24;p.vy=Math.max(0,p.vy);continue}
+  const left=w.x-6,right=w.x+w.w+6
+  if(oldX<=left+.01&&p.x>=left){p.x=left;p.vx=0;p.wall=1}
+  else if(oldX>=right-.01&&p.x<=right){p.x=right;p.vx=0;p.wall=-1}
+  if(p.wall&&p.vy>66)p.vy=66
+ }
+ for(const [x,y,w] of blocks)if(p.x>x-4&&p.x<x+w+4&&prev<=y&&p.y>=y){
   p.y=y;p.vy=0;p.ground=true;p.grace=ledgeGraceTime;p.extra=1
+ }
+ for(const w of walls)if(p.x>w.x-4&&p.x<w.x+w.w+4&&prev<=w.top&&p.y>=w.top){
+  p.y=w.top;p.vy=0;p.ground=true;p.grace=ledgeGraceTime;p.extra=1
  }
  for(const f of ferries)if(p.x>f.x-4&&p.x<f.x+f.w+4&&prev<=f.y&&p.y>=f.y){
   p.y=f.y;p.vy=0;p.ground=true;p.grace=ledgeGraceTime;p.extra=1;p.ride=f
  }
- if(p.ground){for(const f of flags)if(f.x>checkpoint&&p.x>=f.x-15&&p.x<=f.x+55&&p.y===f.y){checkpoint=f.x;checkpointY=f.y}}
- for(const j of jetpacks)if(!j.used&&Math.abs(p.x-j.x)<16&&Math.abs(p.y-13-j.y)<18){j.used=true;p.fuel=1.35;p.hasJet=true;beep(880,.17);burst(j.x,j.y,'#8ceaff')}
+ for(const s of springs){
+  s.kick=Math.max(0,s.kick-dt)
+  const onSpring=p.x>=s.x-3&&p.x<=s.x+s.w+3
+  if(onSpring&&((p.ground&&Math.abs(p.y-s.y)<.5)||(prev<=s.y-10&&p.y>=s.y-10&&p.vy>=0))){
+   p.y=s.y-10
+   p.vy=-s.power;p.ground=false;p.grace=0;p.buffer=0;p.extra=1;p.ride=null;s.kick=.15
+   beep(920,.12);burst(p.x,s.y-8,'#71ffe1')
+  }
+ }
+ if(p.ground){for(const f of flags)if(f.x>checkpoint&&p.x>=f.x-15&&p.x<=f.x+40&&p.y===f.y){checkpoint=f.x;checkpointY=f.y}}
  const hit=traps.some(t=>{
   const h=trapHeight(t)
   return h>0&&p.x>t.x-3&&p.x<t.x+t.width+3&&p.y>t.y-h&&p.y<t.y+12
  })
- if(hit||p.y>H+8)hurt(true)
+ const nearby=blocks.filter(([x,y,w])=>p.x>x-90&&p.x<x+w+90)
+ const fallLimit=level===2&&nearby.length?Math.max(...nearby.map(b=>b[1]))+108:H+8
+ if(hit||p.y>fallLimit)hurt(true)
  if(!active)return
  cam=practicing?0:Math.min(arena,Math.max(0,p.x-140))
  if(!healing.used&&p.hp<maxHearts&&Math.abs(p.x-healing.x)<15&&p.y>=healing.y-20&&p.y<=healing.y){
@@ -605,8 +681,8 @@ function tick(dt){
  }
  if(!active)return
  let e=enemy
- if(!e.seen&&p.x>=arena&&p.ground&&p.y===arenaFloor){
-  checkpoint=arena+25;checkpointY=arenaFloor;patrolShots=[];
+ if(!e.seen&&p.x>=arena&&p.ground&&(p.y===arenaEntry||p.y===arenaFloor)){
+  checkpoint=arena+25;checkpointY=arenaEntry;patrolShots=[];
   e.seen=true;cam=arena
   if(level===1)showLevelBriefing()
   else speak(rival,true)
@@ -630,9 +706,9 @@ function tick(dt){
     [1.45,86,0],[2,93,-115],[1.6,0,122],[1.95,134,0],[1.25,79,0],[1.5,114,0],[1.34,0,110]
    ][rival]
    e.timer=interval*(.92-.105*(4-e.hp))
-   shots.push({x:speed?e.x:p.x,y:speed?arenaFloor-12:0,v:(Math.sign(p.x-e.x)||-1)*speed,vy:lift})
+   shots.push({x:speed?e.x:p.x,y:speed?arenaFloor-12:arenaFloor-150,v:(Math.sign(p.x-e.x)||-1)*speed,vy:lift})
   }
-  if(!e.last&&e.shield<=0&&Math.abs(e.x-p.x)<19&&p.y>=arenaFloor-40){
+  if(!e.last&&e.shield<=0&&Math.abs(e.x-p.x)<19&&p.y>=arenaFloor-40&&p.y<=arenaFloor+10){
    if(p.vy>0&&prev<=arenaFloor-34){
     p.vy=-220;e.shield=1.04
     e.v=(e.x<arena+230?1:-1)*(90+10*(4-e.hp))
@@ -724,7 +800,7 @@ function draw(){
    c.fillStyle=beam;c.beginPath();c.moveTo(x,32);c.lineTo(x-39,178);c.lineTo(x+44,178);c.fill()
   }
  }
- const camY=enemy.seen?Math.max(145-arenaFloor,64-p.y,0):Math.max(0,120-p.y)
+ const camY=Math.max(0,120-p.y)
  c.save();c.translate(-Math.round(cam),Math.round(camY))
  if(level===2){
   palace(arena+140,arenaFloor,rival)
@@ -741,7 +817,7 @@ function draw(){
  for(let [x,y,w] of blocks){
   const rooftop=w>=74
   if(rooftop){
-   const depth=Math.max(25,H-y+16)
+   const depth=y===arenaFloor&&level===2?14:Math.min(76,Math.max(25,H-y+16))
    box(x,y,w,depth,'#292641');box(x+3,y+7,w-6,depth-7,'#38324f')
    for(let j=12;j<depth;j+=16)for(let i=8;i<w-9;i+=20){
     box(x+i,y+j,10,8,ink);box(x+i+2,y+j+2,6,4,level===2?'#bf8b54':'#7283aa')
@@ -750,6 +826,9 @@ function draw(){
   platform(x,y,w,rooftop?12:14,rival)
  }
  drawHazards()
+ drawWalls()
+ for(const s of springs)springArt(s.x,s.y,s.w,s.kick)
+ routeHint()
  for(const {x,y} of flags){
   flag(x,y-48,7);box(x,y-22,1,22,ink)
   if(checkpoint>=x)box(x-3,y-52,7,4,cast[hero][3])
@@ -760,7 +839,6 @@ function draw(){
  }
  drawPrizes()
  if(!healing.used)healthIcon(healing.x,healing.y,hero)
- for(const j of jetpacks)if(!j.used)jetpackIcon(j.x,j.y+Math.sin(clock*4)*2,true)
  for(const s of patrolShots){disc(s.x,s.y,4,'#ff485b');disc(s.x,s.y,2,cream)}
  for(const m of mobs)if(!m.dead){
   foe(m.x,m.y,m.kind,clock)
@@ -778,14 +856,13 @@ function draw(){
   else rivalIcon(s.x,s.y,.77)
  }
  for(let f of particles)box(f.x,f.y,2,2,f.k)
- if(p.fuel>0){jetpackIcon(p.x-9*p.dir,p.y-14,p.jet);box(p.x-10,p.y-33,20,3,ink);box(p.x-9,p.y-32,18*p.fuel/1.35,1,'#83f7ff')}
  if(!(p.shield>0&&Math.floor(clock*12)%2))sprite(hero,p.x,p.y,1,!p.ground?1:Math.abs(p.vx)>5?Math.round(Math.sin(clock*18)):0,p.dir)
  c.restore()
  if(enemy.last){const warn=enemy.last.time<0;box(0,0,W,24,ink);c.fillStyle=warn?'#ffcf51':cream;c.font='bold 12px monospace';c.textAlign='center';c.fillText(L(...lastMoves[rival]),W/2,15,W-12);box(0,21,W*(warn?-enemy.last.time/warningTime:1-enemy.last.time/attackTime),3,cast[rival][3])}
  score.textContent=practicing?L('Essai ','Practice ')+points+'/3':'♥'.repeat(Math.max(0,p.hp))+' · '+points+' · ★ '+collected+'/4'
  area.textContent=practicing?'':level+'/2 · '+(enemy.seen
   ?(level===1?L(...lieutenantOf(rival).slice(0,2)):cast[rival][0])+' '+ '◆'.repeat(enemy.hp)
-  :level===1?L('Vers le poste de garde','To the guard post'):L('Palais de nuit','Palace at night'))
+  :level===1?L('Vers le poste de garde','To the guard post'):L('Palais de nuit · Vers le sommet','Palace at night · To the summit'))
  const progress=document.getElementById('progress')
  progress.max=2*levelLength
  progress.value=practicing?0:(level-1)*levelLength+(enemy.seen

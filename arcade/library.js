@@ -2,7 +2,7 @@ paris(banner)
 let trailerGame=null
 const games=[
  {id:'panique',title:'Panique à l’Élysée !',genre:'Simulation',description:['Menez votre candidat au second tour.','Lead your candidate to the runoff.']},
- {id:'course',title:'La Course à l’Élysée !',genre:'Platformer',description:['Ramassez les bulletins et évitez les pièges.','Collect ballots and dodge traps.']},
+ {id:'course',title:'La Course à l’Élysée !',genre:'Platformer',description:['Rebondissez de toit en toit jusqu’au palais.','Bounce from rooftop to rooftop up to the palace.']},
  {id:'fight',title:'Débat K.-O. !',genre:'Fighting',description:['Sortez du cauchemar ou défiez un ami.','Escape a nightmare or challenge a friend.']}
 ]
 function renderCards(){
@@ -14,7 +14,7 @@ function renderCards(){
   card.innerHTML='<a><canvas></canvas></a><div class="copy"><small></small><h3></h3><p></p><div class="line"><a class="btn gold"></a></div></div>'
   const [cover,play]=card.querySelectorAll('a')
   for(const link of [cover,play]){
-   link.href=(id==='fight'?'fight.html?controls=dock1':'play.html?game='+id+'&controls=jump1')+'&v=33&lang='+L('fr','en')
+   link.href=(id==='fight'?'fight.html?controls=dock1':'play.html?game='+id+'&controls=jump1')+'&v=34&lang='+L('fr','en')
    link.setAttribute('aria-label',L('Jouer à ','Play ')+title)
 
   }
@@ -39,8 +39,9 @@ function renderCards(){
   }else if(id==='panique')paris(pic,true)
   else{
    use(pic,288,108);world(288,108,0,0,0)
-   platform(0,90,75,24,0);platform(102,70,62,38,0);platform(204,48,84,64,0)
-   sprite(0,55,90,2,1);sprite(3,243,48,2,0,-1,true)
+   platform(0,90,75,24,0);platform(102,70,62,38,0);platform(204,39,84,73,0)
+   box(136,62,22,3,'#b2ff66');box(136,68,22,2,'#4fc6e6');for(let i=140;i<157;i+=7)box(i,65,3,3,'#b9ddf2')
+   sprite(0,55,90,2,1);sprite(3,243,39,1.5,0,-1,true)
    for(let i=0;i<5;i++){let y=39-Math.sin(i*.78)*15;disc(96+i*19,y,5,'#d9772b');disc(96+i*19,y-1,4,'#ffe785');box(95+i*19,y-4,2,5,'#f8ae34')}
   }
   cards.append(card)
@@ -51,7 +52,7 @@ filter.onchange=renderCards
 function openTrailer(game){
  trailerGame=game
  const dialog=document.querySelector('#trailerDialog'),video=dialog.querySelector('video')
- video.src='media/'+(game.id==='fight'?'debat-ko':'panique-elysee')+'.mp4?v=33'
+ video.src='media/'+(game.id==='fight'?'debat-ko':'panique-elysee')+'.mp4?v=34'
  dialog.querySelector('h2').textContent=game.title
  dialog.querySelector('.closeTrailer').textContent=L('Fermer','Close')
  dialog.querySelector('.trailerNote').textContent=L('Aperçu du jeu · sans son','Game preview · French · no audio')
@@ -65,7 +66,7 @@ function translateLibrary(){
  const put=(q,fr,en)=>document.querySelector(q).textContent=L(fr,en)
  put('nav .row a','Jeux','Games')
  document.querySelector('h1').innerHTML=L('À vous de<br><em>jouer !</em>','Play your way<br>to <em>power.</em>')
- document.querySelector('.hero .gold').href='play.html?game=panique&campaign=1&v=33&lang='+L('fr','en')
+ document.querySelector('.hero .gold').href='play.html?game=panique&campaign=1&v=34&lang='+L('fr','en')
  put('.hero .gold','▶  Mode campagne','▶  Campaign mode')
  put('.hero .btn:last-child','Tous les jeux ↓','All games ↓')
  put('#library h2','Les jeux','Game library')

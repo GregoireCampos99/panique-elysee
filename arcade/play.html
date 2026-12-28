@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Play · République Arcade</title><link rel="stylesheet" href="style.css?v=33">
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Play · République Arcade</title><link rel="stylesheet" href="style.css?v=34">
 <style>
 nav{min-height:56px}iframe{width:100%;height:calc(100dvh - 56px);border:0;display:block}
 main{max-width:1000px!important;text-align:center;padding:10px 0}
@@ -27,7 +27,7 @@ nav strong{font-size:clamp(12px,3vw,16px)}
 .signature a{display:block;color:var(--gold);font:13px Arial;margin-top:10px}
 @media(max-width:550px){nav.wrap{gap:4px}#hud{gap:3px;font-size:11px}#pause{padding:6px}#face{width:22px;height:25px}#choices .pick{font-size:12px}}
 @media(max-height:540px){#speaker{float:left;width:70px;height:78px;margin:0 12px 6px 0}#speech{padding:12px}.signature{font-size:17px}}
-#guide:not([hidden]){clear:both;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+#guide:not([hidden]){clear:both;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
 #guide div{display:grid;justify-items:center;align-content:start;padding:8px 4px;background:#111328;border-radius:8px;line-height:1.3}
 #guide canvas{width:56px}
 #guide b{color:#53ffab;font-size:15px;margin:4px 0}
@@ -72,8 +72,8 @@ nav strong{font-size:clamp(12px,3vw,16px)}
 <section id="run" hidden><div class="line" id="hud"><span><img id="face" alt=""><span id="score"></span></span><span id="area"></span><button id="pause">Pause</button></div>
 <progress id="progress" max="3200" value="0" aria-label="Campaign progress" style="accent-color:gold;width:100%;height:8px;display:block;margin:0 0 8px"></progress><canvas id="stage" aria-label="Platform game"></canvas>
 <div id="touch"><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button data-key="Space" class="gold">Jump ↑</button></div>
-<p class="muted" id="instructions">Move with A/D or ← →. Jump with Space. Land on enemies from above. Hit the rival three times. P pauses.</p></section></main>
+<p class="muted" id="instructions">Move with A/D or ← →. Jump with Space. Land on enemies from above. Reach the elevated boss and stomp from above. P pauses.</p></section></main>
 <dialog id="finish"><small id="outcome"></small><h2 id="headline"></h2><p id="summary"></p><button id="resume" class="gold">Resume</button><button id="again">Restart</button><button id="change">Change cast</button></dialog>
 <dialog id="speech"><small id="speechLabel"></small><img id="speaker" alt=""><h3 id="speakerName"></h3><div id="lineText"></div><p id="speechTip"></p><div id="guide"></div><button class="gold" id="proceed"></button></dialog>
-<script src="../quotes.js"></script><script src="locale.js?v=8"></script><script src="../chirac.js?v=2"></script><script src="art.js?v=33"></script><script src="practice.js?v=3"></script><script src="../sound.js?v=5"></script><script src="final.js?v=33"></script><script src="gestures.js?v=retro9"></script><script src="lieutenants.js?v=2"></script><script src="course-prizes.js?v=33"></script><script src="game.js?v=33"></script></html>
+<script src="../quotes.js"></script><script src="locale.js?v=8"></script><script src="../chirac.js?v=2"></script><script src="art.js?v=34"></script><script src="practice.js?v=3"></script><script src="../sound.js?v=5"></script><script src="final.js?v=34"></script><script src="gestures.js?v=retro9"></script><script src="lieutenants.js?v=2"></script><script src="course-prizes.js?v=34"></script><script src="game.js?v=34"></script></html>
 

@@ -98,7 +98,7 @@ function choose(){
   card.classList.toggle('current',selecting===i)
   card.innerHTML='<canvas></canvas><small>'+sideName(i)+'</small><strong>'+cast[id][0]+'</strong>'+moves(i)+'<span class="hint">'+'Combo · '+signature(id).launch+'</span>'
   card.onclick=()=>{selecting=i;choose()}
-  use(card.firstChild,152,88);world(152,88,$('venue').value===''?id:venueId(),0,0);sprite(id,76,81,id===12?1.95:id===8?2.25:2.65,0,i?-1:1)
+  use(card.firstChild,152,88);world(152,88,$('venue').value===''?id:venueId(),0,0);sprite(id,76,81,id===12?2.35:id===8?2.25:2.65,0,i?-1:1)
  }
  $('roster').replaceChildren()
  rosterIds.forEach(id=>{
@@ -112,7 +112,7 @@ function choose(){
    else selection[selecting]=id
    choose()
   }
-  $('roster').append(b);use(b.firstChild,48,32);sprite(id,24,29,id===12?.73:id===8?.82:1)
+  $('roster').append(b);use(b.firstChild,48,32);sprite(id,24,29,id===12?.82:id===8?.82:1)
  })
  $('selectTip').textContent=sideName(selecting)+L(' · Flèches pour naviguer · Entrée pour choisir · Espace pour jouer',' · Arrows to browse · Enter to pick · Space to fight')
  if(contenders)$('selectTip').textContent=L('Finale · Se battre comme une bête','Final · Fight like an animal')
@@ -881,11 +881,11 @@ function paint(){
    c.translate(x,y);c.scale(1+.2*slam,1-.38*slam);c.translate(-x,-y)
   }
   if(m?.ippon&&m.t<m.wind+.17){
-   const hand=a.f*Math.min(grabRange,Math.abs(fighters[1-a.i].x-x))*Math.min(1,m.t/m.wind)
+   const hand=a.f*Math.min(36,Math.abs(fighters[1-a.i].x-x))*Math.min(1,m.t/m.wind)
    box(x+Math.min(hand,0),y-22,Math.abs(hand),9,ink)
    box(x+Math.min(hand,0),y-20,Math.abs(hand),5,'#b0abfc')
-   disc(x+hand,y-18,9,ink);disc(x+hand,y-18,7,'#feb897')
-   box(x+hand-4,y-23,9,2,cream)
+   disc(x+hand,y-18,6,ink);disc(x+hand,y-18,4,'#a56f51')
+   box(x+hand-2,y-21,4,1,'#c48d69')
   }
   if(a.guard||m?.n===2||a.immune>0){
    c.beginPath();c.arc(x,y-25,33,0,Math.PI*2);c.strokeStyle=a.guard?k:'#ffcd55';c.lineWidth=2;c.stroke()

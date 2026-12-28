@@ -23,21 +23,45 @@ function context(fight){
  return {ctx,run,paint}
 }
 const {run:g}=context(false)
-console.log('course',g(`use(stage,W,H);p={x:25,y:179,dir:1,hp:3,extra:1,fuel:0,ground:true,grace:.1,buffer:0,shield:0,vx:0,vy:0};clock=cam=0;checkpoint=25;checkpointY=floor;points=0;shots=[];particles=[];buildRoute();enemy=makeLevelBoss();draw();({floor,arenaFloor,platforms:blocks.length,heights:[...new Set(blocks.map(b=>b[1]))],prizes:prizes.length,traps:traps.length,flags})`))
-assert(g('arenaFloor<floor && prizes.length===2 && blocks.length>=13'))
+console.log('course',g(`use(stage,W,H);p={x:25,y:179,dir:1,hp:3,extra:1,ground:true,grace:.1,buffer:0,shield:0,vx:0,vy:0};clock=cam=0;checkpoint=25;checkpointY=floor;points=0;shots=[];particles=[];buildRoute();enemy=makeLevelBoss();draw();({floor,arenaFloor,platforms:blocks.length,heights:[...new Set(blocks.map(b=>b[1]))],prizes:prizes.length,traps:traps.length,flags})`))
+assert(g('arenaFloor<floor && prizes.length===2 && blocks.length>=13 && springs.length===2'))
 assert(g('traps.every(t=>blocks.some(([x,y,w])=>t.y===y&&t.x>x&&t.x+t.width<=x+w))'))
 g('active=true;p.x=arena+10;p.y=arenaFloor;p.ground=true;p.vx=0;p.vy=0;tick(1/120)')
 assert(g('enemy.seen && checkpointY===arenaFloor'))
-g('level=2;buildRoute();enemy=makeLevelBoss();draw()')
-assert(g('arenaFloor===70&&traps.some(t=>t.type===6)'))
-// Every mandatory jump is safe for the minimum unboosted jump height and speed.
+// All heroes, including the shortest jump, use the spring's lift to reach
+// a platform far above their unassisted 61px jump height.
+g(`function resetTest(h,x,y){hero=h;active=true;points=clock=cam=0;shots=[];particles=[];keys={};checkpoint=x;checkpointY=y;p={x,y,vx:0,vy:0,ground:true,grace:.13,extra:1,shield:0,hp:5,dir:1,buffer:0,wall:0,wallLock:0};enemy=makeLevelBoss();mobs=[];traps=[];patrolShots=[]}`)
 for (const stage of [1,2]){
- for(let seed=0;seed<12;seed++){
-  const safe=g(`level=${stage};buildRoute();{const main=blocks.filter(b=>b[2]>=68).sort((a,b)=>a[0]-b[0]);main.slice(1).every((b,i)=>{const a=main[i],dy=a[1]-b[1],gap=b[0]-a[0]-a[2];const d=249**2-2*510*dy;return d>=0&&gap+15<123*(249+Math.sqrt(d))/510})}`)
-  assert(safe,'mandatory course geometry')
+ for(let hero=0;hero<9;hero++){
+  const r=g(`level=${stage};buildRoute();{const s=springs[0];resetTest(${hero},s.x+s.w*.5,s.y);keys.ArrowRight=true;let top=p.y;for(let i=0;i<190;i++){if(p.x>300)keys.ArrowRight=false;tick(1/120);top=Math.min(top,p.y);if(p.ground&&p.x>=262&&p.x<360&&p.y<=62)break}({top,x:p.x,y:p.y,ground:p.ground})}`)
+  assert(r.top<60 && r.ground && r.y<=62, 'spring route '+stage+' hero '+hero+' '+JSON.stringify(r))
  }
 }
-console.log('course two heights and entry OK')
+g('level=2;buildRoute();enemy=makeLevelBoss();draw()')
+assert(g('arenaFloor===-250 && arenaEntry===-160 && walls.length===2 && traps.some(t=>t.type===6) && springs.length===3'))
+// The shaft walls must truly collide, then alternate kicks high enough to
+// exit at the upper right. Holding jump works with the touch controls.
+for(let hero=0;hero<9;hero++){
+ const r=g(`level=2;buildRoute();resetTest(${hero},846,159);keys.Space=true;keys.ArrowRight=true;{let kicks=0,top=p.y,exit=false,prevLock=0;for(let i=0;i<1200;i++){
+  if(p.y<-117){keys.ArrowRight=true;keys.ArrowLeft=false}else if(!p.wallLock){keys.ArrowRight=p.x>=846;keys.ArrowLeft=p.x<846}
+  tick(1/120);if(p.wallLock>prevLock+.15)kicks++;prevLock=p.wallLock;top=Math.min(top,p.y);if(p.x>=900&&p.y<=-105){exit=true;break}
+ }({kicks,top,exit,x:p.x,y:p.y})}`)
+ console.log('shaft hero',hero,r)
+ assert(r.kicks>=2 && r.exit,'wall shaft '+hero+' '+JSON.stringify(r))
+}
+// A boss cannot be struck from the lower deck. A trampoline launches all
+// heroes to the separate upper deck, and a real downward collision hits it.
+g(`level=2;buildRoute();resetTest(1,arena+10,arenaEntry);tick(1/120);active=true`)
+assert(g('enemy.seen && checkpointY===arenaEntry && arenaEntry-arenaFloor===90'))
+g(`p.x=enemy.x;p.y=arenaEntry;p.ground=true;p.vy=0;tick(1/120)`)
+assert(g('enemy.hp===4'))
+for (const hero of [0,1,2,3,6,8]){
+ const r=g(`level=2;buildRoute();{const s=springs[1];resetTest(${hero},s.x+s.w*.5,s.y);enemy.seen=true;enemy.shield=100;keys.ArrowRight=true;let landed=false;for(let i=0;i<220;i++){tick(1/120);if(p.ground&&p.y===arenaFloor){landed=true;break}}({landed,x:p.x,y:p.y})}`)
+ assert(r.landed,'boss spring '+hero+' '+JSON.stringify(r))
+}
+g(`enemy.seen=true;enemy.shield=0;enemy.v=0;p.x=enemy.x;p.y=arenaFloor-41;p.vy=200;p.vx=0;p.ground=false;keys={};tick(1/120)`)
+assert(g('enemy.hp===3'))
+console.log('spring, wall climb, elevated boss entry and stomp OK')
 const {run:f}=context(true)
 f('solo=false;selection.splice(0,2,12,2);startRound(true,true);phase="pause";')
 console.log('super widths',f('superWidths'))
@@ -58,7 +82,7 @@ console.log('all combat tests OK')
 
 // Both languages use the same fresh URLs while retaining parameters.
 const library=fs.readFileSync('arcade/library.js','utf8'),race=fs.readFileSync('race.js','utf8')
-assert(library.includes("fight.html?controls=dock1")&&library.includes("v=33&lang='+L('fr','en')"))
-assert(race.includes("game=course&controls=hold&v=33")&&race.includes("'#final='+ids.join(',')"))
-assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=33'))
+assert(library.includes("fight.html?controls=dock1")&&library.includes("v=34&lang='+L('fr','en')"))
+assert(race.includes("game=course&controls=hold&v=34")&&race.includes("'#final='+ids.join(',')"))
+assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=34'))
 console.log('French and English release links OK')
