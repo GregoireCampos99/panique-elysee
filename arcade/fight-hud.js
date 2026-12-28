@@ -42,6 +42,7 @@ function cornerHud(a){
  c.clip()
  for(let j=0;j<7;j++)box(4,6+j*5,40,2,'#ffffff19')
  if(a.target)drawNemesis(a.target.art,24,42,1.32)
+ else if(a.id===1)c.drawImage(chiracHead,7,3,33,36)
  else sprite(a.id,24,43,1.49)
  c.restore()
  const align=i?'right':'left'
@@ -72,7 +73,7 @@ function drawFightHud(compact,mobile,h){
   if(cue)superCue(a,h+2,compact)
   const showCombo=a.hits>1&&elapsed-a.lastHit<.85
   if(showCombo){
-   const x=a.i?472:8,y=cue?71:47
+   const x=a.i?(compact?441:472):8,y=cue?71:47
    const dir=a.i?-1:1,align=a.i?'right':'left'
    c.save();c.translate(x,y)
    hudShape([[0,0],[dir*106,0],[dir*96,19],[0,19]],'#190d30ee',sides[a.i])
@@ -104,6 +105,10 @@ function drawFightHud(compact,mobile,h){
   hudType(hint,382,58,11,cream)
   return
  }
+ if(wheelGuide.drill(a,touch)){
+  if(!solo)wheelGuide.drill(fighters[1],touch)
+  return
+ }
  // Group normal strings and their quarter-circle variants beside the timer.
  if(fighters.some(f=>elapsed-f.lastHit<.85||f.chargedAt!==null&&elapsed-f.chargedAt<1.5))return
  const style=signature(a.id)
@@ -117,20 +122,20 @@ function drawFightHud(compact,mobile,h){
  }
 }
 function motionHint(label,x,y){
- const dir=label[1]==='↘'?1:-1
- const keys=label.slice(3)
+ const arrows=label.split(' ')[0],keys=label.slice(arrows.length)
+ const span=arrows.length*13+1
  c.save()
  c.font='italic 900 11px Arial,sans-serif'
- const width=Math.min(129,c.measureText(keys).width),left=x-(width+40)/2
- for(let i=0;i<3;i++){
+ const width=Math.min(180-span,c.measureText(keys).width),left=x-(width+span)/2
+ for(let i=0;i<arrows.length;i++){
   c.save()
   c.translate(left+6+i*13,y-4)
-  c.rotate(Math.PI/2-dir*i*Math.PI/4)
+  c.rotate('→↘↓↙←'.indexOf(arrows[i])*Math.PI/4)
   c.beginPath()
   c.moveTo(-5,0);c.lineTo(5,0);c.lineTo(1,-4);c.moveTo(5,0);c.lineTo(1,4)
   c.strokeStyle='#ffe173';c.lineWidth=1.6;c.stroke()
   c.restore()
  }
- hudType(keys,left+40,y,11,'#ffe173','left',129)
+ hudType(keys,left+span,y,11,'#ffe173','left',180-span)
  c.restore()
 }

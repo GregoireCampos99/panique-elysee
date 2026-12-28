@@ -5,9 +5,16 @@ const lieutenantRoster=[
   for(let i=0;i<4;i++)box(-11+i*5,-17-i*2,3,4+i*2,'#75ffdf')
   box(-21,-10,42,5,'#98afe3');box(-5,-10,10,2,cream)
  }],
- ['La Pomme du Salon','The Showground Apple','Le programme tient en deux mots : mangez des pommes.','Its entire manifesto: eat apples.',()=>{
-  disc(-7,-16,13,ink);disc(7,-16,13,ink);disc(-7,-17,11,'#ff4b56');disc(7,-17,11,'#e9264d')
-  box(-2,-34,5,9,'#6e4422');box(3,-33,10,4,'#72d453');box(-13,-24,7,3,'#ffabab')
+ ['Bernadette Chirac','Bernadette Chirac','« Jacques, tes notes de frais ! »','“Jacques, your receipts!”',()=>{
+  for(let j=0;j<=10;j++){
+   const x=Math.round(10*Math.cos(j*Math.PI/10)),y=-24-Math.round(12*Math.sin(j*Math.PI/10))
+   disc(x,y,3,ink);disc(x,y,2,cream)
+  }
+  box(-19,-27,38,24,ink);box(-17,-25,34,20,'#9e2654')
+  box(-17,-24,34,9,'#dc4873');box(-17,-15,34,2,'#612040')
+  box(-4,-18,8,7,ink);box(-3,-17,6,5,'#ffdd59')
+  box(8,-34,9,17,cream)
+  for(let i=0;i<4;i++)box(9,-32+i*3,7,1,ink)
  }],
  ['Le Flanby','The Caramel Pudding','Une petite languette, une grande chute de popularité.','One little pull tab, one big drop in the polls.',()=>{
   for(let y=0;y<26;y++){const w=12+Math.floor(y/5);box(-w-2,y-31,2*w+4,1,ink);box(-w,y-31,2*w,1,y<6?'#b86431':'#ffe486')}

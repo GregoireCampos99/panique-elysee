@@ -128,7 +128,7 @@ const campaigns=[
  // Royal · sun
  ['853354','ffda86','18995a3c3c5a9918','Le soleil pour tous, par décret.','Sunshine for all, by decree.','ffedc5','soft','M24 0V48M0 24H48M0 0L48 48M0 48L48 0'],
  // Villepin · quill
- ['155464','a4f4dd','071f3e7478689060','Un vers de plus, un veto de moins.','One more verse, one less veto.','d9f2eb','classic','M0 12H48M0 36H48M8 0V48'],
+ ['155464','a4f4dd','071f3e7478689060','À l’ONU, j’aurais mis mon veto.','At the UN, I’d have vetoed that.','d9f2eb','classic','M0 12H48M0 36H48M8 0V48'],
  // Lisnard · clapperboard
  ['673354','ffc366','030eda7e00ff817e','La France en première à Cannes.','France premieres at Cannes.','ffe0c5','bold','M4 4H44V44H4ZM9 9H39V39H9Z'],
  // Chevènement · exit door

@@ -1,7 +1,7 @@
 'use strict'
-// Visuals only. Draw behind the fighters, centred on the landing lane.
+// Launchers appear behind the fighters. Super Menteur replaces Chirac during his pass.
 // The scene clock keeps running during hit-stop and is independent of the physics.
-const drawLauncher=(()=>{
+const {drawLauncher,drawSuperMenteur}=(()=>{
  const white='#fff9df',gold='#ffcc43',red='#f52c49',cyan='#66f7ff',blue='#3176dd'
  const clamp=n=>Math.max(0,Math.min(1,n))
  const ease=t=>1-(1-clamp(t))**3
@@ -45,23 +45,106 @@ const drawLauncher=(()=>{
   panel(-39,-4,78,6,gold);box(-36,-4,72,2,white)
   sparkle(36,-80,t);c.restore()
  }
- function pip(t){
-  const size=ease(t*3)
-  c.save();c.scale(size,size);c.translate(0,-57)
-  path([[0,-22],[0,-41],[10,-58]],ink,8)
-  path([[0,-22],[0,-41],[10,-58]],'#9b582d',4)
-  hudShape([[-1,-44],[-22,-41],[-38,-56],[-18,-58]],'#a3f44f',ink)
-  for(const d of [-1,1]){
-   c.save();c.scale(d,1);c.translate(16+16*ease((t-.32)*3),0);c.rotate(t*.5)
-   disc(0,0,32,ink);disc(0,0,30,red);disc(-3,-2,25,'#ffed9a')
-   disc(15,-11,4,white);disc(18,-6,2,white)
-   c.restore()
-   for(let j=0;j<3;j++){
-    const u=clamp((t-.15-j*.075)*1.55)
-    const x=d*u*(68+j*10),y=-72*Math.sin(Math.PI*u)+j*8
-    hudShape([[x-3,y],[x,y-8],[x+4,y],[x,y+4]],'#50232c',gold)
-   }
+ // The tree sprouts under the launched rival. Falling apples are decorative.
+ function drawOrchard(t,dir){
+  const grow=1-(1-Math.min(1,t*4))**3
+  c.save()
+  c.scale(1,grow)
+  const canopy=[[-39,-61,22],[38,-62,23],[-20,-77,26],[16,-79,26],[0,-94,24],[0,-60,31]]
+  for(const [dx,dy,r] of canopy)disc(dx,dy,r+3,ink)
+  for(const [dx,dy,r] of canopy)disc(dx,dy,r,'#54b741')
+  for(const [dx,dy,r] of canopy)disc(dx,dy-4,r-4,'#a7e747')
+  const trunk='#903e26'
+  hudShape([[-14,0],[-7,-17],[-6,-47],[-34,-54],[-34,-61],[-6,-56],[-5,-89],[4,-90],[5,-68],[29,-74],[32,-68],[6,-59],[7,-18],[17,0]],trunk,'#592236')
+  box(-4,-85,3,77,'#df814a')
+  for(const [i,[dx,dy]] of [[-43,-62],[-28,-83],[-12,-69],[-11,-96],[12,-94],[28,-81],[11,-52],[34,-55],[49,-66]].entries()){
+   const fall=i%3===0?Math.min(1,Math.max(0,t*2.6-.84-i*.06)):0
+   const y=dy+(-dy-9)*fall**2
+   token(1,dx+fall*9*dir,y,1,.73,t)
+   if(i%4===0)twinkle(dx-5,y-5,3,cream)
   }
+  c.restore()
+  if(t<.1)return
+  c.save();c.translate(0,-114)
+  c.globalAlpha*=Math.min(1,(t-.1)*14)
+  c.rotate(-.035)
+  box(-82,-15,164,26,ink);box(-80,-13,160,22,'#e71942')
+  hudType('MANGEZ DES POMMES',0,3,14,'#fffce8','center',152)
+  c.restore()
+ }
+ function transform(t,dir){
+  const rise=ease(t*3.5),punch=ease((t-.12)*4),sway=Math.sin(t*14)
+  const shirt='#3574ed',shadow='#193b99',silk='#f32d25',skin='#ffb07c'
+  c.save()
+  c.scale(-dir,1)
+  c.translate(0,42*(1-rise)-3*sway)
+  for(let i=0;i<11;i++){
+   const x=i*12-60,y=-94+((t*3+rand(i))%1)*92
+   box(x,y,2,34,i%2?gold:cyan)
+  }
+  // The cape unrolls behind the torso.
+  hudShape([[-27,-78],[24,-82],[47,-36],[66,-27+9*sway],[54,-9],[62,5],[18,-5],[-42,8]],silk,ink)
+  hudShape([[16,-69],[54,-19+6*sway],[39,-23],[50,0],[14,-26]],'#ad1539')
+  hudShape([[-28,-79],[26,-79],[34,-57],[23,-12],[14,8],[-19,8],[-24,-24],[-32,-56]],shirt,ink)
+  hudShape([[-28,-71],[-16,-43],[-9,-19],[21,-25],[16,-13],[-19,-12]],shadow)
+  hudShape([[-24,-78],[22,-78],[20,-68],[-13,-54]],'#6cbaff')
+  // Raised fist and bent supporting arm.
+  const left=[[-22,-67],[-50,-55],[-56,-68-32*punch]]
+  const right=[[24,-66],[48,-42],[23,-21]]
+  for(const arm of [left,right]){
+   c.lineJoin='round'
+   path(arm,ink,23);path(arm,shadow,20);path(arm,shirt,16);path(arm,'#70b3ff',6)
+  }
+  c.save();c.translate(-56,-70-32*punch)
+  panel(-8,-11,17,14,skin)
+  for(let i=0;i<4;i++)panel(-10+5*i,-14+Math.abs(i-2)*2,4,8,skin)
+  panel(1,-7,10,6,skin);box(-8,5,16,3,shadow);sparkle(-12,-19,t);c.restore()
+  panel(-19,-18,38,6,gold)
+  panel(9,-26,21,8,skin);box(12,-23,13,2,'#d46c4b')
+  hudShape([[-22,-54],[-14,-65],[13,-65],[23,-54],[0,-28]],white,gold)
+  c.save();c.scale(-dir,1);hudType('SM',0,-45,21,'#ee401c','center',36);c.restore()
+  hudShape([[-30,-76],[-14,-87],[15,-89],[32,-76],[17,-69],[-9,-73]],silk,ink)
+  c.drawImage(maskedHead,-25,-128,50,54)
+  sparkle(28,-79,t)
+  c.restore()
+ }
+ function drawSuperMenteur(a,m){
+  const dir=a.f,t=reducedMotion.matches ? .6 : m.t
+  c.save();c.translate(a.x,a.y)
+  if(!m.sent){
+   const size=.48+.16*ease(t/m.wind)
+   c.scale(size,size)
+   transform(reducedMotion.matches ? .45 : t/m.wind*.47,dir)
+   c.restore()
+   return
+  }
+  // Keep the leading fist at the edge of Chirac's moving contact box.
+  const wave=Math.round(3*Math.sin(52*t)),silk='#ff3729',suit='#3486ff',navy='#193b99'
+  c.scale(dir,1)
+  c.translate(0,-15)
+  for(let i=-2;i<=2;i++){
+   const length=90-9*Math.abs(i)+wave*(i%2)
+   box(-length,i*6,length-15,2,i%2?cyan:gold)
+  }
+  // Swept-back boots, belt and cape.
+  for(const j of [-1,1]){
+   const y=j*5
+   panel(-53,y-3,27,6,navy);box(-51,y-3,24,2,suit)
+   panel(-61,y-4,12,7,silk);box(-62,y-5,4,10,silk)
+  }
+  hudShape([[-3,-10],[-18,-19],[-43,-16+wave],[-72,-22+wave],[-56,-10],[-66,-4],[-16,-7]],silk,ink)
+  hudShape([[-10,-10],[-48,-9],[-61,-16+wave],[-39,-12+wave]],'#ab1938')
+  panel(-33,-9,32,19,suit);box(-32,6,30,4,navy);box(-31,-9,4,19,gold)
+  hudShape([[-25,-3],[-21,-8],[-8,-8],[-4,-3],[-14,8]],white,gold)
+  c.save();c.translate(-14,0);c.scale(dir,1)
+  hudType('SM',0,2,9,silk,'center',16)
+  c.restore()
+  // Straight arm and fist, with the mask facing into the pass.
+  panel(-4,3,22,8,suit);box(-4,3,21,2,cyan)
+  panel(14,2,10,10,'#ffbc8b');box(16,3,7,2,white)
+  box(19,7,5,1,'#bb6952');box(19,10,5,1,'#bb6952')
+  c.drawImage(maskedHead,-9,-22,26,28)
+  sparkle(22,0,t)
   c.restore()
  }
  function thunder(t){
@@ -208,10 +291,6 @@ const drawLauncher=(()=>{
   switch(n){
    case 6: // Strike placard
     c.rotate(wave*.25);box(-2,0,4,19,gold);panel(-19,-15,38,21,red);textAt('STOP',0,1,14,white);break
-   case 8: // Town hall
-    panel(-18,-13,36,22,cyan);hudShape([[-13,9],[-12,17],[-4,9]],cyan)
-    for(let i=-1;i<=1;i++)disc(i*9,-2+2*Math.sin(t*17+i),3,ink)
-    break
    case 11: // Tricolour cockade
     for(const [r,k] of [[17,red],[12,white],[7,blue]])disc(0,0,r+wave,k)
     break
@@ -239,10 +318,6 @@ const drawLauncher=(()=>{
    case 17:
     disc(0,0,17,gold);disc(-7,-5,3,ink);disc(7,-5,3,ink)
     path([[-10,3],[0,10+wave*2],[10,3]],ink,3);break
-   case 18:
-    disc(0,0,19,blue);c.rotate(t*2)
-    for(let j=0;j<12;j++){c.rotate(Math.PI/6);disc(0,14,2,gold)}
-    break
    case 19: // Le Havre
     c.rotate(.21*wave);ring(0,-11,5,white,3);box(-2,-7,4,23,white);box(-10,-5,20,3,white)
     path([[-15,5],[-10,12],[0,16],[10,12],[15,5]],white,4);break
@@ -261,10 +336,6 @@ const drawLauncher=(()=>{
     hudShape([[-19,-2],[19,-2],[10,8],[-10,8]],red);break
    case 24:
     c.translate(0,4*wave);hudShape([[-20,2],[20,-14],[7,16],[-3,5],[10,-6],[-8,3]],white);break
-   case 25: // Black belt
-    c.rotate(.16*wave);panel(-18,-16,36,32,white)
-    path([[-12,-16],[2,1],[11,-16]],'#aec2de',4)
-    box(-18,-2,36,6,ink);path([[-9,14],[0,0],[9,14]],ink,6);break
    case 26:
     c.rotate(wave*.25);textAt('?',0,13,38,gold);break
   }
@@ -284,18 +355,62 @@ const drawLauncher=(()=>{
   panel(-44,-34,88,7,color)
   for(const x of [-34,28])box(x,-24,6,21,color)
  }
- const scenes=[lift,pip,thunder,privateJet,paw,exam,veto,carpet,uprising,ignition,highNote]
- return (fx,progress)=>{
+ // Bravitude — a section of the Great Wall rises under the opponent.
+ function rampart(t){
+  for(let i=-2;i<=2;i++){
+   const h=Math.round((88-18*Math.abs(i))*ease((t-.06*Math.abs(i))*3))
+   if(!h)continue
+   const x=i*31-16
+   panel(x,-h,32,h,'#713455')
+   for(let j=0;j<h-7;j+=8)for(let k=0;k<2;k++){
+    box(x+1+k*16,-h+j,14,6,(j/8+k)%2?'#d5767a':'#f59b87')
+   }
+   for(let k=0;k<3;k++)panel(x+k*12,-h-7,8,8,'#ffbf8b')
+   if(!i){
+    box(-1,-h-36,3,36,gold)
+    hudShape([[2,-h-35],[29,-h-31],[25,-h-15],[2,-h-19]],red,ink)
+    token(11,14,-h-24,1,.61,t)
+   }
+  }
+ }
+ function tatami(t){
+  const h=46*ease(t*3)
+  for(let i=-3;i<=3;i++){
+   const y=-(h-Math.abs(i)*10)
+   panel(i*22-11,y,21,14,Math.abs(i)===3?red:'#55ecbd')
+   box(i*22-11,y+9,21,5,'#176e85')
+  }
+  const y=-106*ease(t*4)
+  panel(-42,y-17,84,29,ink)
+  hudType('IPPON',0,y+6,23,gold)
+  for(const d of [-1,1])token(12,d*55,y,1,1.2,t,d*t)
+ }
+ function euro(t){
+  const rise=ease(t*3)
+  for(let j=-3;j<=3;j++){
+   const x=20*j,y=-(95-4*j*j)*rise
+   panel(x-10,y,19,-y+4,blue)
+   for(let k=0;k<5;k++)box(x-7,y+6+k*15,14,5,cyan)
+  }
+  for(let i=0;i<12;i++){
+   const a=i*Math.PI/6+t*2
+   twinkle(68*Math.cos(a),-67*rise+49*Math.sin(a),6,gold)
+  }
+ }
+ const scenes=[lift,drawOrchard,thunder,privateJet,paw,exam,veto,carpet,uprising,ignition,highNote,rampart,tatami,euro]
+ function drawLauncher(fx,progress){
   const t=reducedMotion.matches ? .46 : progress
   c.save()
-  c.translate(Math.max(45,Math.min(435,fx.x)),Math.max(152,Math.min(ground,fx.y+26)))
+  if(fx.id===1)c.translate(Math.max(84,Math.min(380,fx.x)),ground)
+  else c.translate(Math.max(45,Math.min(435,fx.x)),Math.max(152,Math.min(ground,fx.y+26)))
   c.globalAlpha=Math.min(1,progress*13,(1-progress)*4)
   // Keep lettering upright even when the move comes from the right.
   if(cast[fx.id].badge)ballot(fx,t)
   else{
-   if(![0,5,6].includes(fx.id))c.scale(fx.dir,1)
-   scenes[fx.id](t)
+   if(![0,1,5,6].includes(fx.id))c.scale(fx.dir,1)
+   scenes[fx.id](t,fx.dir)
   }
   c.restore()
  }
+ return {drawLauncher,drawSuperMenteur}
 })()

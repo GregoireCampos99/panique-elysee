@@ -71,7 +71,7 @@ function paris(el,poster=false){
 // Satirical campaign objects, with matching silhouettes on the podium and course.
 const mascotNames=[
  ['La balance du « en même temps »','The both-ways scales'],
- ['La pomme électorale','The campaign apple'],
+ ['La marionnette','The puppet'],
  ['Le parapluie présidentiel','The presidential umbrella'],
  ['Le Kärcher de campagne','The campaign pressure washer'],
  ['Le chat de campagne','The campaign cat'],
@@ -86,6 +86,16 @@ function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
  c.save();c.translate(Math.round(x),Math.round(y));c.scale(dir*s,s)
  const rect=box
  function panel(x,y,w,h,color){rect(x-1,y-1,w+2,h+2,ink);rect(x,y,w,h,color)}
+ if(id===1){
+  for(const side of [-1,1]){
+   const x=side*(5+step*2),y=side*step>0?-4:-3
+   panel(x-3,y,6,2,'#553042')
+   box(x-2,y,3,1,'#ffc686')
+  }
+  c.scale(-1,1)
+  c.drawImage(chiracHead,-12,-28-Math.abs(step),24,25)
+  c.restore();return
+ }
  for(let d of [-1,1]){
   const foot=d*4+step*d
   rect(foot-2,-6,3,5,ink);panel(foot-2,-3-(step*d>0?1:0),5,2,a)
@@ -94,6 +104,29 @@ function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
   if(cast[id].badge){
    panel(-9,-20,18,16,a);panel(-6,-25,12,6,white)
    c.fillStyle=ink;c.font='bold 8px monospace';c.textAlign='center';c.fillText(cast[id].badge,0,-9)
+  }else if(id===12){
+   panel(-11,-21,23,17,white)
+   for(const d of [-1,1]){
+    panel(d*12-3,-20,6,10,'#bfeaff')
+    for(let j=0;j<8;j++)box(d*(7-j)-1,-25+j,4,3,'#3075c6')
+   }
+   panel(-12,-11,25,4,ink);box(-3,-10,7,2,gold)
+   box(4,-7,3,4,ink);box(-6,-7,3,4,ink)
+  }else if(id===13){
+   disc(10,-14,6,ink);disc(10,-14,4,gold);disc(10,-14,2,ink)
+   panel(-10,-21,20,16,'#295ed3');panel(-12,-6,24,3,white)
+   box(-9,-21,18,2,gold);box(-8,-21,16,1,'#75331a')
+   for(let i=-6;i<=6;i+=4){box(i,-10,2,2,gold);box(i,-26,2,3,white)}
+  }else if(id===11){
+   panel(-1,-14,3,11,'#40b686')
+   for(const d of [-1,1]){
+    disc(d*7,-8,4,ink);disc(d*7,-8,3,'#60df95')
+    box(d*5-2,-7,5,2,'#2b9867')
+   }
+   for(const [dx,dy] of [[-6,-20],[0,-23],[6,-20],[0,-15]]){
+    disc(dx,dy,6,ink);disc(dx,dy,5,'#e72b64');box(dx-2,dy-4,5,2,a)
+   }
+   box(-4,-24,8,5,a);box(-2,-23,5,2,'#af1548');box(-1,-23,2,1,white)
   }else if(id===9){
    for(let j=0;j<14;j++)panel(j-2,-13-j,4,3,gold)
    disc(-3,-11,9,ink);disc(-3,-11,8,red);disc(-2,-12,4,ink)
@@ -113,11 +146,6 @@ function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
    const offset=d*step*2
    rect(10*d,-18,1,6+offset,ink);panel(10*d-3,-13+offset,7,2,gold)
   }
- }else if(id===1){
-  rect(-1,-23,3,7,ink);panel(2,-23,6,3,'#92de3a')
-  for(let d of [-1,1])disc(d*3,-12,8,ink)
-  for(let d of [-1,1])disc(d*3,-12,7,red)
-  rect(-7,-16,3,4,white);rect(-4,-7,9,2,'#b32144')
  }else if(id===2){
   panel(-4,-14,10,9,'#455b9d');panel(-1,-24,2,12,gold)
   for(let j=0;j<6;j++){
@@ -251,6 +279,21 @@ function world(w,h,id,cam,t){
   if(id===5){box(x,y,68,60,'#512840');for(let j=0;j<15;j++)box(x+3+j*4,y+6+j%4,3,19-j%4,[accent,'#af6662','#8270aa'][j%3])}
   if(id===6){for(let j=0;j<4;j++)disc(x+j*8,y+4,8-j,cream);box(x+11,y+8,6,45,'#619b9e')}
   if(id===7){box(x,y,4,70,ink);for(let j=-3;j<=3;j++)for(let n=1;n<9;n++)box(x+j*n,y+n*n/5-10+Math.abs(j)*2,5,4,'#174657')}
+  if(id===12){
+   box(x,y+10,57,55,'#16284c')
+   for(let j=0;j<5;j++)box(x+4+j*11,y+15,6,35,'#f5ce9a')
+   for(let j=0;j<4;j++)box(x-7+j*5,y+9-j*5,71-10*j,5,'#662849')
+  }
+  if(id===13){
+   box(x,y,55,68,'#232567')
+   for(let j=0;j<5;j++)box(x+j*10+3,y+3,6,27,'#9086dd')
+   for(let j=0;j<9;j++)box(x-1+6*j,y+31,6,10,j%2?'#f74765':cream)
+  }
+  if(id===11){
+   box(x,y,4,68,'#286552')
+   for(const d of [-1,1])disc(x+d*7,y+12,7,'#338567')
+   disc(x,y,10,'#b7235d');disc(x-2,y-3,7,accent);disc(x,y-4,4,'#e32b5c')
+  }
   if(id===8){box(x,y-12,2,70,ink);box(x+2,y-12,34,21,'#d62f3a');box(x+7,y-7,23,3,cream);box(x+7,y,16,2,cream)}
  }
  skyline(w,base,cam*.4,ink,accent)

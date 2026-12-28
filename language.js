@@ -91,7 +91,7 @@ const english={
  ["The noon siren","Weather warnings arrive on an app the village cannot connect to. At noon, the old siren still works. How would you rebuild the warning system?","Fund municipal teams to alert and assist isolated residents.","Require operators to broadcast alerts directly to every compatible phone.","Restore the sirens with French equipment and local drills."]
  ]
 }
-let isEnglish=typeof location!=='undefined' && (location.pathname?.endsWith('/en.html')||location.search?.includes('lang=en'))||false
+let isEnglish=typeof location!=='undefined' && (location.search?.includes('lang=en')||location.pathname?.endsWith('/en.html')&&!location.search?.includes('lang=fr'))||false
 const L=(fr,en)=>isEnglish?en:fr
 const localizedEvents=english.events.map(([title,body,a,b,c,country,replies])=>[title,body,[a],[b],[c],country,replies])
 const textEvents=()=>L(events,localizedEvents)
@@ -105,6 +105,8 @@ function setLanguage(en){
  document.documentElement.lang=en?'en':'fr'
  document.title=L('Panique à l’Élysée !','Panic at the Élysée!')
  document.querySelector('.logo span').innerHTML=pixelTitle(document.title)
- document.querySelector('nav').innerHTML=`<button data-do="language" lang="${L('en','fr')}">${L('English','Français')}</button><button data-do="source">${L('Sondage','Poll')}</button><button data-do="rules">${L('Règles','Rules')}</button><button data-do="restart">${L('Recommencer','Restart')}</button>`
+ document.querySelector('nav').innerHTML=`<button data-do="source">${L('Sondage','Poll')}</button><button data-do="rules">${L('Règles','Rules')}</button><button data-do="restart">${L('Recommencer','Restart')}</button>`
+ document.querySelector('[data-do="language"]').textContent=L('EN','FR')
+ document.querySelector('[data-do="menu"]').setAttribute('aria-label',L('Menu de jeu','Game menu'))
  document.querySelector('footer').innerHTML=L('Satire politique · Factions, propos, événements et reports simulés · <a href="credits.html" target="_blank" rel="noopener">Crédits photo</a>','Political satire · Fictional remarks, events, factions and vote transfers · <a href="credits-en.html" target="_blank" rel="noopener">Photo credits</a>')
 }

@@ -1,13 +1,21 @@
 const simulation=location.search.includes('game=panique')
 document.querySelector('#title').textContent=simulation?'Panique à l’Élysée !':'La Course à l’Élysée !'
 if(simulation){
+ document.body.classList.add('simulation')
  const frame=document.createElement('iframe')
- frame.title='Panique à l’Élysée !';frame.src='../?lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
+ window.addEventListener('message',e=>{
+  if(e.source!==frame.contentWindow||e.origin!==location.origin||!['fr','en'].includes(e.data?.arcadeLanguage))return
+  const url=new URL(location.href)
+  url.searchParams.set('lang',e.data.arcadeLanguage)
+  history.replaceState(null,'',url)
+ })
+ frame.title='Panique à l’Élysée !';frame.src='../?v=30&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
 }else document.querySelector('main').hidden=false
 
 let hero=0,rival=1,picking=false,active=false,paused=false,keys={},p,enemy,blocks,votes,mobs,shots,checkpoint,cam,clock,points,particles
 const portraits=originalIds
 function portrait(id){
+ if(id===1)return chiracPortrait
  if(portraits[id]!=null&&portraits[id]!==26)return '../photos/'+portraits[id]+'.jpg'
  const prev=c,icon=document.createElement('canvas')
  use(icon,36,36);box(0,0,36,36,ink);sprite(id,18,32);c=prev
@@ -31,7 +39,13 @@ function translateGame(){
  stage.setAttribute('aria-label',L('Jeu de plateforme','Platform game'))
  document.querySelector('progress').setAttribute('aria-label',L('Progression','Campaign progress'))
  if(run.hidden)select(picking)
- else draw()
+ else{
+  training.translate()
+  draw()
+  if(speech.open)speech.retranslate()
+  if(finish.open)finish.retranslate()
+ }
+ if(contenders)change.textContent='Arcade'
 }
 const foeNames=[
  ['Drone','Drone'],['Pomme hostile','Angry apple'],['Nuage orageux','Storm cloud'],
@@ -99,14 +113,16 @@ function showGuide(boss){
 }
 function speak(id,boss){
  if(boss)setBossMusic(true)
+ speech.retranslate=()=>speak(id,boss)
  showGuide(boss)
  gestures.reset();active=false;keys={};p.buffer=0
  speaker.hidden=false
  speaker.src=portrait(id)
  speakerName.textContent=cast[id][0]
  speechLabel.textContent=boss?L('Duel final','Final showdown'):L('Départ de la campagne','Campaign kickoff')
- lineText.innerHTML=portraits[id]!=null?signature(portraits[id]):id===9?L('Rock • Le scrutin passe à fond.','Rock • Turn the polls up loud.'):L('Pop • Les urnes montent dans les aigus.','Pop • The polls hit a high note.')
+ lineText.innerHTML=id===1?L('« Ha ha ha ! Touche pas à mes pommes ! »','“Ha ha ha! Hands off my apples!”'):portraits[id]!=null?signature(portraits[id]):id===9?L('Rock • Le scrutin passe à fond.','Rock • Turn the polls up loud.'):L('Pop • Les urnes montent dans les aigus.','Pop • The polls hit a high note.')
  speechTip.textContent=L(...mascotNames[id])+' · '+(boss?L('Quatre coups par le haut. Attendez la fin du bouclier doré.','Stomp four times. Wait for the gold shield to drop.'):L(powers[id],cast[id][1]))
+ if(!boss)speechTip.textContent+=L(' · 4 trophées en hauteur pour battre le chrono !',' · Collect all 4 rooftop trophies for a time record!')
  proceed.textContent=boss?L('Affronter le boss ▶','Face the boss ▶'):L('En route ▶','Let’s go ▶')
  speech.showModal()
  proceed.focus()
@@ -174,7 +190,7 @@ function buildRoute(){
  const roll=(min,max)=>min+Math.floor(Math.random()*(max-min+1))
  // Keep traversal distances stable for every hero.
  healing={x:district+roll(370,380),used:false}
- blocks=[];mobs=[];traps=[];ferries=[]
+ prizes=[];blocks=[];mobs=[];traps=[];ferries=[]
  const order=level===1?[0,roll(1,2)]:[3,4]
  if(Math.random()<.5)order.reverse()
  for(let n=0;n<districtsPerLevel;n++){
@@ -183,12 +199,14 @@ function buildRoute(){
   blocks.push([base,floor,edge-base])
   const balcony=base+roll(48,59)
   blocks.push([balcony,roll(131,145),roll(60,72)])
+  const balconyY=blocks.at(-1)[1]
   const kind=rival
   mobs.push({a,b,x:roll(a,b),y:floor,v:roll(42,65)*(Math.random()<.5?-1:1),kind,variant:level===2?'sentinel':'scout'})
   if(n>0&&Math.random()<.7){
    const left=balcony+7
    mobs.push({a:left,b:left+51,x:left+25,y:blocks.at(-1)[1],deck:blocks.at(-1)[1],v:roll(24,42),kind:rival})
   }
+  addHighRoute(base,balconyY,roll)
   const x=base+roll(263,296),width=roll(4,6)*8
   traps.push({x,width,type:order[n],phase:Math.random()*6.28,speed:roll(23,34)/10})
   // Hero can wait safely on either lip. Rails mark the full travel.
@@ -199,7 +217,8 @@ function buildRoute(){
  blocks.push([arena,floor,400],[arena+18,141,54])
  votes=blocks.flatMap(([x,y,w])=>Array.from({length:Math.floor(w/30)},(_,i)=>({x:x+16+i*30,y:y-17})))
  votes=votes.filter(v=>Math.abs(v.x-healing.x)>21||v.y<floor-30)
- for(const t of traps)for(const v of votes)if(v.x>t.x-22&&v.x<t.x+t.width+22)v.y-=37
+ votes=votes.filter(v=>!prizes.some(item=>Math.abs(item.x-v.x)<20&&Math.abs(item.y-v.y)<20))
+ for(const t of traps)for(const v of votes)if(v.y>floor-30&&v.x>t.x-22&&v.x<t.x+t.width+22)v.y-=37
 }
 function trapHeight(t){
  const wave=Math.sin(clock*t.speed+t.phase)
@@ -257,7 +276,17 @@ function makeLevelBoss(){
  const hp=level===1?3:4
  return {x:arena+260,y:floor,hp,maxHp:hp,hit:0,seen:false,shield:0,timer:1.15,v:-56}
 }
-function showLevelBriefing(title,copy,cta){
+function showLevelBriefing(){
+ const [title,copy,cta]=level===1?[
+  L(...lieutenantOf(rival).slice(0,2)),
+  L(...lieutenantOf(rival).slice(2,4))+' '+L('Trois sauts sur la cible, bouclier baissé.', 'Stomp three times with the shield down.'),
+  L('Affronter le lieutenant ▶','Face the lieutenant ▶')
+ ]:[
+  L('Le palais de nuit','The palace at night'),
+  L('Un cœur de plus. Ambre ? Sautez avant la décharge !','One heart back. Amber? Jump before the blast!'),
+  L('Entrer dans la nuit ▶','Enter the night ▶')
+ ]
+ speech.retranslate=showLevelBriefing
  gestures.reset();active=false;keys={};p.buffer=0
  speechLabel.textContent=L('Niveau ','Level ')+level+' / 2'
  speaker.hidden=true
@@ -277,15 +306,11 @@ function enterNightLevel(){
  Object.assign(p,{x:25,y:floor,vx:0,vy:0,ground:true,grace:.09,extra:1,shield:0,ride:null,hp:Math.min(maxHearts,p.hp+1)})
  buildRoute()
  enemy=makeLevelBoss()
- showLevelBriefing(
-  L('Le palais de nuit','The palace at night'),
-  L('Le lieutenant est battu. Vous récupérez un cœur et gardez vos bulletins. Les arcs électriques et les jets de feu s’allument après un avertissement ambre.','Lieutenant defeated. Recover one heart and keep your ballots. Electric arcs and flame vents activate after an amber warning.'),
-  L('Entrer dans la nuit ▶','Enter the night ▶')
- )
+ showLevelBriefing()
  draw()
 }
 function start(train=false){
- level=1
+ level=1;runTime=collected=0;prizes=[]
  setCourseNight(false)
  setBossMusic(false)
  gestures.reset()
@@ -307,16 +332,20 @@ function start(train=false){
 function end(label){
  if(label!=='Paused'){setBossMusic(false);setCourseNight(false)}
  gestures.reset();paused=label==='Paused';active=false;keys={};p.buffer=0
+ finish.retranslate=()=>showScore(label)
+ showScore(label)
+ if(!practicing&&!paused&&p.hp>0)victoryTone()
+ finish.showModal()
+}
+function showScore(label){
  outcome.textContent=cast[hero][0]+' vs '+cast[rival][0]
  headline.textContent=L(paused?'Pause':p.hp<=0?'Fin de campagne':'À vous l’Élysée !',label);resume.hidden=!paused
  let key='best-v5-'+hero+'-'+rival,best=points
  if(!practicing)try{best=Math.max(points,Number(localStorage[key])||0);localStorage[key]=best}catch{}
- summary.textContent=practicing?instructions.textContent:points+L(' bulletins · Record personnel ',' ballots · Personal best ')+best
- if(!practicing&&!paused&&p.hp>0)victoryTone()
+ summary.textContent=practicing?instructions.textContent:points+L(' bulletins · Record ',' ballots · Best ')+best+' · ★ '+collected+'/4'+timeRecord()
  if(paused)finish.querySelector('.podium')?.setAttribute('hidden','')
  else podium(finish,p.hp>0?hero:rival,p.hp>0?rival:hero,rival)
  if(contenders&&!paused)headline.textContent=cast[p.hp>0?hero:rival][0]+L(' gagne la présidentielle !',' wins the presidency!')
- finish.showModal()
 }
 resume.onclick=()=>{finish.close();paused=false;active=true;keys={}}
 again.onclick=()=>start(practicing);change.onclick=()=>contenders?location.assign('./'):select(false)
@@ -476,6 +505,7 @@ function drawLast(move){
 
 function tick(dt){
  clock+=dt
+ if(!practicing)runTime+=dt
  enemy.hit=Math.max(0,enemy.hit-dt)
  if(enemy.hp===0){
   if(enemy.hit>0)return
@@ -527,6 +557,7 @@ function tick(dt){
  for(let v of votes)if(!v.got&&Math.abs(v.x-p.x)<(hero===5?36:11)&&Math.abs(v.y-p.y+11)<(hero===5?36:16)){
   beep(1130);points++;if(hero===8&&points%15===0)p.hp=Math.min(maxHearts,p.hp+1);v.got=true;burst(v.x,v.y,'#ffdc66')
  }
+ collectPrizes()
  for(let m of mobs){
   if(m.dead)continue
   m.x+=m.v*dt
@@ -542,12 +573,8 @@ function tick(dt){
  if(!active)return
  let e=enemy
  if(!e.seen&&p.x>=arena){
-  e.seen=true
-  if(level===1)showLevelBriefing(
-   L(...lieutenantOf(rival).slice(0,2)),
-   L(...lieutenantOf(rival).slice(2,4))+' '+L('Sautez trois fois sur le lieutenant quand son bouclier est baissé. Guettez le signal ambre, puis sautez par-dessus son tir.', 'Stomp the lieutenant three times while its shield is down. Watch for the amber signal, then jump over its shot.'),
-   L('Affronter le lieutenant ▶','Face the lieutenant ▶')
-  )
+  e.seen=true;cam=arena
+  if(level===1)showLevelBriefing()
   else speak(rival,true)
   return
  }
@@ -687,6 +714,7 @@ function draw(){
   let y=v.y+2*Math.sin(clock*4+v.x)
   box(v.x-4,y-5,9,11,ink);box(v.x-3,y-4,7,9,'#ffdc66');box(v.x-2,y,2,2,ink);box(v.x,y-2,2,3,ink)
  }
+ drawPrizes()
  if(!healing.used)healthIcon(healing.x,floor,hero)
  for(const m of mobs)if(!m.dead){
   foe(m.x,m.y,m.kind,clock)
@@ -698,11 +726,15 @@ function draw(){
   c.strokeStyle='#ffdf71';c.lineWidth=2;c.beginPath();c.arc(enemy.x,floor-24,25+expansion,0,Math.PI*2);c.stroke()
  }
  drawLevelBoss(enemy)
- for(let s of shots){disc(s.x,s.y,5,ink);disc(s.x,s.y,4,cast[rival][3]);disc(s.x,s.y,2,cream)}
+ for(const s of shots){
+  disc(s.x,s.y,7,ink)
+  if(s.lieutenant&&rival===1){disc(s.x,s.y,5,cream);disc(s.x-1,s.y-1,2,'#fff')}
+  else rivalIcon(s.x,s.y,.77)
+ }
  for(let f of particles)box(f.x,f.y,2,2,f.k)
  if(!(p.shield>0&&Math.floor(clock*12)%2))sprite(hero,p.x,p.y,1,!p.ground?1:Math.abs(p.vx)>5?Math.round(Math.sin(clock*18)):0,p.dir)
  c.restore()
- score.textContent=practicing?L('Essai ','Practice ')+points+'/3':'♥'.repeat(Math.max(0,p.hp))+' · '+points+L(' bulletins',' ballots')
+ score.textContent=practicing?L('Essai ','Practice ')+points+'/3':'♥'.repeat(Math.max(0,p.hp))+' · '+points+' · ★ '+collected+'/4'
  area.textContent=practicing?'':level+'/2 · '+(enemy.seen
   ?(level===1?L(...lieutenantOf(rival).slice(0,2)):cast[rival][0])+' '+ '◆'.repeat(enemy.hp)
   :level===1?L('Vers le poste de garde','To the guard post'):L('Palais de nuit','Palace at night'))

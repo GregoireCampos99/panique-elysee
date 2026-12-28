@@ -3,8 +3,8 @@
 const dreamHits=7
 const nightmares=[
  ['vest','Gilet jaune','Yellow vest','Même en rêve, le rond-point est bloqué par un gilet jaune !','Even in my dreams a yellow vest blocks the roundabout!'],
- ['handbag','Bernadette Chirac','Bernadette Chirac','Maman ! Pose ce sac, Bernadette. J’ai gardé les tickets du restaurant !','Maman! Put the bag down, Bernadette. I kept the restaurant receipts!'],
- ['memoir','Valérie Trierweiler','Valérie Trierweiler','Valérie Trierweiler ? Oh non… Elle a écrit un tome deux !','Valérie Trierweiler? Oh no… She’s written a sequel!'],
+ ['handbag','Bernadette Chirac','Bernadette Chirac','Maman ! Pose ce sac, j’ai les tickets !','Maman! Drop the bag, I have the receipts!'],
+ ['phone','Mon ex','My ex','Mon ex ! Moi qui voulais passer en mode silencieux…','My ex! I was just about to go on silent…'],
  ['judge','Le juge','The judge','Un juge sur la ligne d’arrivée ? Je vais faire un tour de plus.','A judge at the finish line? I’ll run another lap.'],
  ['flag','Drapeau UE','EU flag','Même mes chats veulent un passeport européen !','Even my cats want EU passports!'],
  ['teacher','Prof d’histoire','History teacher','Même mon prof d’histoire a rayé mon nom pour écrire « Sarah » !','Even my history teacher crossed out my name and wrote “Sarah”!'],
@@ -12,19 +12,22 @@ const nightmares=[
  ['review','Critique','Film critic','Une seule étoile pour mon festival de promesses ?','One star for my festival of promises?'],
  ['mute','Micro coupé','Muted mic','Qui a osé couper le micro du peuple ?','Who dared mute the voice of the people?'],
  ['fire','Extincteur','Extinguisher','Qui a invité un extincteur à mon concert ?','Who let a fire extinguisher into my concert?'],
- ['ice','Iceberg','Iceberg','Pas encore cet iceberg au premier rang…','That iceberg is back in the front row…']
+ ['ice','Iceberg','Iceberg','Pas encore cet iceberg au premier rang…','That iceberg is back in the front row…'],
+ ['umbrella','François Hollande','François Hollande','François, tu m’as déjà quittée en 2007. Tu peux au moins me laisser le parapluie !','François, you already left me in 2007. At least leave me the umbrella!'],
+ ['ice','Tatami gelé','Frozen mat','Qui a mis mon tatami au congélateur ?','Who put my mat in the freezer?'],
+ ['mute','Micro coupé','Muted mic','Mon temps de parole est écoulé ? Je traduisais juste bonjour !','Time’s up? I was still translating hello!']
 ]
 // Extra ballot mascots use their campaign ID, not the two shared finale slots.
 const campaignFears={
- 6:['review','Le patron','The boss'],8:['storm','Le sondage','Opinion poll'],
- 11:['flag','Maastricht','Maastricht'],12:['apple','Chirac','Chirac'],
+ 6:['review','Le patron','The boss'],
+ 11:['flag','Maastricht','Maastricht'],12:['puppet','Chirac','Chirac'],
  13:['mute','Radio muette','Dead air'],14:['storm','Waterloo','Waterloo'],
  15:['review','Dislike','Dislike'],16:['mute','Autotune','Auto-Tune'],
- 17:['teacher','Censure','Censorship'],18:['review','Abstention','Low turnout'],
+ 17:['teacher','Censure','Censorship'],
  19:['radar','Les 80 km/h','Speed limit'],20:['teacher','Conseil de classe','Report card'],
  21:['vest','Manif','Protest'],22:['worm','Capital','Capital'],
  23:['apple','Salade verte','Green salad'],24:['flag','Bruxelles','Brussels'],
- 25:['ice','Tatami gelé','Frozen mat'],26:['review','Bulletin blanc','Blank vote']
+ 26:['review','Bulletin blanc','Blank vote']
 }
 function nemesis(id){
  const [art,fr,en,lineFR,lineEN]=cast[id].badge?campaignFears[originalIds[id]]:nightmares[id]
@@ -32,7 +35,8 @@ function nemesis(id){
 }
 
 function drawNemesis(art,x,y,scale){
- if(art==='washer'||art==='apple'){sprite(art==='washer'?3:1,x,y,scale,0,-1);return}
+ const mascot={washer:3,puppet:1,umbrella:2}[art]
+ if(mascot!==undefined){sprite(mascot,x,y,scale,0,-1);return}
  c.save();c.translate(Math.round(x),Math.round(y));c.scale(scale,scale)
  const white='#fff9e7',gold='#ffce44',red='#ff4857',blue='#3475ce'
  function panel(x,y,w,h,k){
@@ -56,14 +60,14 @@ function drawNemesis(art,x,y,scale){
   panel(-10,-17,21,14,'#912449');panel(-9,-17,19,7,'#d64660')
   box(-9,-17,19,2,gold);panel(-1,-18,3,3,gold)
   eyes(-13);box(-3,-6,7,1,gold);break
- case 'memoir':
-  // The sequel carries a red bookmark and an editor’s pen.
-  panel(-10,-23,19,20,'#cb2c56');panel(-8,-22,17,3,cream)
-  box(-7,-20,16,1,'#edbc95');box(-7,-19,17,16,white)
-  box(-10,-18,3,15,'#b91644');box(-6,-18,15,2,red)
-  box(4,-6,3,5,red);eyes(-14)
-  box(-3,-8,7,1,ink);box(-2,-7,1,2,ink);box(2,-7,1,2,ink)
-  panel(11,-22,2,14,blue);box(11,-21,2,3,gold);box(11,-8,2,3,gold);break
+ case 'apple':
+  for(const side of [-1,1])disc(side*3,-12,8,red)
+  box(0,-23,2,6,ink);box(2,-23,6,3,'#82f176');eyes(-14);break
+ case 'phone':
+  panel(-8,-26,16,22,'#604b99');panel(-6,-24,12,16,'#aaf4ff')
+  eyes(-20);box(-2,-7,4,2,white)
+  for(const d of [-1,1])for(let j=0;j<3;j++)box(d*(11+j),-19+j*4,2,3,gold)
+  break
  case 'judge':
   panel(-9,-18,19,15,'#303054');panel(-7,-23,15,6,'#363657')
   box(-9,-19,19,2,red);box(-7,-21,15,1,gold)

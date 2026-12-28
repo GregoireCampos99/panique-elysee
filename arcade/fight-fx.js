@@ -75,19 +75,21 @@ function superLane(a,t){
  }
  c.restore()
  if(a.id===0)aviators(a.x+16*dir,ground-12,1,t)
- else token(a.id,a.x+16*dir,ground-12,dir,1,t)
+ else if(a.id!==1)token(a.id,a.x+16*dir,ground-12,dir,1,t)
 }
 function drawSuperShot(o){
  const dir=Math.sign(o.vx),id=o.owner.id
  c.save();c.translate(o.x,o.y);c.scale(dir,1)
  for(let j=0;j<5;j++){
-  const len=50-Math.abs(j-2)*14
+  const len=62-Math.abs(j-2)*14
   c.globalAlpha=.6
   box(-len,j*3-7,len,2,j===2?cream:cast[id][3])
  }
  c.restore()
- if(id===0)aviators(o.x,o.y,1,o.age*2)
- else token(id,o.x,o.y,dir,1,o.age*3)
+ c.save();c.translate(o.x,o.y);c.scale(1.5,1)
+ if(id===0)aviators(0,0,1,o.age*2)
+ else token(id,0,0,dir,1,o.age*3)
+ c.restore()
 }
 function comboBurst(kind,a,b){
  bursts.push({kind,id:a.id,x:b.x,y:b.y-26,dir:Math.sign(b.x-a.x)||a.f,color:cast[a.id][3],

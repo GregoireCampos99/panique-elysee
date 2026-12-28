@@ -5,7 +5,7 @@ const names=['Macron','Chirac','Hollande','Sarkozy','Le Pen','Zemmour','de Ville
 // Specials have their own timing and effects in release().
 const kits=[
  [['Pivot','Pivot',65,7,.12,8],['Contrepoids','Counterweight',79,15,.32,17],['For sure','For sure']],
- [['Pépin','Pip',64,8,.115,9],['Coup de cidre','Cider smash',73,19,.345,20],['Avalanche de pommes','Apple avalanche']],
+ [['Pépin','Pip',64,8,.115,9],['Coup de cidre','Cider smash',73,19,.345,20],['Super Menteur','Super Menteur']],
  [['Baleine','Umbrella rib',74,6,.11,4],['Parapluie','Canopy pop',90,15,.36,6],['Déluge','Cloudburst']],
  [['Jet court','Quick spray',75,6,.135,3],['Haute pression','Power wash',100,14,.4,0],['Grand nettoyage','Jet stream']],
  [['Griffe','Claw',55,7,.095,11],['Bond félin','Cat leap',62,15,.335,38],['Neuf vies','Nine lives']],
@@ -16,11 +16,14 @@ const kits=[
 ]
 // One low pass per Super. Keep each fighter's damage close to the
 // previous full volley. A stationary target loses exactly one segment.
-const superDamage=[26,22,29,25,30,32,28,28,30,27,28]
+const superDamage=[26,22,29,25,30,32,28,28,30,27,28,28,27,29]
 const superWind=.29
-names.push('Hallyday','Dion')
+names.push('Hallyday','Dion','Royal','Riner','Glucksmann')
 kits.push([['Accord','Chord',68,7,.115,7],['Solo','Solo',82,17,.34,12],['Mur du son','Sound wall']],
- [['Vibrato','Vibrato',73,6,.11,5],['Crescendo','Crescendo',88,16,.36,9],['Note de cristal','Crystal note']])
+ [['Vibrato','Vibrato',73,6,.11,5],['Crescendo','Crescendo',88,16,.36,9],['Note de cristal','Crystal note']],
+ [['Épine','Thorn',70,7,.115,6],['Poing à la rose','Rose punch',81,16,.35,13],['Désirs d’avenir','Hopes for the future']],
+ [['Prise','Grip',62,8,.11,10],['Fauchage','Reap',71,19,.37,18],['Ippon','Ippon']],
+ [['Expresso','Espresso',73,6,.12,6],['Amendement','Amendment',88,15,.34,11],['Vague européenne','European wave']])
 applyBallots()
 if(contenders)for(const i of contenders)if(i>=9)names[i]=cast[i][0].split(' ').at(-1)
 const sides=['#67e5ff','#ff8094'],selection=[0,8],cost=5,ground=193
@@ -49,6 +52,7 @@ const moveName=(id,n)=>L(...kits[id][n])
 const labels=()=>L(['Rapide','Lourde','Super'],['Quick','Heavy','Super'])
 const sideName=i=>solo&&i?L('Ordi','CPU'):L('J','P')+(i+1)
 function translateGame(){
+ wheelGuide.translate()
  $('levelLabel').hidden=!solo
  $('levelLabel').firstChild.textContent=L('Difficulté','Difficulty')
  $('level').replaceChildren(...levels.map((level,i)=>new Option(L(...level.names),i)))
@@ -56,7 +60,7 @@ function translateGame(){
  const venue=$('venue'),lastVenue=venue.value
  venue.onchange=choose
  $('venueLabel').firstChild.textContent=L('Arène','Arena')
- const venues=L(['Quartier néon','Verger','Toits sous la pluie','Fonderie','Port de nuit','Bibliothèque','Jardins','Promenade','Place du meeting','Avenue électrique','Scène de cristal'],cast.map(a=>a[2]))
+ const venues=L(['Quartier néon','Verger','Toits sous la pluie','Fonderie','Port de nuit','Bibliothèque','Jardins','Promenade','Place du meeting','Avenue électrique','Scène de cristal','Roseraie','Dojo olympique','Café de Bruxelles'],cast.map(a=>a[2]))
  venue.replaceChildren(new Option(L('Selon le rival','Rival’s stage'),''),...venues.map((v,i)=>new Option(v,i)))
  venue.value=lastVenue
 
@@ -73,7 +77,11 @@ function translateGame(){
  $('keys').textContent=L('Déplacement · saut · garde · rapide / lourde / super','Move · jump · guard · quick / heavy / super')+' — '+L('J1','P1')+'  A/Q D · W/Z · S · F G H'+(solo?L(' ou ',' or '):'  |  '+sideName(1)+' ')+'← → · ↑ · ↓ · J K L'+'  |  P · Pause'
  training.translate()
  if(phase==='select')choose()
- else{controls();use($('ring'),960,464);c.scale(2,2);paint()}
+ else if(phase==='comic')$('comic').retranslate()
+ else{
+  controls();use($('ring'),960,464);c.scale(2,2);paint()
+  if($('intermission').open)$('intermission').retranslate()
+ }
 }
 function moves(i){
  return kits[selection[i]].map((m,n)=>'<span class="move"><i>'+labels()[n]+'</i>'+L(...m)+'</span>').join('')
@@ -84,7 +92,7 @@ function choose(){
  for(let i=0;i<2;i++){
   const card=$(i?'red':'blue'),id=selection[i]
   card.classList.toggle('current',selecting===i)
-  card.innerHTML='<canvas></canvas><small>'+sideName(i)+'</small><strong>'+cast[id][0]+'</strong>'+moves(i)+'<span class="hint">'+'Combo · '+signature(id).finish+'</span>'
+  card.innerHTML='<canvas></canvas><small>'+sideName(i)+'</small><strong>'+cast[id][0]+'</strong>'+moves(i)+'<span class="hint">'+'Combo · '+signature(id).launch+'</span>'
   card.onclick=()=>{selecting=i;choose()}
   use(card.firstChild,152,88);world(152,88,$('venue').value===''?id:venueId(),0,0);sprite(id,76,81,2.65,0,i?-1:1)
  }
@@ -175,11 +183,17 @@ function stop(state,w=-1){
  down.clear()
  document.querySelectorAll('.pad .active').forEach(b=>b.classList.remove('active'))
  if(w>=0&&!nightmare)wins[w]++
+ $('intermission').retranslate=()=>roundResult(state,w)
+ roundResult(state,w)
+ if(state==='over'&&(w===0||!solo))victoryTone()
+ $('intermission').showModal();$('next').focus()
+}
+function roundResult(state,w){
  $('result').textContent=roundTitle()+(solo&&!nightmare&&!practicing?' · '+L(...levels[difficulty].names):'')
  $('winner').textContent=state==='pause'?'Pause':w<0?L('Égalité','Draw'):fighterName(fighters[w])+(state==='over'?L(' remporte le duel !',' wins the match!'):L(' gagne la manche',' takes the round'))
  $('tally').textContent=nightmare?fighterName(fighters[0])+' vs '+fighterName(fighters[1]):names[selection[0]]+'  '+wins.join(' – ')+'  '+names[selection[1]]
  const help=$('comboHelp')
- help.hidden=state!=='pause'
+ $('pauseCombos').hidden=help.hidden=state!=='pause'
  if(state==='pause'){
   const touch=matchMedia('(any-pointer:coarse)').matches
   const description=(solo?[fighters[0]]:fighters).map(a=>{
@@ -191,11 +205,9 @@ function stop(state,w=-1){
  }
  $('next').textContent=state==='pause'?L('Reprendre','Resume'):state==='over'?L('Revanche','Rematch'):L('Manche suivante','Next round')
  if(state==='over'){
-  if(w===0||!solo)victoryTone()
   podium($('intermission'),selection[w],selection[1-w],venueId())
   if(contenders)$('winner').textContent=cast[selection[w]][0]+L(' gagne la présidentielle !',' wins the presidency!')
  }else $('intermission').querySelector('.podium')?.setAttribute('hidden','')
- $('intermission').showModal();$('next').focus()
 }
 $('next').onclick=()=>{
  if(phase==='pause'){$('intermission').close();phase='fight';$('ring').focus()}
@@ -223,6 +235,7 @@ function press(code,trackDirection=true){
   if(j>=4){
    queue[i].attack=j-4
    queue[i].motion=readMotion(fighters[i],j-4)
+   queue[i].keyboardMotion=trackDirection&&!!queue[i].motion?.code
   }
  })
 }
@@ -240,7 +253,8 @@ function keyCode(e){
 function navigate(e,code){
  const tiles=Array.from($('roster').children)
  const i=tiles.indexOf(document.activeElement)
- const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-3,ArrowDown:3}[code]
+ const cols=getComputedStyle($('roster')).gridTemplateColumns.split(' ').length
+ const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-cols,ArrowDown:cols}[code]
  if(delta){
   e.preventDefault()
   const start=i<0?selection[selecting]:i
@@ -264,10 +278,12 @@ function highlight(code,on){
  })
 }
 window.onkeydown=e=>{
+ if(wheelGuide.isOpen()||e.target.matches?.('#language,.langSwitch'))return
  if(e.altKey||e.metaKey||e.ctrlKey||e.isComposing)return
  const code=keyCode(e)
  if(phase==='comic')return
  if(phase==='select'&&(contenders||e.target.closest?.('.practiceMenu,select')))return
+ if(phase==='select'&&e.target===$('showCombos'))return
  if(phase==='select')return navigate(e,code)
  if(code==='KeyP'||(code==='Escape'&&phase==='fight')){
   e.preventDefault()
@@ -331,7 +347,7 @@ const tactics=[
  [62,235,.38],[46,320,.49],[62,340,.34],[88,193,.43],[45,250,.29],
  [40,118,.53],[104,275,.34],[65,264,.38],[52,290,.51]
 ]
-tactics.push([42,260,.44],[55,300,.37])
+tactics.push([42,260,.44],[55,300,.37],[58,275,.43],[42,225,.49],[62,295,.39])
 function plan(a,b){
  const d=Math.abs(a.x-b.x),toward=Math.sign(b.x-a.x)||a.f
  const level=levels[difficulty]
@@ -408,7 +424,7 @@ function input(a,b,dt){
   if(mouse.x!==null&&!dir&&Math.abs(mouse.x-a.x)>6)dir=Math.sign(mouse.x-a.x)
  }
  const blocking=held[keys[3]]||!a.i&&mouse.guard>0
- return {...cmd,dir,jump:cmd.jump||held[keys[2]],guard:blocking||cmd.guard&&!cmd.motion}
+ return {...cmd,dir,jump:cmd.jump||held[keys[2]],guard:blocking&&!cmd.keyboardMotion||cmd.guard&&!cmd.motion}
 }
 function act(a,b,cmd,dt){
  a.stun-=dt;a.flash-=dt;a.guard=false;a.walk=0
@@ -430,8 +446,10 @@ function act(a,b,cmd,dt){
  else if(cmd.attack!==undefined)a.pending={n:cmd.attack,motion:cmd.motion,until:elapsed+.24}
  if(a.pending?.until<elapsed)a.pending=null
  const next=a.pending?.n
+ // A missed, blocked or interrupted opener never grants the early follow-up.
+ const link=a.opening&&next===a.opening.last&&!a.pending.motion&&elapsed-a.lastHit<.5?a.opening:null
  if(a.move?.connected&&a.move.t-a.move.wind>.055&&
-    (next===2&&a.charge===cost||a.move.n===0&&(next===1||next===0&&a.chain==='0')))a.move=null
+    (link||next===2&&a.charge===cost||a.move.n===0&&(next===1||next===0&&a.chain==='0')))a.move=null
  if(!a.move)a.f=b.x>a.x?1:-1
  if(!a.move&&a.stun<=0){
   a.guard=!!cmd.guard&&a.y===ground
@@ -450,23 +468,46 @@ function act(a,b,cmd,dt){
     let [,,reach,damage,startup,travel]=n===2?[0,0,0,0,superWind,0]:kits[a.id][n]
     if(motion==='dash'){travel+=45;damage+=3;startup=.16}
     if(motion==='sweep'){reach+=24;damage+=3;startup=.28}
+    a.opening=null
+    if(motion?.code){
+     reach+=motion.reach||0
+     travel+=motion.travel||0
+     startup=n===0?.14:.26
+    }
+    if(link){
+     // Cover the first hit’s knockback even for short-range fighters.
+     reach=Math.max(90,reach)
+     travel+=15
+     startup=n===0?.1:.19
+    }
     const launch=n===1&&(a.chain.endsWith('00')||a.chain.endsWith('D'))&&elapsed-a.lastHit<.6
     const wind=n===2?startup:startup*(launch ? .48 : .77)
     // A slower projectile keeps the combo if it was fired in time.
     const linkedAt=n===2&&elapsed-a.lastHit<.5&&a.chain.endsWith('1')?a.lastHit:null
     a.repeat=n===a.lastAttack&&elapsed-a.lastTime<1.4?a.repeat+1:1
     a.lastAttack=n;a.lastTime=elapsed
-    a.move={n,motion,reach,damage,wind,travel,linkedAt,t:0,sent:false}
+    a.move={n,motion,link,reach,damage,wind,travel,linkedAt,t:0,sent:false}
+    if(n===2&&a.id===1){
+     // Transform immediately. Even an airborne activation dives into the same low lane.
+     a.move.flight=true
+     a.move.startY=a.y
+     a.vy=0
+    }
    }else{a.walk=cmd.dir;a.x+=a.walk*walkSpeed*dt}
   }
  }
- a.vy+=870*dt;a.y+=a.vy*dt
+ if(a.move?.flight){
+  const m=a.move
+  a.y=m.startY+(ground-m.startY)*Math.min(1,(m.t+dt)/m.wind)
+ }else{a.vy+=870*dt;a.y+=a.vy*dt}
  if(a.y>=ground){a.y=ground;a.vy=0}
  if(a.move){
   const m=a.move;m.t+=dt
   if(m.t<=m.wind)a.x+=a.f*m.travel*dt/m.wind
   if(m.t>=m.wind&&!m.sent){m.sent=true;release(a,m)}
-  if(m.t>m.wind+(m.recovery||0)+[.19,.26,.35][m.n])a.move=null
+  if(m.flight)return
+  const end=m.recoverUntil??(m.wind+(m.recovery||0)+[.19,.26,.35][m.n])
+  if(m.t>end)a.move=null
  }
 }
 function release(a,m){
@@ -477,9 +518,10 @@ function release(a,m){
   return
  }
  // A jump clears this lane from ~0.07 to 0.76 s. Even at opposite
- // walls the back edge passes by 0.74 s, including the wind-up.
- objects.push({...shot,type:'super',x:a.x+a.f*16,y:ground-12,vx:signature(a.id).speed*a.f,
-  w:32,h:20,damage:superDamage[a.id],life:.52})
+ // walls the back edge passes by 0.75 s, including the wind-up.
+ // Super Menteur carries his hitbox all the way to the wall, even on a block.
+ objects.push({...shot,type:m.flight?'flight':'super',x:a.x+(m.flight?0:a.f*16),y:ground-12,vx:signature(a.id).speed*a.f,
+  w:48,h:20,damage:superDamage[a.id],life:.52})
 }
 function chargeSuper(fighter,points){
  if(fighter.target||fighter.charge===cost)return
@@ -506,6 +548,7 @@ function hit(o,b){
  const a=o.owner,blocked=b.guard
  // Each connecting strike or projectile takes one segment from the nightmare target.
  const fixed=b.target
+ const link=!blocked&&o.move?.link
  let power=o.damage,launched=false
  if(!blocked){
   const follow=elapsed-a.lastHit<.72||o.move?.linkedAt===a.lastHit
@@ -516,7 +559,15 @@ function hit(o,b){
    a.chain=(a.chain+(o.move?.motion==='dash'?'D':o.n)).slice(-3)
    if(o.move)o.move.connected=true
    const style=signature(a.id)
-   if(o.move?.motion==='sweep'){
+   a.opening=o.move?.motion?.code?o.move.motion:null
+   if(link){
+    power+=link.bonus
+    a.finish=L(...link.name)
+    if(!fixed&&link.lift)b.vy=-link.lift
+    comboBurst('sweep',a,b)
+   }else if(a.opening){
+    a.finish=''
+   }else if(o.move?.motion==='sweep'){
     a.finish=L('Balayage','Sweep')
     if(!fixed)b.vy=-116
     comboBurst('sweep',a,b)
@@ -531,37 +582,58 @@ function hit(o,b){
     comboBurst('stampede',a,b)
    }else a.finish=''
   }
-  b.chain='';b.hits=0;b.lastHit=-2
+  b.opening=null;b.chain='';b.hits=0;b.lastHit=-2
  }else{
-  a.hits=0;a.chain='';a.lastHit=-2
+  a.opening=null;a.hits=0;a.chain='';a.lastHit=-2
  }
  if(solo&&a.i===1)power=Math.round(power*levels[difficulty].damage)
  if(o.n===2)superImpact(b,a,blocked)
  const damage=fixed?1:blocked?Math.max(1,Math.floor(power*.15)):power
  b.hp=Math.max(0,b.hp-damage)
  if(!blocked){
-  if(o.n<2)chargeSuper(a,o.n+1+(o.move?.motion?1:0))
+  if(o.n<2)chargeSuper(a,o.n+1+(o.move?.motion?1:0)+(link?.meter||0))
   // Late heavy swings can trade with a jab. They still take full damage.
   const trade=o.n===0&&b.move?.n===1&&!b.move.sent&&b.move.t>=b.move.wind*.55
   if(!trade){
-   b.stun=o.n===0?.17:.22
+   b.stun=link?.stun||(o.n===0?.17:.22)
    if(b.move?.n!==2)b.move=null
   }
   b.flash=.09
   if(!fixed&&!b.vy&&o.n===1&&[1,2,8].includes(a.id))b.vy=-150
  }
  if(blocked&&o.n<2&&a.move)a.move.recovery=.08
- if(!fixed)b.x+=Math.sign(b.x-a.x)*(blocked?6:o.n===1?21:o.n===0?9:10)
+ if(!fixed)b.x+=Math.sign(b.x-a.x)*(link?.push||(blocked?6:o.n===1?21:o.n===0?9:10))
  // Anchor the scene after knockback, without attaching it to future movement.
  if(launched)comboBurst('launch',a,b)
  freeze=blocked?.018:o.n===0?.028:o.n===2?.08:.052
  shake=blocked||reducedMotion.matches?0:o.n===2?7:fixed?0:o.n===0?2:4
  for(let i=0;i<12;i++)sparks.push({x:b.x,y:b.y-25,vx:Math.random()*260-130,vy:Math.random()*250-150,t:.22,color:blocked?'#98faff':i%2?cream:'#ff9345'})
 }
+function advanceShot(o,dt){
+ o.age+=dt;o.x+=o.vx*dt
+ if(o.type!=='flight')return
+ o.x=o.owner.x=Math.max(28,Math.min(452,o.x))
+ if(o.x===28||o.x===452)o.life=o.age
+}
+function keepShot(o){
+ if(o.age<o.life)return true
+ if(o.type==='flight'){
+  // Land inside an occupied corner without moving the nightmare target.
+  const v=o.owner,other=fighters[1-v.i]
+  o.move.flight=false
+  o.move.recoverUntil=o.move.t+.12
+  if(Math.abs(v.x-other.x)<35)v.x=other.x-35*v.f
+  v.f=Math.sign(other.x-v.x)||-v.f
+ }
+ return false
+}
 function step(dt){
  for(const fx of bursts)fx.age+=dt
  if(bursts.length)bursts=bursts.filter(fx=>fx.age<fx.life)
  if(knockout>0){
+  // Finish a winning pass during the KO without reopening combat.
+  for(const o of objects)if(o.type==='flight')advanceShot(o,dt)
+  objects=objects.filter(keepShot)
   knockout-=dt
   if(knockout<=0){
    if(nightmare){nightmare=null;story(true)}
@@ -576,21 +648,23 @@ function step(dt){
  const [a,b]=fighters
  const commands=[input(a,b,dt),input(b,a,dt)]
  fighters.forEach((v,i)=>act(v,fighters[1-i],commands[i],dt))
+ // Move both flyers before testing hits so simultaneous Supers are symmetric.
+ for(const o of objects)advanceShot(o,dt)
  const gap=Math.abs(a.x-b.x)
- if(gap<35&&Math.abs(a.y-b.y)<43){
+ if(!a.move?.flight&&!b.move?.flight&&gap<35&&Math.abs(a.y-b.y)<43){
   const push=(35-gap)/2*(a.x<=b.x?1:-1)
   if(b.target)a.x-=2*push
   else{a.x-=push;b.x+=push}
  }
  for(const o of objects){
-  o.age+=dt;o.x+=o.vx*dt
   const target=fighters[1-o.owner.i]
-  if(!o.spent&&Math.abs(o.x-target.x)<o.w/2+16&&Math.abs(o.y-target.y+22)<o.h/2+21){
+  if(!target.move?.flight&&!o.spent&&Math.abs(o.x-target.x)<o.w/2+16&&Math.abs(o.y-target.y+22)<o.h/2+21){
    hit(o,target);o.spent=true
    if(o.type==='super')o.life=o.age
   }
  }
- objects=objects.filter(o=>o.age<o.life)
+ // The final frame of the flight also protects against incoming hits.
+ objects=objects.filter(keepShot)
  for(const v of fighters)v.x=Math.min(452,Math.max(28,v.x))
  for(const q of sparks){q.x+=q.vx*dt;q.y+=q.vy*dt;q.t-=dt}
  sparks=sparks.filter(q=>q.t>0)
@@ -599,7 +673,7 @@ function step(dt){
  }else if(nightmare){
   if(!b.hp)knockout=.65
  }else if(a.hp===0||b.hp===0||time<=0){
-  if(bursts.some(fx=>['blast','launch','stampede'].includes(fx.kind)&&fx.age<.42))knockout=.42
+  if(bursts.some(fx=>['blast','launch','stampede'].includes(fx.kind)&&fx.age<.42))knockout=objects.some(o=>o.type==='flight') ? .55 : .42
   else finishRound()
  }
 }
@@ -613,6 +687,7 @@ function textAt(str,x,y,size,color,align='center'){
 }
 function effect(o){
  const a=o.owner,k=cast[a.id][3],x=o.x,y=o.y,w=o.w,h=o.h
+ if(o.type==='flight')return
  if(o.type==='super'){drawSuperShot(o);return}
  c.save();c.translate(Math.round(x),Math.round(y));c.scale(o.vx?Math.sign(o.vx):a.f,1)
  const bar=(k)=>box(-w/2,-h/2,w,h,k)
@@ -704,6 +779,11 @@ function paint(){
   c.save();c.translate(0,y);c.scale(1,1/projection);c.translate(0,-y)
   const swing=m?Math.min(1,m.t/m.wind):0
   const lean=m?(m.sent?6:-4)*swing*a.f:0
+  if(m?.flight){
+   drawSuperMenteur(a,m)
+   c.restore()
+   continue
+  }
   if(m?.motion)motionTrail(a,m)
   if(a.guard||m?.n===2){
    c.beginPath();c.arc(x,y-25,33,0,Math.PI*2);c.strokeStyle=a.guard?k:'#ffcd55';c.lineWidth=2;c.stroke()
@@ -714,8 +794,9 @@ function paint(){
   else{c.save();c.translate(x+lean,y);c.scale(.81,1);sprite(a.id,0,0,2.2,stride,a.f);c.restore()}
   c.filter='none'
   if(a.guard)box(x+a.f*23,y-43,4,38,k)
-  if((m||a.guard)&&y*projection>hudHeight+62){
-   const label=m?.motion==='dash'?L('Percée','Dash'):m?.motion==='sweep'?L('Balayage','Sweep'):m?moveName(a.id,m.n):L('Garde','Block')
+  const namedEffect=a.id===1&&m?.n===2||m?.sent&&a.finish&&elapsed-a.lastHit<.4
+  if(!namedEffect&&(m||a.guard)&&y*projection>hudHeight+62){
+   const label=m?.motion?.code?L(...m.motion.name):m?.motion==='dash'?L('Percée','Dash'):m?.motion==='sweep'?L('Balayage','Sweep'):m?moveName(a.id,m.n):L('Garde','Block')
    const width=label.length*6+10,bx=Math.max(width/2,Math.min(480-width/2,x))
    const top=Math.max(y-73,hudHeight+y*(1-projection))
    box(bx-width/2,top,width,14,ink);textAt(label,bx,top+10,10,m?.n===2?'#ffda75':k)
@@ -753,7 +834,7 @@ const gestures=touchControls(ring,true,bindings[0],releaseKey,()=>phase==='fight
 const training=practiceMenu(true,()=>begin(true,true),()=>begin(true))
 if(contenders){
  selection.splice(0,2,...contenders)
- $('modes').hidden=true;$('roster').hidden=true
+ $('solo').hidden=$('duo').hidden=$('roster').hidden=true
  $('blue').disabled=$('red').disabled=true
  document.querySelector('.versus').style.gridTemplateColumns='1fr 1fr'
 }

@@ -1,5 +1,17 @@
 const campaignNames=['Emmanuel Macron', 'Marine Le Pen', 'Jean-Luc Mélenchon', 'Nicolas Sarkozy', 'François Hollande', 'Jacques Chirac', 'Philippe Poutou', 'Éric Zemmour', 'Ségolène Royal', 'Dominique de Villepin', 'David Lisnard', 'Jean-Pierre Chevènement', 'Édouard Balladur', 'Charles de Gaulle', 'Napoléon Ier', 'Squeezie', 'Aya Nakamura', 'Coluche', 'Raphaël Glucksmann', 'Édouard Philippe', 'Gabriel Attal', 'Bruno Retailleau', 'Nathalie Arthaud', 'Fabien Roussel', 'Nicolas Dupont-Aignan', 'Teddy Riner', 'Nicolas']
 const originalIds=[0,5,4,3,1,7,9,10,2]
+// Extra fighting-game slots leave the platformer's order intact.
+if(document.getElementById('ring')){
+ for(const [candidate,fr,en,stage,tint,sky,haze] of [
+  [8,'La rose du Poitou','The rose of Poitou','Rose garden','#ff75ab','#542363','#ff9279'],
+  [25,'Le judogi','The judogi','Olympic dojo','#ffc24f','#112654','#54c1e6'],
+  [18,'Le café européen','The European espresso','Brussels café','#86ceff','#23388a','#b491e4']
+ ]){
+  originalIds[cast.length]=candidate
+  cast.push([campaignNames[candidate],'',stage,tint,sky,haze])
+  mascotNames.push([fr,en])
+ }
+}
 const contenders=(()=>{
  const m=location.hash.match(/^#final=(\d{1,2}),(\d{1,2})$/)
  if(!m||+m[1]===+m[2]||!campaignNames[+m[1]]||!campaignNames[+m[2]])return null

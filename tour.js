@@ -1,5 +1,5 @@
 // The tour uses the current candidate and a read-only preview of the first event.
-function quickTour(){
+function quickTour(at=0){
  const savedY=scrollY
  const fromSetup=lobby
  if(fromSetup)board.innerHTML=`<section>${meeting()}</section>${polls()}`
@@ -15,7 +15,7 @@ function quickTour(){
  guide.id='quickTour'
  guide.setAttribute('aria-labelledby','tourTitle')
  document.body.append(guide)
- let index=0,target
+ let index=at,target
  const effects=board.querySelector('#effects')
  function position(){
   target.classList.remove('tourFocus')
@@ -35,11 +35,15 @@ function quickTour(){
   target?.classList.remove('tourFocus')
   if(effects)effects.innerHTML=preview(selector==='#effects'?state.order[state.turn][0]:response)
   target=board.querySelector(selector)
-  guide.innerHTML=`<strong id="tourTitle">${index+1} / ${steps.length} · ${title}</strong><p>${copy}</p>
+  guide.innerHTML=`<button class="close" id="tourLang">${L("EN","FR")}</button><strong id="tourTitle">${index+1} / ${steps.length} · ${title}</strong><p>${copy}</p>
   <button class="link">${L('Quitter','Exit')}</button>
   <button ${index?'':'disabled'}>← ${L('Retour','Back')}</button>
   <button class="primary">${index===steps.length-1?L('Terminer','Finish'):L('Suite →','Next →')}</button>`
-  const [exit,back,next]=guide.querySelectorAll('button')
+  const [lang,exit,back,next]=guide.querySelectorAll('button')
+  lang.onclick=()=>{
+   guide.addEventListener('close',()=>{commands.language();quickTour(index)},{once:true})
+   guide.close()
+  }
   exit.onclick=()=>guide.close()
   back.onclick=()=>{index--;display()}
   next.onclick=()=>{if(index===steps.length-1)guide.close();else{index++;display()}}

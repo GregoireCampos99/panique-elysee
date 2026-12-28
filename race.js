@@ -6,7 +6,7 @@ let pickingCandidate=true
 let state=startRace(9),lobby=true,filter=-1,armed=false,response=null
 const pct=n=>isEnglish?n.toFixed(2)+"%":n.toFixed(2).replace('.',',')+' %'
 const sign=n=>n>0?'+'+n:String(n)
-const photo=i=>i===26?L("<span class=\"portrait bill\">PAYÉ</span>","<span class=\"portrait bill\">PAID</span>"):`<img class="portrait" src="photos/${i}.jpg" alt="">`
+const photo=i=>i===26?L("<span class=\"portrait bill\">PAYÉ</span>","<span class=\"portrait bill\">PAID</span>"):`<img class="portrait" src="${i===5?chiracPortrait:'photos/'+i+'.jpg'}"  alt="">`
 const player=()=>state.player
 const qualified=()=>state.finalists.includes(player())
 const score=i=>sum(state.votes[i])
@@ -56,7 +56,7 @@ function finalRound(){
 function launchFinal(fight){
  if(!marathon||state.phase!=='between'||!qualified())return
  const ids=[player(),state.finalists.find(i=>i!==player())]
- window.top.location.href=new URL('arcade/',location.href).href+(fight?'fight.html?controls=dock1&v=27':'play.html?game=course&controls=hold')+'&lang='+L('fr','en')+'#final='+ids.join(',')
+ window.top.location.href=new URL('arcade/',location.href).href+(fight?'fight.html?controls=dock1&v=30':'play.html?game=course&controls=hold&v=30')+'&lang='+L('fr','en')+'#final='+ids.join(',')
 }
 function roster(){
  return `<section class="roster"><div class="label">${L('Présidentielle 2027 · 27 candidats','2027 election · 27 candidates')}</div>
@@ -307,10 +307,15 @@ function render(top=false){
  board.querySelector('.list').scrollTop=pos
  if(top)window.scrollTo(0,0)
 }
+let lastPanel=null
+dialog.oncancel=()=>{lastPanel=null}
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')document.querySelector('[data-do=menu]').setAttribute('aria-expanded','false')
+})
 function show(title,html,wide=false){
  tip.hidden=true
  dialog.classList.toggle('wide',wide)
- modal.innerHTML=`<button class="close" data-do="close">${L("Fermer ×","Close ×")}</button><h2>${title}</h2>${html}`
+ modal.innerHTML=`<button class="close" data-do="language">${L('EN','FR')}</button><button class="close"  data-do="close">${L("Fermer ×","Close ×")}</button><h2>${title}</h2>${html}`
  dialog.showModal()
  dialog.scrollTop=0
 }
@@ -342,7 +347,19 @@ const commands={
  roster(){pickingCandidate=true;render(true)},
  standard(){if(lobby){expert=false;render()}},
  expert(){if(lobby){expert=true;render()}},
- language(){setLanguage(!isEnglish);render()},
+ language(){
+  setLanguage(!isEnglish)
+  const url=new URL(location.href)
+  url.searchParams.set('lang',document.documentElement.lang)
+  history.replaceState(null,'',url)
+  try{localStorage.arcadeLang=document.documentElement.lang}catch{}
+  if(parent!==window)parent.postMessage({arcadeLanguage:document.documentElement.lang},location.origin)
+  render()
+ },
+ menu(){
+  const button=document.querySelector('[data-do=menu]')
+  button.setAttribute('aria-expanded',button.getAttribute('aria-expanded')!=='true')
+ },
  accept:beginChallenge,
  async copy(){
   const field=document.querySelector('#summary'),notice=document.querySelector('#copied')
@@ -397,7 +414,19 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button')
  if(!b||b.disabled)return
  const d=b.dataset
+ if(d.do!=='menu')document.querySelector('[data-do=menu]').setAttribute('aria-expanded','false')
  if(dialog.open)dialog.close()
+ if(d.do==='language'&&b.closest('dialog')&&lastPanel){
+  const panel=lastPanel
+  lastPanel=null
+  commands.language()
+  panel()
+  return
+ }
+ if(d.do!=='language')lastPanel=null
+ if(d.power!==undefined)lastPanel=()=>show(names[+d.power],ability(+d.power))
+ else if(d.person!==undefined&&!lobby)lastPanel=()=>show(L("Profil électoral","Voter profile"),profile(+d.person))
+ else if(['source','rules','restart','ability','matrix','journal'].includes(d.do))lastPanel=commands[d.do]
  if('power' in d){
   tip.hidden=true
   show(names[+d.power],ability(+d.power))

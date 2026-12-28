@@ -237,3 +237,13 @@ body.gestures #match .retroFight button{
 body.gestures #match .retroFight .act6:disabled{opacity:.73;color:#ffe7a3;border-color:#ffdd8d}
 body.gestures #match .retroFight .act6:enabled{background:#ffdb39;color:#251532;text-shadow:none;box-shadow:0 0 20px #ffbb3c,inset 0 -5px #ef8d30}
 body.gestures #match .retroFight button.pressed{opacity:1;transform:scale(.94);box-shadow:inset 0 0 10px #fff,0 0 12px white}
+
+.simulation>nav{display:none}
+body.simulation iframe{height:100dvh}
+#match .fixedPad .retroFight{
+ grid-template-columns:repeat(4,1fr) repeat(2,1.4fr);
+}
+body.gestures #match .retroFight{width:calc(3.4 * var(--cap) + 16px)}
+body.gestures #match .retroFight .act6{border-radius:45% / 50%}
+#match .pad .ready,#match .pad button:last-child{flex-grow:1.36}
+#launch,#go,.langSwitch{-webkit-tap-highlight-color:transparent}

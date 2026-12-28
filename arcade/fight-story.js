@@ -5,31 +5,31 @@ const scripts=[
  [
   ['Je voulais diviser le pays en deux camps.','I wanted to split the country into two camps.'],
   ['J’ai donc pris la tête des deux.','So I took charge of both.'],
-  ['En 2024, j’ai dissous l’Assemblée pour y voir plus clair.','I dissolved the National Assembly in 2024 to get a clearer picture.'],
+  ['J’ai dissous pour y voir plus clair.','I called a snap election for clarity.'],
   ['Ta dissolution a surtout rendu ta majorité invisible.','Your snap election made your majority disappear.'],
-  ['Tu devais clarifier le paysage avec ta dissolution. Tu vois une majorité, toi ?','Dissolving parliament was supposed to clear things up. Can you see a majority?'],
+  ['Après ta dissolution, tu vois une majorité, toi ?','See a majority after that snap election?'],
   ['Avec ces lunettes, je vois une majorité. For sure !','Through these shades, I see a majority. For sure!']
  ],[
-  ['En 95, tout le monde donnait Balladur gagnant. J’ai parlé de « fracture sociale ».','In ’95, everyone had Balladur down to win. I talked about the “social divide”.'],
-  ['Même des gens de gauche ont voté pour moi. Les Guignols de l’info m’avaient rendu sympa !','Even some left-wingers voted for me. My puppet on Les Guignols de l’info made me lovable!'],
-  ['À la mairie de Paris, j’ai créé des emplois !','I created jobs at Paris City Hall!'],
-  ['Fictifs. Ta condamnation pour détournement de fonds publics, elle, était bien réelle.','Phantom jobs. Your conviction for misusing public funds was real enough.'],
-  ['Et ces histoires de notes de frais de bouche astronomiques à la mairie de Paris ?','What about those stories of sky-high food bills at Paris City Hall?'],
-  ['Demande à ma femme ! Contrairement aux emplois, les repas n’étaient pas fictifs.','Ask my wife! We had phantom jobs. Nobody ever served a phantom dinner.']
+  ["À bas la fracture sociale !", "Down with the social divide!"],
+  ["Balladur avait les sondages. Moi, les Guignols. Ha ha ha !", "Balladur had the polls. I had the puppets. Ha ha ha!"],
+  ["J’ai créé des emplois à la mairie !", "I created jobs at City Hall!"],
+  ["Fictifs. Ta condamnation, elle, était bien réelle.", "Phantom jobs. Your conviction was real enough."],
+  ["Et les frais de bouche ?", "And those meal expenses?"],
+  ["Ha ha ha ! Les repas, eux, n’étaient pas fictifs !", "Ha ha ha! Nobody served a phantom lunch!"]
  ],[
-  ['Au Bourget, j’ai désigné mon adversaire. Le monde de la finance !','At Le Bourget I named my enemy. The world of finance!'],
-  ['Je l’ai attaqué par la gauche. On s’est retrouvés au centre.','I came at it from the left. We met in the middle.'],
-  ['Moi, j’ai tenu tête à la finance.','I stood up to the banks.'],
-  ['Et puis tu as gouverné au centre. Les banques ont pu se rasseoir.','Then you governed from the centre. The bankers sat back down.'],
-  ['Pourquoi tout le monde t’appelle Flamby ?','Why does everyone call you Flamby, like the caramel pudding?'],
-  ['J’ai gardé la gauche unie jusqu’à ce que quelqu’un tire sur la languette.','I held the left together until someone pulled the tab.']
+  ["Mon ennemi, c’est la finance !", "My enemy is finance!"],
+  ["Je l’ai attaquée par la gauche. On s’est retrouvés au centre.", "I came at it from the left. We met in the middle."],
+  ["J’ai tenu tête aux banques !", "I stood up to the banks!"],
+  ["Puis tu as gouverné au centre. Elles ont pu se rasseoir.", "Then you governed from the centre. They sat back down."],
+  ["Pourquoi tout le monde t’appelle Flamby ?", "Why do they call you Flamby, like the pudding?"],
+  ["J’avais la gauche bien moulée. Qui a tiré la languette ?", "I had the left in perfect shape. Who pulled the tab?"]
  ],[
-  ['Tous les matins, je fais mon jogging avec la justice aux trousses.','Every morning I go jogging with the courts hot on my heels.'],
-  ['Même ma montre me demande si je veux faire appel.','Even my watch asks if I want to appeal.'],
-  ['Dans l’affaire Bettencourt, j’ai obtenu un non-lieu pour abus de faiblesse.','The case alleging I took advantage of Liliane Bettencourt was dismissed.'],
-  ['Et tu as fait encadrer le non-lieu à côté du portrait officiel ?','Did you frame the dismissal next to your official portrait?'],
-  ['Et cette histoire d’argent de Liliane Bettencourt ?','What about the allegations over Liliane Bettencourt’s money?'],
-  ['Non-lieu ! C’est le seul papier que je lis plus souvent que les sondages.','Case dismissed! It’s the only document I read more often than the polls.']
+  ["Mon coach veut que je coure tous les matins.", "My coach wants me running every morning."],
+  ["Facile. J’ai déjà la justice aux trousses.", "Easy. The courts are already on my heels."],
+  ["Bettencourt ? Non-lieu !", "Bettencourt? Case dismissed!"],
+  ["Tu l’as encadré au-dessus de la cheminée ?", "Did you frame it over the fireplace?"],
+  ["Et l’affaire Bettencourt ?", "What about the Bettencourt case?"],
+  ["Non-lieu ! Je le connais mieux que la Marseillaise.", "Case dismissed! I know those words better than the anthem."]
  ],[
   ['J’ai confié la campagne à mes chats.','I put my cats in charge of the campaign.'],
   ['Ils exigent déjà un ministère de la Pêche.','They already want a Ministry of Fisheries.'],
@@ -45,12 +45,12 @@ const scripts=[
   ['Ça fait quoi de finir deuxième dans un couple de deux candidats ?','How does it feel to come second in a two-candidate household?'],
   ['Sarah n’est même pas candidate ! C’est ça qui m’inquiète.','Sarah isn’t even running! That’s what worries me.']
  ],[
-  ['Depuis les émeutes de 2005 en banlieue, je sursaute à chaque sirène.','Ever since the 2005 suburban riots, I jump at every siren.'],
-  ['Mais le bruit que je supporte le moins, c’est Bernadette Chirac qui dit « Dominique… »','But the sound I dread most is Bernadette Chirac saying “Dominique…”'],
-  ['Pour séduire les jeunes de gauche, je leur parle de géopolitique.','To win over young voters on the left, I talk geopolitics.'],
-  ['En 2006, ton CPE les avait déjà tous réunis. Dans la rue.','Your CPE jobs plan already brought them together in 2006. In the streets.'],
-  ['Tu conseilles à Chirac de dissoudre l’Assemblée en 97, puis tu inventes le CPE…','You talked Chirac into dissolving parliament in ’97, then dreamt up the CPE…'],
-  ['Qui d’autre a réussi deux fois à rassembler toute la gauche ?','Who else has managed to unite the entire left twice?']
+  ["Une sirène et je revois les banlieues en feu.", "One siren and I’m back in the riots."],
+  ["Ouf… C’est juste la sonnerie de Sciences Po.", "Phew. It’s just the bell at Sciences Po."],
+  ["Les jeunes de gauche adorent ma géopolitique.", "Young leftists love my geopolitics."],
+  ["Ton CPE les avait déjà réunis. Dans la rue.", "Your jobs bill brought them together. In the streets."],
+  ["Entre ta dissolution et ton CPE…", "Between your snap election and that jobs bill…"],
+  ["Qui d’autre a rassemblé la gauche deux fois ?", "Who else has united the left twice?"]
  ],[
   ['À Cannes, on déroule le tapis rouge.','In Cannes we roll out the red carpet.'],
   ['À Paris, on me demande le formulaire de voirie.','In Paris they want a pavement permit.'],
@@ -79,6 +79,25 @@ const scripts=[
   ['La note, on va surtout la payer.','Guess who gets to foot the bill.'],
   ['Tu vises encore la note la plus haute ?','Still going for the highest note?'],
   ['J’essaie de couvrir le déficit.','I’m trying to drown out the deficit.']
+ ],[
+  ["En 2007, le PS m’a dit « On est tous derrière toi ! »", "In 2007 the party said, “We’re all behind you!”"],
+  ["Je me retourne… Il manque la moitié de la gauche !", "I look back… Half the left is missing!"],
+  ["J’ai inventé la démocratie participative.", "I invented participatory democracy."],
+  ["Ton parti a oublié de participer.", "Your party forgot to participate."],
+  ["Et ton poste d’ambassadrice des pôles chez Macron ?", "And that polar ambassador job under Macron?"],
+  ["Après l’accueil du PS, le Groenland, c’était les tropiques.", "After the party’s welcome, Greenland felt tropical."] ],[
+  ["J’ai demandé un tatami à l’Assemblée.", "I asked for a judo mat in parliament."],
+  ["On m’a proposé un tapis rouge.", "They offered me a red carpet."],
+  ["Dix secondes et c’est plié.", "Ten seconds and it’s over."],
+  ["Pour le budget, on en est au troisième mois.", "The budget’s in its third month."],
+  ["Tu comptes gouverner par la force ?", "Planning to govern by force?"],
+  ["Non. Je me sers du poids de l’opposition.", "No. I use the opposition’s weight."] ],[
+  ["J’ai commandé un café à Bruxelles.", "I ordered coffee in Brussels."],
+  ["Vingt-sept cuillères. Toujours pas de café.", "Twenty-seven spoons. Still no coffee."],
+  ["Sur l’Europe, j’ai mis tout le monde d’accord !", "Everyone agrees with me on Europe!"],
+  ["Tu as coupé le micro de Mélenchon ?", "Did you mute Mélenchon?"],
+  ["Tu es de gauche ou juste européen ?", "Are you left-wing or just European?"],
+  ["De gauche. À Strasbourg, c’est même écrit sur mon siège.", "Left-wing. In Strasbourg it says so on my seat."]
  ]
 ]
 function profile(id){
@@ -97,7 +116,7 @@ function profile(id){
 // The opponent delivers the punchline whichever side Macron is on.
 const dissolutionJabs=[
  null,
- ['Moi aussi, j’ai raté une dissolution. Tu pouvais me demander le résultat.','I botched a snap election too. You could’ve just asked me how it ends.'],
+ ['Ha ha ha ! Pour rater une dissolution, demande au maître.','Ha ha ha! Want to botch a snap election? Ask the master.'],
  ['Grâce à ta dissolution, même moi, j’ai retrouvé un siège !','Thanks to your snap election, even I got a seat again!'],
  ['Tu as dissous l’Assemblée et perdu des sièges. Même moi, je réfléchis avant de foncer.','You dissolved parliament and lost seats. Even I think before I charge in.'],
  ['Tu as dissous l’Assemblée. Mes chats auraient au moins compté les sièges avant.','You dissolved parliament. Even my cats would’ve counted the seats first.'],
@@ -106,7 +125,10 @@ const dissolutionJabs=[
  ['Pour ta dissolution, je décerne la Palme du meilleur naufrage.','Your snap election wins the Palme d’Or for best disaster film.'],
  ['Tu as dissous l’Assemblée pour diviser la gauche. On a fait front commun !','You dissolved parliament to split the left. We formed a united front!'],
  ['Ta dissolution a vidé les premiers rangs de ton parti. Moi, je remplissais les stades.','Your snap election emptied your front rows. I used to fill stadiums.'],
- ['Depuis ta dissolution, même avec trois chorales, tu n’as pas la majorité.','Since your snap election, even three backing choirs can’t get you a majority.']
+ ['Depuis ta dissolution, même avec trois chorales, tu n’as pas la majorité.','Since your snap election, even three backing choirs can’t get you a majority.'],
+ ['Ta dissolution a réuni la gauche. Tu étais où en 2007 ?','Your snap election united the left. Where were you in 2007?'],
+ ['Ta dissolution ? Ippon contre ton propre camp !','Your snap election? Ippon against your own team!'],
+ ['Je gagne des sièges à Strasbourg, tu dissous Paris ?','I win seats in Strasbourg and you dissolve Paris?']
 ]
 function dissolutionJab(id,fallback){
  return cast[id].badge?fallback:dissolutionJabs[id]||fallback
@@ -115,23 +137,36 @@ function storyLines(hero,boss,finale){
  const a=profile(hero),b=profile(boss)
  if(!finale)return [[0,a[0]],[0,a[1]],[0,nemesis(hero).line]]
  const wake=[`Debout, ${names[hero]} !`,`Wake up, ${names[hero]}!`]
+ if(hero===11&&boss===0)return [[1,wake],
+  [1,b[2]],[0,dissolutionJab(hero,b[3])],
+  [1,['Tu as bien accepté mon poste d’ambassadrice des pôles !','You took my polar ambassador job, though!']],
+  [0,a[5]]]
+ if(hero===11&&boss===2)return [[1,wake],
+  [1,['Tu rêvais encore de moi ?','Dreaming about me again?']],
+  [0,['Non. D’un chef du PS qui me soutenait.','No. Of a party leader who backed me.']],
+  [1,a[4]],[0,a[5]]]
+ if(hero===2&&boss===11)return [[1,wake],
+  [1,['En 2007, tu m’as laissé la campagne. Puis tu m’as laissée tout court.','In 2007 you left me to run the campaign. Then you just left me.']],
+  [0,['J’avais appelé à voter pour toi !','I told people to vote for you!']],
+  [1,['Au téléphone ? Tu avais oublié de raccrocher, j’ai entendu la suite.','On the phone? You forgot to hang up. I heard the rest.']],
+  [0,['C’est pour ça que je communique par communiqué.','That’s why I stick to press releases.']]]
  if(hero===0)return [[1,wake],[1,b[2]],[0,b[3]],[1,dissolutionJab(boss,a[4])],[0,a[5]]]
  if(boss===0)return [[1,wake],[1,b[2]],[0,dissolutionJab(hero,b[3])],[1,a[4]],[0,a[5]]]
  // In these duels the rivals remember the same episode very differently.
  if(hero===3&&boss===6)return [[1,wake],
-  [1,['Clearstream, Nicolas. Tu me traitais déjà en coupable avant le jugement.','Clearstream, Nicolas. You treated me as guilty before the verdict.']],
-  [0,['Mon nom était sur de faux listings. Tu voulais que je reste poli ?','My name was on a forged list. Did you expect a thank-you note?']],
+  [1,['Clearstream. Tu m’avais déjà jugé, Nicolas.','Clearstream. You’d already convicted me, Nicolas.']],
+  [0,['Mon nom sur de faux listings. Je dis merci ?','My name on a forged list. Should I say thanks?']],
   [1,['J’ai été relaxé. Tu peux ranger ton Kärcher.','I was acquitted. You can put the pressure washer away.']],
   [0,['Je le garde. Il reste les affiches de ta campagne.','I’m keeping it. Your campaign posters are still up.']]]
  if(hero===6&&boss===3)return [[1,wake],
   [1,['Tu rêves encore de Clearstream ?','Still dreaming about Clearstream?']],
-  [0,['De ta campagne pour me salir, surtout. La justice m’a relaxé.','Mostly about you dragging my name through the mud. I was acquitted.']],
+  [0,['De ta campagne pour me salir. J’ai été relaxé !','Of you smearing me. I was acquitted!']],
   [1,a[4]],[0,a[5]]]
  if(hero===6&&boss===1)return [[1,wake],
-  [1,['Bernadette te remercie pour ton idée de dissolution en 97.','Bernadette sends her thanks for your bright idea to dissolve parliament in ’97.']],
-  [0,['Elle m’a enfin pardonné ?','Has she finally forgiven me?']],
-  [1,['Non. Elle a encadré la photo de Jospin à Matignon.','No. She framed a photo of Jospin in the prime minister’s office.']],
-  [0,['Je lui enverrai celle des manifs contre mon CPE. Pour faire la paire.','I’ll send her a photo of the CPE protests. She can have a matching set.']]]
+  [1,['Dominique, tu m’avais promis une majorité !','Dominique, you promised me a majority!']],
+  [0,['J’ai précisé pour quel camp ?','Did I say whose?']],
+  [1,['Ha ha ha ! Entre ta dissolution et ton CPE…','Ha ha ha! Between your snap election and that jobs bill…']],
+  [0,a[5]]]
  return [[1,wake],[1,b[2]],[0,b[3]],[1,a[4]],[0,a[5]]]
 }
 
@@ -158,7 +193,9 @@ function panelSound(id,side){
 }
 
 function showComic(finale,done){
- const dialog=$('comic'),lines=storyLines(...selection,finale)
+ const dialog=$('comic')
+ let lines=storyLines(...selection,finale)
+ dialog.retranslate=()=>{lines=storyLines(...selection,finale);draw()}
  let page=0
  function draw(){
   const [side,line]=lines[page],id=selection[side]
@@ -179,7 +216,8 @@ function showComic(finale,done){
    drawNemesis(nemesis(selection[0]).art,280,145,4)
   }
   use($('portrait'),160,160)
-  sprite(id,80,137,page%2?4.3:3.9,0,side?-1:1)
+  if(id===1)c.drawImage(chiracHead,18,3,124,135)
+  else sprite(id,80,137,page%2?4.3:3.9,0,side?-1:1)
   c=prev
   panelSound(id,side)
  }
@@ -189,8 +227,9 @@ function showComic(finale,done){
   dialog.close()
   done()
  }
- dialog.onclick=e=>{e.stopPropagation();advance()}
+ dialog.onclick=e=>{e.stopPropagation();if(!e.target.closest('button'))advance()}
  dialog.onkeydown=e=>{
+  if(e.target.closest('button')&&e.key==='Enter')return
   if(['Enter',' ','ArrowRight'].includes(e.key)){
    e.preventDefault();e.stopPropagation()
    if(!e.repeat)advance()
@@ -203,6 +242,7 @@ function showComic(finale,done){
  }
  draw()
  dialog.showModal()
+ dialog.focus()
 }
 
 function knockoutPanel(y){

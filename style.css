@@ -463,3 +463,75 @@ body:has(#quickTour[open]){padding-bottom:100dvh}
  #board .trend .badge,#board .recap .badge{width:14px;height:14px}
  .headings .symbol,.number .symbol{width:13px;height:13px}
 }
+
+/* A single campaign bar also provides the way back when embedded in Arcade. */
+header{position:sticky;top:0;z-index:10;gap:10px}
+header .backArcade{order:-1;color:inherit;font:bold 26px/42px Arial;min-width:36px;text-decoration:none}
+header .logo{margin-right:auto}
+header [data-do=language],header [data-do=menu]{min-width:42px;padding:6px;color:var(--ink)}
+header [data-do=language]{order:5;min-height:42px;background:#fff9e9}
+header [data-do=menu]{display:none}
+img.portrait[src^="data:image/png"]{image-rendering:pixelated;background:#aedbc2;object-position:center}
+@media(max-width:960px),(pointer:coarse){
+ header:has(.soundSwitch){display:flex;flex-wrap:nowrap;justify-content:space-between;padding:3px 8px;gap:4px}
+ header [data-do=menu]{display:block;order:3;font-size:19px}
+ header .soundSwitch{order:2}
+ header .logo{min-width:0;overflow:hidden}
+ header .logo>svg{display:none}
+ header .logo span{width:min(208px,100%);min-width:0}
+ header #campaignNav{display:none;position:absolute;right:6px;top:100%;width:auto;background:var(--ink);padding:6px;box-shadow:2px 4px #0006}
+ header [aria-expanded=true]~#campaignNav{display:flex}
+ header #campaignNav button{padding:8px 12px}
+ #board{display:block;margin:10px auto;width:94%}
+ #board section{padding:4px 0}
+ #board section:has(.answers) :is(.headquarters,.kickoff,[data-do=tour]),#board section:has(.candidate)>.headquarters{display:none}
+ #board section:has(.candidate)>h1{display:none}
+ #board section:has(.candidate) .skyline{height:clamp(54px,10dvh,86px);min-height:0;margin-bottom:4px}
+ #board .candidate{margin:10px 0;padding:8px;gap:10px}
+ #board .candidate .portrait{width:29%;height:auto;aspect-ratio:8/10}
+ #board .candidate .ability small{margin:2px auto}
+ #board .candidate .passive{font-size:12px;padding:4px 6px;margin:5px auto}
+ #board .difficulty{margin:10px auto}
+ #board .roster .label{font-size:11px}
+ #board .roster h1{margin:8px auto}
+ #board .rosterGrid{margin-top:8px}
+ .rosterGrid [data-power]{min-height:36px}
+ #board .trail{padding:6px 8px;margin-bottom:9px;gap:7px}
+ #board .trail .axis small{margin:0}
+ #board .status,#board .label{font-size:12px;padding:4px;letter-spacing:0}
+ #board section:has(.answers) h1{font-size:clamp(22px,6vw,30px);margin:8px auto 4px;line-height:1.06}
+ #board section:has(.answers) h1+p{font:16px/1.3 Arial;margin:5px auto 10px;text-wrap:pretty}
+ #board .answers{gap:6px;margin:9px 0}
+ #board .answers button{font:700 15px/1.22 Arial;padding:7px;gap:8px}
+ #board .actions{position:sticky;bottom:0;z-index:3;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:7px;background:var(--paper);border-top:2px solid var(--ink);padding:6px 4px max(10px,env(safe-area-inset-bottom));margin:8px -3px}
+ #board .actions button{font-size:13px;padding:6px;height:100%;overflow-wrap:anywhere}
+ #board .answers button,#board .risk{scroll-margin-block:70px 92px}
+ #board .impactTitle{font-size:12px;padding:4px 6px}
+ #board .impactRow{padding:3px 5px}
+ #board .risk{margin:9px auto;gap:6px}
+ #board .risk small{font-size:12px}
+ aside{position:static}
+}
+@media(max-width:440px){
+ #board .trail .trend svg{width:29%}
+ #board .trend b{font-size:12px}
+ #board .axis{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center}
+ #board .axis small{grid-column:1/-1;text-align:left}
+ #board .axis .scale{margin:0}
+ #board .candidate .signature{font-size:14px}
+ #board .candidate .ability{font-size:13px}
+ #board .candidate .ribbon{padding:3px;font-size:11px}
+ #board .candidate h2{margin:4px auto}
+ #board .tables{grid-template-columns:1fr}
+ #board .tables>div+div{border-left:0}
+ #board .tables>div+div .headings{display:none}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #board section:has(.answers){display:grid;grid-template-columns:44% 54%;column-gap:2%;align-items:start}
+ #board section:has(.answers)>*{grid-column:1}
+ #board section:has(.answers)>.answers{grid-column:2;grid-row:1/6;margin-top:0}
+ #board section:has(.answers)>:is(.actions,.risk,#effects,.blind,.passive,.previous){grid-column:1/-1}
+ #board .trail{grid-template-columns:1fr}
+ #board .actions{position:static}
+}
+@media(max-width:365px){.rosterGrid [data-person="18"] strong{letter-spacing:-.65px;font-size:10px}}

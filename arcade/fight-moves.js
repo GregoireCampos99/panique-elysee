@@ -3,7 +3,7 @@
 // Speed stays within a range that can be cleared by one jump across the ring.
 const signatures=[
  ['Ascenseur social','Social lift','Start-up nation','Unicorn rush','unicorn',990,224],
- ['Pépin géant','Big pip','Tempête du verger','Orchard storm','apple',960,245],
+ ['Mangez des pommes','Mangez des pommes','Tempête du verger','Orchard storm','apple',960,245],
  ['Coup de foudre','Thunderstruck','Alerte orange','Storm warning','storm',1070,212],
  ['Jet privé','Private jet','Kärcher turbo','Turbo wash','jet',1100,218],
  ['Patte de velours','Velvet paw','Meute féline','Cat stampede','cat',1040,236],
@@ -12,20 +12,23 @@ const signatures=[
  ['Tapis rouge','Red carpet','Palme d’or','Golden reel','film',1000,225],
  ['Levée en masse','Mass uprising','Révolution','Revolution','hammer',955,254],
  ['Allumage','Ignition','Feu de scène','Stage inferno','flame',1020,238],
- ['Note aiguë','High note','Cœur de glace','Frozen heart','ice',1060,230]
+ ['Note aiguë','High note','Cœur de glace','Frozen heart','ice',1060,230],
+ ['Bravitude','Bravitude','Vague rose','Pink wave','rose',1005,235],
+ ['Planchette','Sacrifice throw','Or olympique','Olympic gold','medal',979,264],
+ ['Eurocratie','Eurocracy','Nuit à Bruxelles','Brussels all-nighter','stars',1040,225]
 ]
 // Campaign-only candidates share two roster slots. Key their artwork, titles
 // and timing to the actual ballot so a candidate plays the same on either side.
 const ballots={
- 6:['Grève générale','General strike','hammer'],8:['Démocratie participative','Town hall','book'],
+ 6:['Grève générale','General strike','hammer'],
  11:['Sursaut républicain','Republic rising','hammer'],12:['Remontée des sondages','Poll surge','jet'],
  13:['Appel du 18 Juin','June address','plane'],14:['Soleil d’Austerlitz','Austerlitz sun','flame'],
  15:['Vidéo virale','Viral video','film'],16:['Disque de platine','Platinum disc','ice'],
- 17:['Éclat de rire','Laugh riot','apple'],18:['Vague européenne','European wave','storm'],
+ 17:['Éclat de rire','Laugh riot','apple'],
  19:['Tempête au Havre','Harbour gale','storm'],20:['Rentrée des classes','Back to school','book'],
  21:['Cordon de sécurité','Security cordon','jet'],22:['Lutte des classes','Class struggle','hammer'],
  23:['Grand barbecue','Cookout','flame'],24:['Envol souverain','Sovereign flight','plane'],
- 25:['Ippon','Ippon','ice'],26:['Vote surprise','Surprise ballot','unicorn']
+ 26:['Vote surprise','Surprise ballot','unicorn']
 }
 function signature(id){
  const [fr,en,finishFR,finishEN,motif,speed,lift]=signatures[id]
@@ -63,17 +66,25 @@ function recordDirection(i,x,y){
   return
  }
  a.path.push({dir,at:elapsed})
- if(a.path.length>3)a.path.shift()
+ if(a.path.length>5)a.path.shift()
 }
 function readMotion(a,n){
  const path=a.path
  if(!path.length)return ''
- const code=path.map(p=>p.dir).join('')
- const recent=elapsed-path[0].at<=.55&&elapsed-path.at(-1).at<=.23
  a.path=[]
- if(!recent)return ''
- if(n===0&&code==='236')return 'dash'
- if(n===1&&code==='214')return 'sweep'
+ const code=path.map(p=>p.dir).join('')
+ // Match the longest recent suffix so walking into a roll still works.
+ for(const size of [5,4,3]){
+  if(path.length<size||elapsed-path.at(-size).at>(size===5?.75:.55)||elapsed-path.at(-1).at>.23)continue
+  // A continuous Z motion passes through a diagonal before reaching down.
+  let suffix=code.slice(-size)
+  if(suffix==='6323')suffix='623'
+  if(suffix==='4121')suffix='421'
+  const row=wheelCombos.find(r=>r.code===suffix&&r.first===n)
+  if(row)return row
+  if(n===0&&suffix==='236')return 'dash'
+  if(n===1&&suffix==='214')return 'sweep'
+ }
  return ''
 }
 function moveGuide(facing,touch,i=0){
@@ -94,6 +105,21 @@ function token(id,x,y,dir,scale,t,angle=0){
  switch(motif){
  case 'unicorn':
   c.translate(0,4);c.scale(.37,.37);unicorn(0,0,1,t);break
+ case 'medal':
+  hudShape([[-13,-11],[-6,-11],[0,-4],[6,-11],[13,-11],[4,2],[-4,2]],blue,ink)
+  disc(0,2,9,ink);disc(0,2,8,gold);disc(0,2,6,'#e58425')
+  box(-1,-2,3,9,white);box(-3,-1,3,2,white);break
+ case 'stars':
+  disc(0,0,11,ink);disc(0,0,10,'#2046bf')
+  for(let i=0;i<12;i++)box(8*Math.cos(i*Math.PI/6+t)-1,8*Math.sin(i*Math.PI/6+t)-1,2,2,gold)
+  twinkle(0,0,4,white);break
+ case 'rose':
+  box(-1,-1,3,13,'#4ce98f')
+  hudShape([[0,9],[-10,3],[-3,3]],'#4ce98f',ink)
+  for(const [x,y] of [[-5,-3],[5,-3],[0,-7],[0,0]]){
+   disc(x,y,6,ink);disc(x,y,5,'#e92658');box(x-3,y-4,6,2,color)
+  }
+  disc(0,-4,4,color);box(-2,-5,5,2,white);break
  case 'apple':
   disc(0,1,10,ink);disc(0,1,9,'#c12746');disc(1,-1,7,red)
   box(-1,-12,2,6,ink);panel(1,-11,7,3,'#95ed69')
@@ -172,6 +198,12 @@ function finishArt(fx,t){
   const d=i-4,p=i/9*Math.PI*2,q=u*2*Math.PI+p
   let dx,dy,s=1.05,angle=0
   switch(motif){
+   case 'medal':
+    dx=d*32;dy=-130+156*((u+i*.07)%1)**2;s=1.45;angle=.3*Math.sin(q);break
+   case 'stars':
+    dx=132*Math.cos(q);dy=-66+54*Math.sin(q);s=.95+.33*Math.sin(q);break
+   case 'rose':
+    dx=d*34;dy=-12-87*Math.abs(Math.sin(u*4+d*.4));angle=.6*Math.sin(q);s=1.4;break
    case 'apple':
     dx=d*35;dy=-160+205*((u+rand(i)*.6)%1)**2;angle=q;break
    case 'storm':

@@ -113,3 +113,45 @@ body.sharedRing #match:not([hidden]){
 #levelLabel{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px auto 0;color:#bcefff;font-weight:700;font-size:14px}
 #level{font-size:16px;padding:6px 12px;min-width:124px;color:var(--white);border-color:#615a88}
 #level:focus-visible{outline:2px solid var(--gold)}
+
+#modes [hidden],#pauseCombos[hidden],#comboSide[hidden]{display:none}
+#showCombos,#pauseCombos,#comboBook button{-webkit-tap-highlight-color:transparent}
+#showCombos,#pauseCombos{color:var(--gold);border-color:#ac8657}
+#comboBook{width:min(94vw,680px);max-height:94dvh;padding:14px;border:2px solid #786caa;background:#15162f}
+#comboBook[open]{display:flex;flex-direction:column;gap:9px}
+#comboBook header{display:flex;gap:8px;align-items:center}
+#comboBook h2{font:italic 900 clamp(17px,4vw,25px) Arial;text-transform:uppercase;margin:0 auto 0 0;color:#ffe079}
+#comboBook header button{min-height:38px;padding:4px 10px}
+#closeCombos{font-size:24px;line-height:1}
+#comboBook p{margin:0;font-size:14px;color:#d7dbff;text-align:left}
+#comboRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;overflow:auto;overscroll-behavior:contain;padding:2px}
+#comboRows>*{display:grid;grid-template-columns:1fr auto;text-align:left;align-items:center;border:1px solid #484573;background:#242548;color:#fff;padding:7px 10px;border-radius:8px;gap:4px;font-size:14px;line-height:1.2}
+#comboRows span{grid-column:1/-1;display:flex;align-items:center;white-space:pre;font-weight:700}
+#comboRows strong{font-weight:800}
+#comboRows small{color:#84ecff;letter-spacing:.6px;font-size:11px}
+#comboRows b{display:flex;gap:4px;color:#ffd668}
+#comboRows i{display:block;position:relative;width:14px;height:14px}
+#comboRows i::before,#comboRows i::after{content:'';position:absolute;top:6px;left:0;width:13px;height:2px;background:currentColor}
+#comboRows i::after{top:3px;left:5px;width:6px;height:6px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);background:none}
+#comboRows button[aria-pressed=true]{border-color:#fee480;background:#473658}
+#comboRows button[aria-pressed=true] strong::before{content:'✓ ';color:#ffe079}
+#comboRows button:focus-visible{outline:2px solid #9efaff}
+@media(max-width:550px){
+ #comboRows{grid-template-columns:1fr}
+ #modes button{padding:8px}
+}
+@media(max-height:480px){
+ #comboBook{padding:8px 12px}
+ #comboBook[open]{gap:5px}
+ #comboBook p{font-size:12px}
+ #comboRows>*{font-size:13px;padding:5px 8px;gap:2px}
+}
+#roster button{overflow-wrap:anywhere}
+@media(min-width:761px){#roster{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-height:510px) and (orientation:landscape){#setup #roster{grid-template-columns:repeat(7,minmax(0,1fr))}}
+#comic>.langSwitch{right:3px;top:3px}
+#comic #sceneTag{max-width:70%}
+#comboBook header .langSwitch{padding:4px 7px}
+#comboBook header{gap:5px}
+@media(max-width:380px){#comboBook header button{min-width:33px;padding:4px}#comboBook h2{font-size:14px}}
+@media(max-width:365px){#setup #roster button:last-child{font-size:10px;letter-spacing:-.4px;padding-inline:0}}

@@ -83,3 +83,17 @@ button,.btn,nav a,select{touch-action:manipulation}
  #stars button{font-size:20px;min-width:44px;padding:4px}
 }
 #pause::before{content:"";display:inline-block;width:4px;height:.8em;border-inline:3px solid;margin-right:6px}
+
+nav.wrap{position:sticky;top:0;background:#111328;z-index:9}
+#language,.langSwitch{color:#fff9df;background:#1c2040;border:1px solid #777baa;min-width:42px;min-height:36px;line-height:1;padding:6px;font:bold 14px Arial;z-index:8}
+dialog:not(#comboBook)>.langSwitch{position:absolute;right:6px;top:6px;margin:0}
+#match:not([hidden])>.langSwitch{display:none}
+body:is(.gestures,.sharedRing) #match:not([hidden])>.langSwitch{display:block;position:absolute;right:max(5px,env(safe-area-inset-right));top:18.5%;min-height:32px}
+#hud .langSwitch{display:none}
+body.gestures #hud .langSwitch{display:inline-block}
+#speech #speechLabel,#finish #outcome,#intermission #result{display:block;padding-inline:32px}
+#speech #speaker[hidden]{display:none}
+@media(max-height:510px) and (orientation:landscape){
+ #hud .langSwitch,#match:not([hidden])>.langSwitch{display:block}
+ body:not(.gestures,.sharedRing) #match:not([hidden])>.langSwitch{position:fixed;right:6px;top:4px}
+}
