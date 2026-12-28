@@ -177,3 +177,24 @@ dialog:has(.podium:not([hidden])) button{padding:7px 10px}
  #setup .move{padding-block:0}
  #setup .courseCorner{padding:2px}
 }
+
+/* Reserve a column for the action buttons on the rotated mobile match surface. */
+body.gestures #match{
+ --fight-cap:clamp(44px,12.5vmin,58px);
+ --fight-strip:calc(3 * var(--fight-cap) + 30px + env(safe-area-inset-right,0px));
+ --arena-width:calc(100% - var(--fight-strip));
+}
+body.gestures #match #ring{
+ width:var(--arena-width)!important;height:calc(100% - 40px)!important;
+}
+body.gestures #match .line{right:var(--fight-strip)}
+body.gestures #match .fixedPad{--cap:var(--fight-cap)}
+body.gestures #match .fixedPad::before{
+ content:'';position:absolute;inset:0 0 0 auto;width:var(--fight-strip);
+ box-sizing:border-box;border-left:1px solid #6d639b;
+ background:linear-gradient(170deg,#29244a,#16132c);
+}
+body.gestures #match .retroFight{
+ right:calc(6px + env(safe-area-inset-right,0px));
+ bottom:10%;
+}
