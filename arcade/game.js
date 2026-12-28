@@ -309,7 +309,7 @@ function start(train=false){
 function end(label){
  if(label!=='Paused'){setBossMusic(false);setCourseNight(false)}
  if(!practicing&&label!=='Paused')metrics.finish()
- gestures.reset();paused=label==='Paused';active=false;keys={}
+ gestures.reset();paused=label==='Paused';active=false;keys={};p.buffer=0
  outcome.textContent=cast[hero][0]+' vs '+cast[rival][0]
  headline.textContent=L(paused?'Pause':p.hp<=0?'Fin de campagne':'À vous l’Élysée !',label);resume.hidden=!paused
  let key='best-v5-'+hero+'-'+rival,best=points
@@ -327,10 +327,11 @@ finish.oncancel=e=>{e.preventDefault();if(paused)resume.click()}
 pause.onclick=()=>{if(active)end('Paused')}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)end('Paused')})
 window.onblur=()=>{if(active)end('Paused')}
+const jumpBufferTime=.22,ledgeGraceTime=.13
 function press(code){
  if(code==='KeyP'){if(active)end('Paused');else if(paused)resume.click();return}
  if(!active)return
- if(!keys[code]&&['Space','KeyW','KeyZ','ArrowUp'].includes(code))p.buffer=.12
+ if(!keys[code]&&['Space','KeyW','KeyZ','ArrowUp'].includes(code))p.buffer=jumpBufferTime
  keys[code]=true
 }
 window.onkeydown=e=>{
@@ -351,8 +352,8 @@ function hurt(fall=false){
  p.shield=hero===4?2.1:1.08;p.vy=-125;p.vx=-p.dir*115
  if(fall){
   burst(p.x,p.y,'#ff3459')
-  p.x=checkpoint;p.y=floor;p.vx=p.vy=0;p.ride=null;p.ground=true;p.grace=.09;p.extra=1
-  keys={};shots=[]
+  p.x=checkpoint;p.y=floor;p.vx=p.vy=0;p.ride=null;p.ground=true;p.grace=ledgeGraceTime;p.extra=1
+  p.buffer=0;keys={};shots=[]
  }
 }
 // A single last stand on the third stomp. Local coordinates start at the palace gate.
@@ -494,12 +495,13 @@ function tick(dt){
  let dx=Number(!!(keys.ArrowRight||keys.KeyD))-Number(!!(keys.ArrowLeft||keys.KeyA||keys.KeyQ))
  if(dx)p.dir=dx
  p.vx+=(dx*(hero===3||hero===9?152:123)-p.vx)*Math.min(1,dt*(hero===7?52:19))
- p.shield-=dt;p.grace-=dt;p.buffer-=dt
+ p.shield-=dt;p.grace-=dt;p.buffer=Math.max(0,p.buffer-dt)
  const jumpHeld=gestures.jumpHeld()||keys.Space||keys.KeyZ||keys.KeyW||keys.ArrowUp
+ const canGroundJump=p.ground||p.grace>0
  const canDoubleJump=hero===0&&p.extra>0
  const heldDoubleJump=jumpHeld&&canDoubleJump&&!p.ground&&p.grace<=0&&p.vy>=0
- if((jumpHeld&&p.ground)||heldDoubleJump||(p.buffer>0&&(p.grace>0||canDoubleJump))){
-  if(p.grace<=0)p.extra--
+ if((jumpHeld&&p.ground)||heldDoubleJump||(p.buffer>0&&(canGroundJump||canDoubleJump))){
+  if(!canGroundJump)p.extra--
   beep(640,.11);p.buffer=p.grace=0;p.vy=hero===6||hero===10?-285:-249;p.ground=false
   burst(p.x,p.y,cast[hero][3])
  }
@@ -509,10 +511,10 @@ function tick(dt){
  if(hero===2&&jumpHeld)p.vy=Math.min(67,p.vy)
  p.y+=p.vy*dt;p.ground=false
  for(let [x,y,w] of blocks)if(p.x>x-4&&p.x<x+w+4&&prev<=y&&p.y>=y){
-  p.y=y;p.vy=0;p.ground=true;p.grace=.09;p.extra=1
+  p.y=y;p.vy=0;p.ground=true;p.grace=ledgeGraceTime;p.extra=1
  }
  for(const f of ferries)if(p.x>f.x-4&&p.x<f.x+f.w+4&&prev<=f.y&&p.y>=f.y){
-  p.y=f.y;p.vy=0;p.ground=true;p.grace=.09;p.extra=1;p.ride=f
+  p.y=f.y;p.vy=0;p.ground=true;p.grace=ledgeGraceTime;p.extra=1;p.ride=f
  }
  if(p.ground&&p.y===floor&&p.x<arena)checkpoint=Math.max(checkpoint,Math.floor(p.x/district)*district+25)
  const hit=traps.some(t=>{

@@ -197,3 +197,12 @@ body.gestures #match .retroFight{
 body.gestures #match .retroFight button{opacity:.77}
 body.gestures #match .retroFight button.pressed{opacity:1}
 body.gestures #match .retroFight .act6:disabled{opacity:.45}
+
+
+/* A larger runner jump cap helps catch quick taps while the other thumb steers. */
+#run .fixedPad .retroActions:not(.retroFight){
+ --cap:clamp(62px,17vmin,78px);
+ right:calc(max(var(--control-edge),env(safe-area-inset-right,0px)) + 8px);
+ bottom:max(10%,calc(env(safe-area-inset-bottom,0px) + 12px));
+}
+#run .fixedPad .act2{font-size:14px}
