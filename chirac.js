@@ -1,6 +1,6 @@
 'use strict'
 // A 46 × 50 puppet head. Fill each row on pixel centres, without blended edges.
-const [chiracHead,maskedHead]=(()=>{
+const [chiracHead,maskedHead,villepinHead]=(()=>{
  const canvas=document.createElement('canvas')
  canvas.width=46;canvas.height=50
  const ctx=canvas.getContext('2d')
@@ -94,6 +94,40 @@ const [chiracHead,maskedHead]=(()=>{
  fill(shade,10,33,13,34,24,34,30,32,25,36,16,37,12,36)
  fill(dark,10,33,17,34,25,33,31,31,28,34,20,35,13,35)
  dot(light,16,35,8)
- return [plain,canvas]
+ const masked=document.createElement('canvas')
+ masked.width=46;masked.height=50
+ masked.getContext('2d').drawImage(canvas,0,0)
+ ctx.clearRect(0,0,46,50)
+ // Villepin puppet, swept hair, long nose and lopsided grin.
+ const silver='#b3a9bd',grey='#62526a',white='#fff3ed'
+ fill(ink,3,17,6,8,5,5,12,2,27,0,36,2,41,6,41,12,45,16,43,24,39,28,36,35,33,42,27,48,18,48,12,43,9,36,7,30,3,26,1,20)
+ fill(grey,4,17,7,9,6,6,15,3,30,2,39,6,40,13,44,17,42,23,36,27,8,30,3,24)
+ fill(silver,4,17,8,9,6,6,13,3,28,1,36,3,40,7,36,9,43,17,41,22,37,23,31,10,22,13,12,10,7,28,3,23)
+ for(let j=0;j<6;j++){
+  const x=10+j*4
+  fill(white,x,5,x+5,3,x+2,6,22+j,11)
+ }
+ for(let j=0;j<3;j++){
+  fill('#e3d6dd',34,10+j*3,42,16+j*3,39,16+j*3)
+  fill('#ede0de',5,14+j*3,10,11+j*3,6,20+j*3)
+ }
+ fill(dark,9,24,13,9,23,12,33,9,38,24,34,39,27,47,19,47,12,41)
+ fill(shade,10,25,14,10,23,13,32,10,37,24,33,38,27,45,19,45,13,40)
+ fill(warm,12,24,15,11,23,13,31,11,35,24,31,37,26,43,19,43,14,38)
+ fill(rose,15,12,24,14,31,12,32,18,15,19)
+ dot(skin,17,16,12);dot(fold,18,18,10)
+ for(const x of [13,25]){
+  fill(fold,x,25,x+2,21,x+8,20,x+9,25,x+6,28,x+2,27)
+  fill(dark,x,23,x+4,20,x+9,21,x+4,22)
+  dot(white,x+2,23,5,2);dot('#5d522a',x+4,22,3,3);dot(white,x+5,22)
+  dot(skin,x+3,28,4)
+ }
+ fill(fold,21,23,24,22,28,32,23,35,20,32)
+ fill(skin,21,23,23,22,25,32,22,33)
+ fill(dark,14,36,15,32,20,29,16,34)
+ fill(fold,27,29,33,32,34,36,31,33)
+ fill(ink,15,37,26,36,32,34,29,39,23,41,19,40)
+ dot(white,20,39,7);dot(light,20,42,6)
+ return [plain,masked,canvas]
 })()
 const chiracPortrait=chiracHead.toDataURL()

@@ -9,12 +9,13 @@ if(simulation){
   url.searchParams.set('lang',e.data.arcadeLanguage)
   history.replaceState(null,'',url)
  })
- frame.title='Panique à l’Élysée !';frame.src='../?v=31&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
+ frame.title='Panique à l’Élysée !';frame.src='../?v=32&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
 }else document.querySelector('main').hidden=false
 
 let hero=0,rival=1,picking=false,active=false,paused=false,keys={},p,enemy,blocks,votes,mobs,shots,checkpoint,cam,clock,points,particles
 const portraits=originalIds
 function portrait(id){
+ if(id===6)return villepinHead.toDataURL()
  if(id===1)return chiracPortrait
  if(portraits[id]!=null&&portraits[id]!==26)return '../photos/'+portraits[id]+'.jpg'
  const prev=c,icon=document.createElement('canvas')
@@ -219,6 +220,7 @@ function buildRoute(){
  votes=votes.filter(v=>Math.abs(v.x-healing.x)>21||v.y<floor-30)
  votes=votes.filter(v=>!prizes.some(item=>Math.abs(item.x-v.x)<20&&Math.abs(item.y-v.y)<20))
  for(const t of traps)for(const v of votes)if(v.y>floor-30&&v.x>t.x-22&&v.x<t.x+t.width+22)v.y-=37
+ votes=votes.filter(v=>!blocks.some(([x,y,w])=>v.x>x-6&&v.x<x+w+6&&v.y>y-7&&v.y<y+20))
 }
 function trapHeight(t){
  const wave=Math.sin(clock*t.speed+t.phase)
@@ -685,7 +687,7 @@ function draw(){
    c.fillStyle=beam;c.beginPath();c.moveTo(x,32);c.lineTo(x-39,178);c.lineTo(x+44,178);c.fill()
   }
  }
- c.save();c.translate(-Math.round(cam),0)
+ c.save();c.translate(-Math.round(cam),Math.round(Math.max(0,64-p.y)))
  if(level===2){
   palace(arena+140,floor,rival)
  }else{
@@ -698,12 +700,6 @@ function draw(){
    box(x+8,floor-81,10,15,'#ffbe52')
   }
  }
- for(let x of [58,658]){
-  box(x-2,floor-67,4,67,ink)
-  box(x-19,floor-69,38,39,ink)
-  box(x-17,floor-67,34,35,cast[hero][3])
-  sprite(hero,x,floor-37)
- }
  for(let [x,y,w] of blocks)platform(x,y,w,y===floor?30:14,rival)
  drawHazards()
  for(let x of [625]){
@@ -715,6 +711,7 @@ function draw(){
   box(v.x-4,y-5,9,11,ink);box(v.x-3,y-4,7,9,'#ffdc66');box(v.x-2,y,2,2,ink);box(v.x,y-2,2,3,ink)
  }
  drawPrizes()
+ drawRouteArrows()
  if(!healing.used)healthIcon(healing.x,floor,hero)
  for(const m of mobs)if(!m.dead){
   foe(m.x,m.y,m.kind,clock)

@@ -6,7 +6,7 @@ let pickingCandidate=true
 let state=startRace(9),lobby=true,filter=-1,armed=false,response=null
 const pct=n=>isEnglish?n.toFixed(2)+"%":n.toFixed(2).replace('.',',')+' %'
 const sign=n=>n>0?'+'+n:String(n)
-const photo=i=>i===26?L("<span class=\"portrait bill\">PAYÉ</span>","<span class=\"portrait bill\">PAID</span>"):`<img class="portrait" src="${i===5?chiracPortrait:'photos/'+i+'.jpg'}"  alt="">`
+const photo=i=>i===26?L("<span class=\"portrait bill\">PAYÉ</span>","<span class=\"portrait bill\">PAID</span>"):`<img class="portrait" src="${i===5?chiracPortrait:i===9?villepinHead.toDataURL():'photos/'+i+'.jpg'}"  alt="">`
 const player=()=>state.player
 const qualified=()=>state.finalists.includes(player())
 const score=i=>sum(state.votes[i])
@@ -33,7 +33,7 @@ function polls(){
  const groups=breakdown()
  const value=i=>filter<0?score(i):filter<6?state.votes[i][filter]*100/weights[filter]:groups.share(i,filter-6)
  if(filter!==-1)rows.sort((a,b)=>value(b.id)-value(a.id))
- return `<aside><h2>${state.finalists.length?L("Premier tour","First round"):L("Intentions de vote","Voting intentions")}</h2>
+ return `<aside>${!lobby&&['first','debate'].includes(state.phase)?`<button data-do="backToTurn">↑ ${L('Retour','Back')}</button>`:''}<h2>${state.finalists.length?L("Premier tour","First round"):L("Intentions de vote","Voting intentions")}</h2>
  <select id="filter" aria-label="${L('Électorat','Voters')}"><option value="-1">${L("France entière","Nationwide")}</option><optgroup label="${L("Sexe et âge · simulation","Gender and age · simulated")}">${textGroups().map((n,g)=>`<option value="${6+g}" ${filter===6+g?'selected':''}>${n}</option>`).join('')}</optgroup><optgroup label="Factions">${textFactions().map((n,i)=>`<option value="${i}" ${filter===i?'selected':''}>${n} · ${weights[i]}${L(" % du vote","% of voters")}</option>`).join('')}</optgroup></select>
  <small class="hoverHelp">${L("Survolez un nom pour voir les factions.","Hover over a name to see factions.")}</small>
  <div class="list">${rows.map(({id},i)=>`<button data-person="${id}" class="row ${id===player()?'mine':''}" style="--fill:${value(id)}%"><span>${i+1}</span>${photo(id)}<b>${names[id]}</b><strong>${pct(value(id))}</strong></button>`).join('')}</div>
@@ -56,7 +56,7 @@ function finalRound(){
 function launchFinal(fight){
  if(!marathon||state.phase!=='between'||!qualified())return
  const ids=[player(),state.finalists.find(i=>i!==player())]
- window.top.location.href=new URL('arcade/',location.href).href+(fight?'fight.html?controls=dock1&v=30':'play.html?game=course&controls=hold&v=30')+'&lang='+L('fr','en')+'#final='+ids.join(',')
+ window.top.location.href=new URL('arcade/',location.href).href+(fight?'fight.html?controls=dock1&v=32':'play.html?game=course&controls=hold&v=32')+'&lang='+L('fr','en')+'#final='+ids.join(',')
 }
 function roster(){
  return `<section class="roster"><div class="label">${L('Présidentielle 2027 · 27 candidats','2027 election · 27 candidates')}</div>
@@ -159,6 +159,11 @@ function meeting(){
  ${expert?`<div class="blind">★ EXPERT · ${L('Effets masqués','Faction previews off')}</div>`:`<div id="effects">${preview(response)}</div>`}
  ${riskControls()}<div class="actions"><button data-do="power" aria-pressed="${armed}" ${state.used.includes(i)?'disabled':''}>★ ${powerName(i)}${state.used.includes(i)?L(' · utilisé',' · used'):armed?L(' · activé',' · active'):`<span class="usage">${L(' · 1 usage',' · one use')}</span>`}</button>
  <button class="primary" data-do="next" ${response===null?'disabled':''}>${debate?L("Dépouiller","Count votes"):smearTarget===null?L("Répondre","Confirm answer"):L("Répondre et attaquer","Answer & attack")} →</button></div>
+ <div class="turnLinks">
+ <button data-do="polls">${L('Classement','Standings')} ↓</button>
+ <button data-do="ability">${L('Bonus','Bonuses')}</button>
+ ${state.log.length?`<button data-do="journal">${L('Journal','Log')}</button>`:''}
+ </div>
  ${passive(i)}<button class="link" data-do="ability">${L("Effet du pouvoir","What does this power do?")}</button> ${previous()}`
 }
 const publicGame='https://gregoirecampos99.github.io/panique-elysee/'
@@ -348,6 +353,14 @@ function beginChallenge(){
 }
 const commands={
  sneak(){launchFinal(false)},fight(){launchFinal(true)},
+ polls(){
+  board.querySelector('aside').scrollIntoView({block:'start'})
+  board.querySelector('#filter').focus({preventScroll:true})
+ },
+ backToTurn(){
+  board.querySelector('[data-do=stats]').focus({preventScroll:true})
+  window.scrollTo(0,0)
+ },
  stats(){
   statsOpen=!statsOpen
   board.querySelector('[data-do=stats]').setAttribute('aria-expanded',String(statsOpen))

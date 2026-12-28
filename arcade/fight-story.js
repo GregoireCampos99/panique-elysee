@@ -3,8 +3,8 @@
 // and a personal jab with a comeback. Mix the two profiles for each matchup.
 const scripts=[
  [
-  ['Je voulais diviser le pays en deux camps.','I wanted to split the country into two camps.'],
-  ['J’ai donc pris la tête des deux.','So I took charge of both.'],
+  ['Vous vouliez du concret ?','You wanted something concrete?'],
+  ['Je vais vous montrer le projet. De très près.','Let me show you the project. Up close.'],
   ['J’ai dissous pour y voir plus clair.','I called a snap election for clarity.'],
   ['Ta dissolution a surtout rendu ta majorité invisible.','Your snap election made your majority disappear.'],
   ['Après ta dissolution, tu vois une majorité, toi ?','See a majority after that snap election?'],
@@ -19,8 +19,8 @@ const scripts=[
  ],[
   ["Mon ennemi, c’est la finance !", "My enemy is finance!"],
   ["Je l’ai attaquée par la gauche. On s’est retrouvés au centre.", "I came at it from the left. We met in the middle."],
-  ["J’ai tenu tête aux banques !", "I stood up to the banks!"],
-  ["Puis tu as gouverné au centre. Elles ont pu se rasseoir.", "Then you governed from the centre. They sat back down."],
+  ["J’ai semé la finance !", "I shook off the banks!"],
+  ["En Vespa ? C’est elle qui paie les mensualités.", "On a Vespa? They financed it."],
   ["Pourquoi tout le monde t’appelle Flamby ?", "Why do they call you Flamby, like the pudding?"],
   ["J’avais la gauche bien moulée. Qui a tiré la languette ?", "I had the left in perfect shape. Who pulled the tab?"]
  ],[
@@ -45,8 +45,8 @@ const scripts=[
   ['Ça fait quoi de finir deuxième dans un couple de deux candidats ?','How does it feel to come second in a two-candidate household?'],
   ['Sarah n’est même pas candidate ! C’est ça qui m’inquiète.','Sarah isn’t even running! That’s what worries me.']
  ],[
-  ["Une sirène et je revois les banlieues en feu.", "One siren and I’m back in the riots."],
-  ["Ouf… C’est juste la sonnerie de Sciences Po.", "Phew. It’s just the bell at Sciences Po."],
+  ["J’ai réclamé l’immunité diplomatique.", "I asked for diplomatic immunity."],
+  ["On m’a rappelé que le CPE, c’était en France.", "They reminded me the CPE was domestic policy."],
   ["Les jeunes de gauche adorent ma géopolitique.", "Young leftists love my geopolitics."],
   ["Ton CPE les avait déjà réunis. Dans la rue.", "Your jobs bill brought them together. In the streets."],
   ["Entre ta dissolution et ton CPE…", "Between your snap election and that jobs bill…"],
@@ -216,7 +216,7 @@ function showComic(finale,done){
    drawNemesis(nemesis(selection[0]).art,280,145,4)
   }
   use($('portrait'),160,160)
-  if(id===1)c.drawImage(chiracHead,18,3,124,135)
+  if(id===1||id===6)c.drawImage(id===1?chiracHead:villepinHead,18,3,124,135)
   else sprite(id,80,137,page%2?4.3:3.9,0,side?-1:1)
   c=prev
   panelSound(id,side)

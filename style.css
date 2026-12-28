@@ -689,3 +689,22 @@ img.portrait[src^="data:image/png"]{image-rendering:pixelated;background:#aedbc2
  #board .number{justify-content:center}
  #board #effects small{margin:2px}
 }
+
+.turnLinks,[data-do=backToTurn]{display:none}
+@media(max-width:600px),(orientation:landscape) and (max-height:510px){
+ #board section:has(.answers)>.turnLinks{display:flex;grid-column:1/-1;gap:5px;margin-top:6px}
+ .turnLinks button{flex:1;min-height:44px;font:700 13px Arial;padding:5px;background:var(--paper);color:var(--campaign);box-shadow:1px 1px var(--campaign)}
+ .turnLinks~.passive,.turnLinks~[data-do=ability],.turnLinks~.previous button{display:none}
+ .turnLinks~.previous{padding:4px;font-size:13px}
+ #board aside{scroll-margin-top:60px}
+ #board [data-do=backToTurn]{display:block;width:100%;margin:0 auto 18px;min-height:44px}
+ #board .trail .trend{min-height:44px}
+ #board .answers button{touch-action:manipulation}
+}
+@media(max-height:680px) and (orientation:portrait){
+ #board .answers button{padding:4px 6px}
+ #board .impactRow{padding-block:1px}
+ #board #effects small{margin:2px auto}
+ #board .actions{padding-top:2px}
+ #board .risk small{font-size:11px}
+}

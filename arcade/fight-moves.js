@@ -2,9 +2,9 @@
 // Each fighter has a launcher, a Super finisher and a distinct projectile.
 // Speed stays within a range that can be cleared by one jump across the ring.
 const signatures=[
- ['Ascenseur social','Social lift','Start-up nation','Unicorn rush','unicorn',990,224],
+ ['C’est notre projet !','This is our project!','Start-up nation','Unicorn rush','unicorn',990,224],
  ['Mangez des pommes','Mangez des pommes','Tempête du verger','Orchard storm','apple',960,245],
- ['Coup de foudre','Thunderstruck','Alerte orange','Storm warning','storm',1070,212],
+ ['Flan renversé','Flying flan','Alerte orange','Storm warning','storm',1070,212],
  ['Jet privé','Private jet','Kärcher turbo','Turbo wash','jet',1100,218],
  ['Patte de velours','Velvet paw','Meute féline','Cat stampede','cat',1040,236],
  ['Révision express','Pop quiz','Cours magistral','History lesson','book',974,220],

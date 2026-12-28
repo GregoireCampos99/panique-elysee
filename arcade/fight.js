@@ -6,18 +6,18 @@ const names=['Macron','Chirac','Hollande','Sarkozy','Le Pen','Zemmour','de Ville
 const kits=[
  [['Pivot','Pivot',65,7,.12,8],['Contrepoids','Counterweight',79,15,.32,17],['For sure','For sure']],
  [['Pépin','Pip',64,8,.115,9],['Coup de cidre','Cider smash',73,19,.345,20],['Super Menteur','Super Menteur']],
- [['Baleine','Umbrella rib',74,6,.11,4],['Parapluie','Canopy pop',90,15,.36,6],['Déluge','Cloudburst']],
+ [['Baleine','Umbrella rib',74,6,.11,4],['Parapluie','Canopy pop',90,15,.36,6],['Vespa express','Vespa express']],
  [['Jet court','Quick spray',75,6,.135,3],['Haute pression','Power wash',100,14,.4,0],['Grand nettoyage','Jet stream']],
  [['Griffe','Claw',55,7,.095,11],['Bond félin','Cat leap',62,15,.335,38],['Neuf vies','Nine lives']],
  [['Pique','Barb',58,8,.13,11],['Coup de gueule','Outburst',82,17,.35,9],['Polémique','Uproar']],
- [['Diplomatie','Diplomacy',78,6,.13,2],['Veto','Veto',88,16,.37,10],['Pont aérien','Airlift']],
+ [['Diplomatie','Diplomacy',78,6,.13,2],['Veto','Veto',88,16,.37,10],['Immunité diplomatique','Diplomatic immunity']],
  [['Manchette','Headline',68,7,.12,5],['Édition spéciale','Extra edition',74,16,.34,20],['Flash info','News flash']],
  [['Faucille','Sickle',64,8,.125,9],['Marteau','Hammer',75,21,.39,20],['Séisme social','Shockwave']]
 ]
 // One low pass per Super. Keep each fighter's damage close to the
 // previous full volley. A stationary target loses exactly one segment.
 const superDamage=[26,22,29,25,30,32,28,28,30,27,28,28,27,29]
-const superWind=.29
+const superWind=.29,grabRange=84
 names.push('Hallyday','Dion','Royal','Riner','Glucksmann')
 kits.push([['Accord','Chord',68,7,.115,7],['Solo','Solo',82,17,.34,12],['Mur du son','Sound wall']],
  [['Vibrato','Vibrato',73,6,.11,5],['Crescendo','Crescendo',88,16,.36,9],['Note de cristal','Crystal note']],
@@ -345,7 +345,7 @@ ring.addEventListener('wheel',e=>{
 // spacing and a different willingness to commit to a heavy attack.
 const tactics=[
  [62,235,.38],[46,320,.49],[62,340,.34],[88,193,.43],[45,250,.29],
- [40,118,.53],[104,275,.34],[65,264,.38],[52,290,.51]
+ [40,118,.53],[36,78,.34],[65,264,.38],[52,290,.51]
 ]
 tactics.push([42,260,.44],[55,300,.37],[58,275,.43],[42,225,.49],[62,295,.39])
 function plan(a,b){
@@ -426,8 +426,27 @@ function input(a,b,dt){
  const blocking=held[keys[3]]||!a.i&&mouse.guard>0
  return {...cmd,dir,jump:cmd.jump||held[keys[2]],guard:blocking&&!cmd.keyboardMotion||cmd.guard&&!cmd.motion}
 }
+function tossStep(a,dt){
+ const v=a.toss
+ v.time+=dt
+ const t=Math.min(1,v.time/.56)
+ a.x=v.from+(v.to-v.from)*t
+ a.y=ground-79*4*t*(1-t)
+ if(t===1){a.toss=null;a.stun=.08;beep(85,.1)}
+}
+function grab(o,b){
+ const a=o.owner,distance=(b.x-a.x)*a.f
+ if(distance<0||distance>grabRange||b.y<=ground-30||b.move?.flight||b.toss)return
+ hit(o,b)
+ if(b.guard||b.target)return
+ b.move=null;b.vy=0
+ // Throw forward when there's no space behind Villepin.
+ const dir=(a.f>0?a.x-28:452-a.x)<75?a.f:-a.f
+ b.toss={from:b.x,to:Math.min(452,Math.max(28,a.x+dir*146)),time:0}
+}
 function act(a,b,cmd,dt){
  a.stun-=dt;a.flash-=dt;a.guard=false;a.walk=0
+ if(a.toss){tossStep(a,dt);return}
  // Keep short taps through a landing or the tail of normal attack recovery.
  if(!solo||a.i===0){
   // Keep a jump tapped just before hit-stun or recovery ends.
@@ -487,7 +506,7 @@ function act(a,b,cmd,dt){
     a.repeat=n===a.lastAttack&&elapsed-a.lastTime<1.4?a.repeat+1:1
     a.lastAttack=n;a.lastTime=elapsed
     a.move={n,motion,link,reach,damage,wind,travel,linkedAt,t:0,sent:false}
-    if(n===2&&a.id===1){
+    if(n===2&&(a.id===1||a.id===2)){
      // Transform immediately. Even an airborne activation dives into the same low lane.
      a.move.flight=true
      a.move.startY=a.y
@@ -517,11 +536,16 @@ function release(a,m){
   objects.push({...shot,type:'strike',x:a.x+a.f*w/2,y:a.y-(m.n?26:23),w,h:m.n?36:22,damage:m.damage,life:.105})
   return
  }
+ if(a.id===6){
+  // Resolve after both fighters move, with the same dodge window on either side.
+  objects.push({...shot,type:'grab',x:a.x,y:ground,damage:superDamage[6],life:0})
+  return
+ }
  // A jump clears this lane from ~0.07 to 0.76 s. Even at opposite
  // walls the back edge passes by 0.75 s, including the wind-up.
  // Super Menteur carries his hitbox all the way to the wall, even on a block.
  objects.push({...shot,type:m.flight?'flight':'super',x:a.x+(m.flight?0:a.f*16),y:ground-12,vx:signature(a.id).speed*a.f,
-  w:48,h:20,damage:superDamage[a.id],life:.52})
+  w:64,h:20,damage:superDamage[a.id],life:.52})
 }
 function chargeSuper(fighter,points){
  if(fighter.target||fighter.charge===cost)return
@@ -634,6 +658,7 @@ function step(dt){
   // Finish a winning pass during the KO without reopening combat.
   for(const o of objects)if(o.type==='flight')advanceShot(o,dt)
   objects=objects.filter(keepShot)
+  for(const v of fighters)if(v.toss)tossStep(v,dt)
   knockout-=dt
   if(knockout<=0){
    if(nightmare){nightmare=null;story(true)}
@@ -651,15 +676,17 @@ function step(dt){
  // Move both flyers before testing hits so simultaneous Supers are symmetric.
  for(const o of objects)advanceShot(o,dt)
  const gap=Math.abs(a.x-b.x)
- if(!a.move?.flight&&!b.move?.flight&&gap<35&&Math.abs(a.y-b.y)<43){
+ if(!a.toss&&!b.toss&&!a.move?.flight&&!b.move?.flight&&gap<35&&Math.abs(a.y-b.y)<43){
   const push=(35-gap)/2*(a.x<=b.x?1:-1)
   if(b.target)a.x-=2*push
   else{a.x-=push;b.x+=push}
  }
  for(const o of objects){
   const target=fighters[1-o.owner.i]
-  if(!target.move?.flight&&!o.spent&&Math.abs(o.x-target.x)<o.w/2+16&&Math.abs(o.y-target.y+22)<o.h/2+21){
-   hit(o,target);o.spent=true
+  if(o.type==='grab'){grab(o,target);continue}
+  if(!o.spent&&Math.abs(o.x-target.x)<o.w/2+16&&Math.abs(o.y-target.y+22)<o.h/2+21){
+   if(!target.toss&&!target.move?.flight)hit(o,target)
+   o.spent=true
    if(o.type==='super')o.life=o.age
   }
  }
@@ -673,7 +700,7 @@ function step(dt){
  }else if(nightmare){
   if(!b.hp)knockout=.65
  }else if(a.hp===0||b.hp===0||time<=0){
-  if(bursts.some(fx=>['blast','launch','stampede'].includes(fx.kind)&&fx.age<.42))knockout=objects.some(o=>o.type==='flight') ? .55 : .42
+  if(bursts.some(fx=>['blast','launch','stampede'].includes(fx.kind)&&fx.age<.42))knockout=fighters.some(v=>v.toss||v.move?.flight) ? .64 : .42
   else finishRound()
  }
 }
@@ -780,21 +807,39 @@ function paint(){
   const swing=m?Math.min(1,m.t/m.wind):0
   const lean=m?(m.sent?6:-4)*swing*a.f:0
   if(m?.flight){
-   drawSuperMenteur(a,m)
+   if(a.id===2)drawVespa(a,m)
+   else drawSuperMenteur(a,m)
    c.restore()
    continue
   }
   if(m?.motion)motionTrail(a,m)
+  if(a.id===0&&m?.n===1&&m.sent&&a.finish===signature(0).launch){
+   const slam=Math.max(0,1-(m.t-m.wind)/.26)
+   c.translate(x,y);c.scale(1+.2*slam,1-.38*slam);c.translate(-x,-y)
+  }
+  if(m?.n===2&&a.id===6&&m.t<m.wind+.17){
+   const hand=a.f*Math.min(grabRange,Math.abs(fighters[1-a.i].x-x))*Math.min(1,m.t/m.wind)
+   box(x+Math.min(hand,0),y-22,Math.abs(hand),9,ink)
+   box(x+Math.min(hand,0),y-20,Math.abs(hand),5,'#b0abfc')
+   disc(x+hand,y-18,9,ink);disc(x+hand,y-18,7,'#feb897')
+   box(x+hand-4,y-23,9,2,cream)
+  }
   if(a.guard||m?.n===2){
    c.beginPath();c.arc(x,y-25,33,0,Math.PI*2);c.strokeStyle=a.guard?k:'#ffcd55';c.lineWidth=2;c.stroke()
   }
   if(a.flash>0)c.filter='brightness(2.5)'
   const stride=a.walk?Math.round(Math.sin(elapsed*30)):0
-  if(a.target)drawNemesis(a.target.art,x,y,2)
+  if(a.toss){
+   const t=a.toss.time/.56
+   c.save();c.translate(x,y-26)
+   if(!reducedMotion.matches)c.rotate(t*Math.PI*2*Math.sign(a.toss.to-a.toss.from))
+   sprite(a.id,0,26,2)
+   c.restore()
+  }else if(a.target)drawNemesis(a.target.art,x,y,2)
   else{c.save();c.translate(x+lean,y);c.scale(.81,1);sprite(a.id,0,0,2.2,stride,a.f);c.restore()}
   c.filter='none'
   if(a.guard)box(x+a.f*23,y-43,4,38,k)
-  const namedEffect=a.id===1&&m?.n===2||m?.sent&&a.finish&&elapsed-a.lastHit<.4
+  const namedEffect=m?.n===2||m?.sent&&a.finish&&elapsed-a.lastHit<.4
   if(!namedEffect&&(m||a.guard)&&y*projection>hudHeight+62){
    const label=m?.motion?.code?L(...m.motion.name):m?.motion==='dash'?L('Percée','Dash'):m?.motion==='sweep'?L('Balayage','Sweep'):m?moveName(a.id,m.n):L('Garde','Block')
    const width=label.length*6+10,bx=Math.max(width/2,Math.min(480-width/2,x))

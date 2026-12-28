@@ -65,6 +65,13 @@ function aviators(x,y,scale,t){
 // The stripe is the warning. Only the projectile can do damage.
 function superLane(a,t){
  const dir=a.f,color=cast[a.id][3]
+ if(a.id===6){
+  c.save();c.translate(a.x,ground);c.scale(dir,1)
+  c.globalAlpha=.25+t*.4;box(0,-30,grabRange,30,'#ff5739')
+  c.globalAlpha=1;box(grabRange-2,-32,3,32,'#ffdf57')
+  for(let i=0;i<grabRange;i+=10)box(i,-3,6,3,cream)
+  c.restore();return
+ }
  c.save();c.translate(a.x,ground-12);c.scale(dir,1)
  c.globalAlpha=.18+.18*t
  box(0,-10,480,20,color)
@@ -75,7 +82,7 @@ function superLane(a,t){
  }
  c.restore()
  if(a.id===0)aviators(a.x+16*dir,ground-12,1,t)
- else if(a.id!==1)token(a.id,a.x+16*dir,ground-12,dir,1,t)
+ else if(!a.move.flight)token(a.id,a.x+16*dir,ground-12,dir,1,t)
 }
 function drawSuperShot(o){
  const dir=Math.sign(o.vx),id=o.owner.id
@@ -86,7 +93,10 @@ function drawSuperShot(o){
   box(-len,j*3-7,len,2,j===2?cream:cast[id][3])
  }
  c.restore()
- c.save();c.translate(o.x,o.y);c.scale(1.5,1)
+ c.save();c.translate(o.x,o.y)
+ c.fillStyle='#ffb52b88';c.strokeStyle='#fff6b0';c.lineWidth=2
+ c.beginPath();c.ellipse(0,0,32,11,0,0,2*Math.PI);c.fill();c.stroke()
+ c.scale(2,1)
  if(id===0)aviators(0,0,1,o.age*2)
  else token(id,0,0,dir,1,o.age*3)
  c.restore()
@@ -200,4 +210,27 @@ function drawBursts(front){
   if(fx.kind==='launch'&&!front)drawLauncher(fx,fx.age/fx.life)
   if(fx.kind==='blast'&&front)blast(fx,fx.age/fx.life)
  }
+}
+
+function drawVespa(a,m){
+ const red='#f53448',chrome='#bdfaff'
+ c.save();c.translate(a.x,a.y);c.scale(a.f,1)
+ const start=Math.min(1,m.t/m.wind)
+ if(m.sent){
+  for(let i=0;i<5;i++)box(-80+i*6,-6-i*4,48,2,i%2?chrome:'#ffdf57')
+  for(let i=0;i<3;i++)disc(-38-i*12,-5-i*3,5-i,cream)
+ }
+ c.save();c.translate(0,26*(1-start))
+ for(const x of [-20,21]){
+  disc(x,-8,9,ink);disc(x,-8,5,chrome);disc(x,-8,3,'#65678b')
+ }
+ hudShape([[-32,-11],[-29,-21],[-20,-26],[-6,-25],[1,-13],[12,-13],[16,-32],[22,-32],[20,-18],[31,-15],[32,-11],[18,-12],[14,-7],[-5,-7],[-13,-14],[-25,-15]],red,ink)
+ box(-24,-27,24,5,ink);box(-23,-20,12,2,'#ffb985')
+ box(15,-38,3,9,chrome);box(5,-39,18,4,ink)
+ disc(22,-36,5,ink);disc(23,-36,4,'#fff388')
+ if(m.sent)hudShape([[26,-39],[49,-45],[49,-27],[26,-33]],'#fff29480')
+ c.restore()
+ const hop=reducedMotion.matches?0:Math.sin(start*Math.PI)*23
+ sprite(2,-8,-21*start-hop,1.4)
+ c.restore()
 }

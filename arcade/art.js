@@ -100,6 +100,12 @@ function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
   const foot=d*4+step*d
   rect(foot-2,-6,3,5,ink);panel(foot-2,-3-(step*d>0?1:0),5,2,a)
  }
+ if(id===6){
+  panel(-7,-12,15,8,'#716c92')
+  rect(-3,-11,7,6,white);rect(0,-10,2,6,'#b0abfc')
+  c.drawImage(villepinHead,-11,-31-Math.abs(step),23,23)
+  c.restore();return
+ }
  if(id>=9){
   if(cast[id].badge){
    panel(-9,-20,18,16,a);panel(-6,-25,12,6,white)
@@ -197,13 +203,6 @@ function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
   rect(-3,-11,7,2,ink);rect(-2,-11,5,1,white)
   rect(11,-22,2,6,red);rect(11,-15,2,2,red)
   disc(-11,-19-step,2,white);disc(-13,-22-step,2,white)
- }else if(id===6){
-  panel(-7,-14,14,10,'#288597');panel(-4,-17,8,3,a)
-  for(let j=0;j<11;j++){
-   const w=j<4?j+2:12-j
-   rect(8-j,-24+j,w+2,2,ink);rect(9-j,-24+j,w,1,j%3?white:a)
-  }
-  rect(-6,-8,2,2,white)
  }else if(id===7){
   // Folded broadsheet, red masthead, front-page photograph and columns.
   panel(-7,-20,18,16,'#a2afbf')
@@ -240,11 +239,11 @@ function sprite(id,x,y,s=1,step=0,dir=1,boss=false){
   emblem.forEach((row,j)=>{for(let i=0;i<row.length;i++)if(row[i]==='#')rect(i-9,j-22,1,1,yellow)})
   c.restore()
  }
- if(id<4||id===6)for(let u of [-2,3]){rect(u-1,-13,4,4,ink);rect(u,-13,2,2,white)}
+ if(id<4)for(let u of [-2,3]){rect(u-1,-13,4,4,ink);rect(u,-13,2,2,white)}
  if(boss){
   rect(-7,-27,15,4,ink);rect(-6,-26,13,2,gold)
   for(let i=-6;i<=6;i+=6)rect(i,-29,2,4,gold)
-  if(id<4||id===6){rect(-4,-15,4,1,ink);rect(4,-15,4,1,ink)}
+  if(id<4){rect(-4,-15,4,1,ink);rect(4,-15,4,1,ink)}
  }
  c.restore()
 }

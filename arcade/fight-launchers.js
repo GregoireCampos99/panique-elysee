@@ -19,31 +19,21 @@ const {drawLauncher,drawSuperMenteur}=(()=>{
  function sparkle(x,y,t){
   twinkle(x,y,Math.round(3+2*Math.sin(10*t+x)),white)
  }
- function lift(t){
-  // Open the sliding doors and raise the car in its shaft.
-  const rise=Math.round(32*ease((t-.065)*2.6)),gap=Math.round(23*ease(t*4))
+ function project(t,dir){
+  const shock=ease(t*2.4)
   for(const side of [-1,1]){
-   box(side*32-2,-127,4,127,ink)
-   box(side*32,-127,1,127,gold)
-   for(let j=0;j<9;j++)box(side*32-3,-118+j*14,7,2,'#7087ac')
+   for(let i=0;i<6;i++){
+    const x=side*(10+i*15)*shock
+    box(x,-5,12,4,i%2?gold:white)
+    box(x,-10-36*Math.sin(t*3.14)*(1-i/7),6,7,i%2?gold:ink)
+   }
+   path([[0,-2],[side*22,-12],[side*35,-9],[side*61*shock,-40]],gold,3)
   }
-  c.save();c.translate(0,7-rise)
-  panel(-36,-81,72,82,gold)
-  panel(-30,-76,60,73,'#172956')
-  for(let j=0;j<7;j++)box(-27+j*9,-72,2,66,'#344577')
-  for(const side of [-1,1]){
-   c.save();c.scale(side,1)
-   box(gap,-75,29-gap,71,'#94bddd')
-   box(gap,-75,3,71,white);box(26,-75,3,71,'#5576ac')
-   box(32,-46,3,18,ink);box(32,-43,3,4,cyan)
-   c.restore()
-  }
-  panel(-16,-98,32,16,'#112149')
-  hudShape([[-13,-88],[-8,-94],[-3,-88]],cyan)
-  box(-10,-88,4,4,cyan)
-  textAt(String(1+Math.floor(clamp(t*1.7)*6)),6,-86,12,gold)
-  panel(-39,-4,78,6,gold);box(-36,-4,72,2,white)
-  sparkle(36,-80,t);c.restore()
+  c.save()
+  c.translate(Math.max(-136,Math.min(136,-dir*38)), -94)
+  hudShape([[-64,-16],[66,-16],[66,10],[12,10],[-6,22],[-4,10],[-64,10]],white,ink)
+  hudType('C’EST NOTRE PROJET !',0,2,12,ink,'center',122)
+  c.restore()
  }
  // The tree sprouts under the launched rival. Falling apples are decorative.
  function drawOrchard(t,dir){
@@ -147,22 +137,20 @@ const {drawLauncher,drawSuperMenteur}=(()=>{
   sparkle(22,0,t)
   c.restore()
  }
- function thunder(t){
-  for(let i=-2;i<=2;i++){
-   const y=-100+(i%2)*6
-   disc(i*15,y,17,ink);disc(i*15,y-2,15,'#785dc4');disc(i*15,y-7,9,'#b79dff')
+ function flan(t){
+  const rise=ease(t*5),squash=Math.sin(18*t)*(1-t)
+  c.save();c.translate(0,28-34*rise)
+  c.scale(1-.15*squash,1+.22*squash)
+  panel(-43,-7,86,7,white)
+  hudShape([[-37,-8],[-25,-54],[25,-54],[37,-8]],'#ffdc64',ink)
+  box(-25,-43,6,32,'#fff4a6')
+  hudShape([[-29,-39],[-25,-55],[25,-55],[30,-39],[20,-39],[16,-25],[11,-39],[-9,-39],[-13,-31],[-18,-39]],'#ad4520')
+  box(-22,-52,40,4,'#ff9552')
+  for(const d of [-1,1]){
+   disc(d*11,-25,3,ink)
+   for(let j=0;j<4;j++)disc(d*(31+18*t+j*7),-28-(j+1)*16*Math.sin(t*3.14),3,j%2?gold:'#bd5621')
   }
-  for(let j=0;j<12;j++)box(rand(j)*117-56,-90+(rand(j+5)*86+t*180)%86,2,8,cyan)
-  for(const side of [-1,1]){
-   const x=side*28
-   const bolt=[[x,-100],[x+side*15,-72],[x,-72],[x+side*18,-43],[x+side*4,-43],[x,-9]]
-   path(bolt,'#6942e2',12);path(bolt,gold,7);path(bolt,white,3)
-  }
-  for(let i=0;i<6;i++){
-   const x=(i%2?1:-1)*(48+9*Math.cos(i+t*6)),y=-97*clamp(t*1.4-i*.06)
-   disc(x-3,y,4,red);disc(x+3,y,4,red)
-   hudShape([[x-7,y],[x+7,y],[x,y+9]],red)
-  }
+  c.restore()
  }
  function privateJet(t){
   const u=ease(t*1.12)
@@ -397,11 +385,12 @@ const {drawLauncher,drawSuperMenteur}=(()=>{
    twinkle(68*Math.cos(a),-67*rise+49*Math.sin(a),6,gold)
   }
  }
- const scenes=[lift,drawOrchard,thunder,privateJet,paw,exam,veto,carpet,uprising,ignition,highNote,rampart,tatami,euro]
+ const scenes=[project,drawOrchard,flan,privateJet,paw,exam,veto,carpet,uprising,ignition,highNote,rampart,tatami,euro]
  function drawLauncher(fx,progress){
   const t=reducedMotion.matches ? .46 : progress
   c.save()
-  if(fx.id===1)c.translate(Math.max(84,Math.min(380,fx.x)),ground)
+  if(fx.id===0)c.translate(Math.max(106,Math.min(374,fx.x)),ground)
+  else if(fx.id===1)c.translate(Math.max(84,Math.min(380,fx.x)),ground)
   else c.translate(Math.max(45,Math.min(435,fx.x)),Math.max(152,Math.min(ground,fx.y+26)))
   c.globalAlpha=Math.min(1,progress*13,(1-progress)*4)
   // Keep lettering upright even when the move comes from the right.

@@ -42,7 +42,7 @@ function cornerHud(a){
  c.clip()
  for(let j=0;j<7;j++)box(4,6+j*5,40,2,'#ffffff19')
  if(a.target)drawNemesis(a.target.art,24,42,1.32)
- else if(a.id===1)c.drawImage(chiracHead,7,3,33,36)
+ else if(a.id===1||a.id===6)c.drawImage(a.id===1?chiracHead:villepinHead,7,3,33,36)
  else sprite(a.id,24,43,1.49)
  c.restore()
  const align=i?'right':'left'
@@ -60,6 +60,11 @@ function drawFightHud(compact,mobile,h){
  hudType(practicing?L('ESSAI','DRILL'):nightmare?L('RÊVE','DREAM'):'K.O.',240,12,9,'#ffc755')
  hudType(timer,240,32,23,timer<=10?'#ff6073':'#fff7da')
  if(knockout)return
+ for(const a of fighters)if(a.move?.n===2&&a.move.t<.55){
+  const x=a.i?344:130
+  hudShape([[x-92,43],[x+94,43],[x+86,62],[x-100,62]],'#ffda49',dark)
+  hudType('★ SUPER · '+moveName(a.id,2).toUpperCase(),x-3,56,12,dark,'center',171)
+ }
  for(const a of fighters){
   if(a.target)continue
   const ready=a.charge===cost
@@ -71,7 +76,7 @@ function drawFightHud(compact,mobile,h){
   }
   const cue=a.chargedAt!==null&&elapsed-a.chargedAt<1.5
   if(cue)superCue(a,h+2,compact)
-  const showCombo=a.hits>1&&elapsed-a.lastHit<.85
+  const showCombo=!(a.move?.n===2&&a.move.t<.55)&&a.hits>1&&elapsed-a.lastHit<.85
   if(showCombo){
    const x=a.i?(compact?441:472):8,y=cue?71:47
    const dir=a.i?-1:1,align=a.i?'right':'left'
