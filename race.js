@@ -64,13 +64,13 @@ function roster(){
  ${marathon?`<p><b>${L('Finissez dans les deux premiers pour jouer la finale.','Finish in the top two to reach the final.')}</b></p>`:''}<p class="hoverHelp">${L('Survolez un portrait pour voir les bonus.','Hover over a portrait to see bonuses.')}</p>
  <div class="rosterGrid">${ranking(state.votes).map(({id})=>`<div class="rosterCard" style="--stripe:#${campaigns[id][0]}">
  <button data-person="${id}" aria-describedby="tip">${photo(id)}<strong>${names[id]}</strong><span>${pct(score(id))}</span></button>
- <button data-power="${id}" aria-label="${L('Pouvoir','Power')} · ${names[id]}">★ ${L('Pouvoir','Power')}</button></div>`).join('')}</div>
+ <button data-power="${id}" aria-label="${L('Pouvoir','Power')} · ${names[id]}">★<span> ${L('Pouvoir','Power')}</span></button></div>`).join('')}</div>
  </section>`
 }
 function choose(){
  const i=player()
  return `${skyline(i)}${headquarters(i)}<h1>${L("Votre campagne","Your campaign")}</h1>
- <button data-do="roster">← ${L('Candidats','Candidates')}</button> <button data-do="tour">${L('Visite guidée','Quick tour')} · 1 min</button>
+ <button data-do="roster">← ${L('Candidats','Candidates')}</button> <button data-do="tour">${L('Visite guidée','Quick tour')}<span class="duration"> · 1 min</span></button>
  <div class="candidate">${photo(i)}<div>${campaignRibbon(i)}<h2>${names[i]}</h2>${signature(i)}<strong>${pct(score(i))}${L(" au départ"," at the start")}</strong>${ability(i)}</div></div>
  <div class="difficulty" role="group" aria-label="${L('Difficulté','Difficulty')}">
  <button data-do="standard" aria-pressed="${!expert}">${L('Classique','Standard')}</button><button data-do="expert" aria-pressed="${expert}">★ Expert</button>
@@ -78,7 +78,8 @@ function choose(){
  <button class="primary" data-do="start">${L("Faire campagne →","Start campaign →")}</button>`
 }
 let smearTarget=null
-function trail(){
+let statsOpen=false
+function trail(status,turn){
  const row=state.log.slice(0,8),points=[opening[player()],...row.map(x=>x.after)]
  const high=Math.max(6,...points)*1.12
  const y=x=>Math.round(40-36*x/high)
@@ -97,11 +98,13 @@ function trail(){
  const bloc=highGain.indexOf(Math.max(...highGain))
  return `<div class="trail">
  <div class="trend"><div>${photo(player())}<div><b>${campaignBadge(player())}${names[player()]}</b><strong>${pct(score(player()))} <small class="${delta<0?'loss':'gain'}">${last?sign(+delta.toFixed(2))+' pts':L('Départ','Start')}</small></strong></div></div>
- <svg viewBox="0 0 198 44" role="img" aria-label="${votes}" shape-rendering="crispEdges"><title>${votes}</title>
+ <svg class="chart" viewBox="0 0 198 44" role="img" aria-label="${votes}" shape-rendering="crispEdges"><title>${votes}</title>
  ${Array.from({length:9},(_,i)=>`<path stroke="#58648f" d="M${3+i*24} 1v42"/>`).join('')}
  <path stroke="#6ce8bb" fill="none" stroke-width="2" d="${trace}"/>
- ${points.map((n,i)=>`<rect x="${i*24}" y="${y(n)-3}" width="6" height="6" fill="${i===points.length-1?'#ffdb66':'#b6f9f6'}"><title>${i} · ${pct(n)}</title></rect>`).join('')}</svg></div>
- <div class="axis"><b>${L('Ligne de campagne','Campaign lean')} · ${direction}</b><div class="scale"><i style="left:${50+val*48}%"></i></div>
+ ${points.map((n,i)=>`<rect x="${i*24}" y="${y(n)-3}" width="6" height="6" fill="${i===points.length-1?'#ffdb66':'#b6f9f6'}"><title>${i} · ${pct(n)}</title></rect>`).join('')}</svg>
+ <button data-do="stats" title="${L('Détails de campagne','Campaign details')}" aria-expanded="${statsOpen}" aria-controls="campaignStats">
+ <span>${turn}</span>${status}</button></div>
+ <div class="axis" id="campaignStats"><b>${L('Ligne de campagne','Campaign lean')} · ${direction}</b><div class="scale"><i style="left:${50+val*48}%"></i></div>
  <small>${row.length?(highGain[bloc]<0?L('Plus faible recul','Smallest loss'):L('Meilleure progression','Biggest gain'))+' · '+textFactions()[bloc]+' '+sign(+highGain[bloc].toFixed(1))+' pts':L('Gauche ← vos réponses → Droite','Left ← your answers → Right')}</small></div>
  </div>`
 }
@@ -133,8 +136,8 @@ function preview(i){
   const [a,h]=state.ratings[me][f], [b,k]=next.ratings[me][f]
   return `<div class="impactRow ${focus===f?'featured':''}"><b>${focus===f?'★ ':''}${name}</b>${impactValue(b,Math.round(b)-Math.round(a),false)}${impactValue(k,Math.round(k)-Math.round(h),true)}</div>`
  })
- return `<div class="impactTitle"><b>${active?L('Après la réponse','After your answer')+' '+ 'ABC'[state.order[state.turn].indexOf(i)]+(armed?L(' + pouvoir',' + power'):''):L('Vos scores actuels','Your current ratings')}</b>
- <span>${L('★ Impact renforcé','★ Extra impact')} · ${textFactions()[focus]}</span></div>
+ return `<div class="impactTitle"><b>${active?L('Réponse ','Answer ')+'ABC'[state.order[state.turn].indexOf(i)]+(armed?L(' + pouvoir',' + power'):''):L('Scores actuels','Current ratings')}</b>
+ <span>★ <span class="impactHint">${L('Impact renforcé','Extra impact')} · </span>${textFactions()[focus]}</span></div>
  <div class="tables">${[0,3].map(n=>'<div>'+titles+rows.slice(n,n+3).join('')+'</div>').join('')}</div>
  <small>${active?L('Sur 100 · Vert = favorable · Rouge = défavorable · Hors coup bas','Out of 100 · Green helps · Red hurts · Excludes smear'):L('Survolez ou touchez une réponse pour comparer les effets.','Hover over or tap an answer to compare the effects.')}</small>`
 }
@@ -147,12 +150,14 @@ function previous(){
 function meeting(){
  const t=state.turn,e=textEvents()[state.schedule[t]],i=player(),debate=state.phase==='debate'
  const place=ranking(state.votes).findIndex(r=>r.id===i)+1
- return `${headquarters(i)}${trail()}${t===0?kickoff(i):''}${!lobby&&!debate?`<button data-do="tour">${L('Visite guidée','Quick tour')} · 1 min</button>`:''}<div class="status">${debate?L("Face à ","Against ")+names[state.finalists.find(id=>id!==i)]:L('Classement ','Rank ')+rankLabel(place)+' / 27'}</div>
- <div class="label">${debate?L("Débat du second tour","Runoff debate"):L("Tour ","Turn ")+(t+1)+' / 8'}${e[5]?' · '+e[5]:''}</div>
- <h1>${e[0]}</h1><p>${e[1]}</p>
+ const status=debate?L('Face à ','Against ')+names[state.finalists.find(id=>id!==i)]:L('Classement ','Rank ')+rankLabel(place)+' / 27'
+ const turn=debate?L('Débat du second tour','Runoff debate'):L('Tour ','Turn ')+(t+1)+' / 8'
+ return `${headquarters(i)}${trail(status,turn)}${t===0?kickoff(i):''}${!lobby&&!debate?`<button data-do="tour">${L('Visite guidée','Quick tour')} · 1 min</button>`:''}<div class="status">${status}</div>
+ <div class="label">${turn}${e[5]?' · '+e[5]:''}</div>
+ <h1>${e[5]?`<span class="eventPlace">${e[5]}</span> `:''}${e[0]}</h1><p>${e[1]}</p>
  <div class="answers">${state.order[t].map((id,k)=>`<button data-answer="${id}" aria-pressed="${response===id}"><b>${'ABC'[k]}</b>${e[2+id][0]}</button>`).join('')}</div>
  ${expert?`<div class="blind">★ EXPERT · ${L('Effets masqués','Faction previews off')}</div>`:`<div id="effects">${preview(response)}</div>`}
- ${riskControls()}<div class="actions"><button data-do="power" aria-pressed="${armed}" ${state.used.includes(i)?'disabled':''}>★ ${powerName(i)} · ${state.used.includes(i)?L("utilisé","used"):armed?L("activé","active"):L("1 usage","one use")}</button>
+ ${riskControls()}<div class="actions"><button data-do="power" aria-pressed="${armed}" ${state.used.includes(i)?'disabled':''}>★ ${powerName(i)}${state.used.includes(i)?L(' · utilisé',' · used'):armed?L(' · activé',' · active'):`<span class="usage">${L(' · 1 usage',' · one use')}</span>`}</button>
  <button class="primary" data-do="next" ${response===null?'disabled':''}>${debate?L("Dépouiller","Count votes"):smearTarget===null?L("Répondre","Confirm answer"):L("Répondre et attaquer","Answer & attack")} →</button></div>
  ${passive(i)}<button class="link" data-do="ability">${L("Effet du pouvoir","What does this power do?")}</button> ${previous()}`
 }
@@ -343,6 +348,10 @@ function beginChallenge(){
 }
 const commands={
  sneak(){launchFinal(false)},fight(){launchFinal(true)},
+ stats(){
+  statsOpen=!statsOpen
+  board.querySelector('[data-do=stats]').setAttribute('aria-expanded',String(statsOpen))
+ },
  tour:quickTour,
  roster(){pickingCandidate=true;render(true)},
  standard(){if(lobby){expert=false;render()}},
@@ -386,6 +395,7 @@ const commands={
  },
  restart(){if(!lobby&&state.phase!=='done')show(L("Abandonner cette campagne ?","Abandon this campaign?"),L("<button data-do=\"home\">Retour au choix du candidat</button>","<button data-do=\"home\">Choose a different candidate</button>"));else commands.home()},
  home(){
+  statsOpen=false
   if(location.hash)history.replaceState(null,'',location.pathname+location.search)
   target=invitation=null;pickingCandidate=true;lobby=true;step(startRace(player()))
  },

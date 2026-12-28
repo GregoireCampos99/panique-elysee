@@ -526,12 +526,166 @@ img.portrait[src^="data:image/png"]{image-rendering:pixelated;background:#aedbc2
  #board .tables>div+div{border-left:0}
  #board .tables>div+div .headings{display:none}
 }
-@media(max-height:500px) and (orientation:landscape){
- #board section:has(.answers){display:grid;grid-template-columns:44% 54%;column-gap:2%;align-items:start}
- #board section:has(.answers)>*{grid-column:1}
- #board section:has(.answers)>.answers{grid-column:2;grid-row:1/6;margin-top:0}
- #board section:has(.answers)>:is(.actions,.risk,#effects,.blind,.passive,.previous){grid-column:1/-1}
- #board .trail{grid-template-columns:1fr}
- #board .actions{position:static}
-}
 @media(max-width:365px){.rosterGrid [data-person="18"] strong{letter-spacing:-.65px;font-size:10px}}
+
+/* The mobile scoreboard doubles as a disclosure for the campaign trend. */
+[data-do=stats],.eventPlace{display:none}
+@media(max-width:600px), (orientation:landscape) and (max-height:510px){
+ body{border-top-width:3px}
+ header:has(.soundSwitch){padding-block:0;border-bottom:0;box-shadow:0 3px var(--highlight),0 5px var(--campaign)}
+ header [data-do=menu],header [data-do=language],header .soundSwitch{
+  min-height:44px;min-width:44px;border:0;border-left:1px solid #ffffff50;
+  background:transparent;color:var(--paper);box-shadow:none
+ }
+ header [data-do=menu][aria-expanded=true]{background:var(--highlight);color:var(--campaign)}
+ #board,#board:has(.roster){margin-block:8px}
+ #board section{padding:2px 0}
+ #board .roster .label{display:none}
+ #board .roster h1{margin:0 auto 3px;font-size:clamp(22px,6.4vw,28px)}
+ #board .roster p{margin:3px auto}
+ .rosterCard{position:relative}
+ #board .rosterGrid{gap:7px 6px}
+ #board .rosterGrid [data-person]{padding:3px 1px 2px;gap:2px;border-top-width:3px;box-shadow:2px 2px var(--ink)}
+ #board .rosterGrid .portrait{width:clamp(36px,10.8vmin,48px);height:clamp(39px,11.5vmin,51px);margin-left:max(1px,calc(50% - 14px - clamp(18px,5.4vmin,24px)))}
+ #board .rosterGrid strong{line-height:1.1}
+ #board .rosterGrid [data-power]{
+  display:block;position:absolute;right:2px;top:3px;width:32px;min-height:40px;
+  border:0;box-shadow:none;background:none;color:var(--stripe);font:20px/1 Arial
+ }
+ #board .rosterGrid [data-power] span{display:none}
+ #board .rosterGrid [data-power]:is(:focus-visible,:active){background:var(--gold)}
+ #board section:has(.duel) .skyline{height:52px;min-height:0}
+ #board section:has(.duel) .headquarters{display:none}
+ #board section:has(.duel) h1{font-size:24px;margin-block:6px}
+ #board section:has(.duel) p{font-size:14px;margin:5px auto}
+ #board .duel{margin:9px auto;gap:8px}
+ #board .duel b{font-size:14px;overflow-wrap:anywhere}
+ #board .duel strong{font-size:19px}
+ #board .duel :is(small,strong,b){margin:2px auto}
+ #board .duel .portrait{width:76px;height:84px;margin:auto}
+ #board .actions button:only-child,#board .actions button:nth-child(3){grid-column:1/-1}
+ #board .candidate{margin:6px auto 8px;padding:6px;gap:8px}
+ #board .candidate .portrait{width:25%}
+ #board .candidate .ribbon{padding:3px 5px;font-size:11px;margin:0}
+ #board .candidate h2{margin:4px auto}
+ #board .candidate .signature{font-size:14px;margin:5px 0}
+ #board .candidate .signature a{white-space:nowrap}
+ #board .candidate .ability{margin-top:5px;font-size:13px}
+ #board .candidate .passive{line-height:1.2;margin-bottom:0}
+ #board .candidate strong{font-size:16px}
+ #board section:has(.candidate) .skyline{height:clamp(36px,7dvh,60px);margin-bottom:3px}
+ #board section:has(.candidate) button{padding:7px 10px;min-height:44px}
+ #board section:has(.candidate) [data-do=start]{width:100%}
+ #board .difficulty{gap:5px;margin:8px auto}
+ #board .difficulty button{flex:1}
+ #board .difficulty small{font-size:13px;margin:0}
+ #board .trail{display:block;padding:2px 6px;border-width:2px 2px 3px;box-shadow:2px 2px var(--campaign);margin-bottom:7px}
+ #board .trend{gap:5px;position:relative}
+ #board .trend>div{flex:1;line-height:1.2}
+ #board .trend .portrait{width:34px;height:37px}
+ #board .trend b{font:700 13px/1.15 Arial}
+ #board .trend .badge,#board .trend .chart{display:none}
+ #board .trend strong{font-size:15px;margin-top:2px}
+ #board .trend small{font-size:12px}
+ #board [data-do=stats]{
+  display:block;min-width:36%;padding:0 19px 0 6px;position:relative;border:0;border-left:1px solid #ffffff60;
+  background:none;color:inherit;box-shadow:none;text-align:right;font:700 12px/1.45 Arial
+ }
+ #board [data-do=stats] span{display:block;color:var(--highlight);font:700 14px var(--mono)}
+ #board [data-do=stats]::after{content:"";position:absolute;right:3px;top:38%;height:7px;width:7px;border:solid var(--highlight);border-width:0 2px 2px 0;transform:rotate(45deg)}
+ #board [data-do=stats][aria-expanded=true]::after{transform:rotate(225deg);top:48%}
+ #board .trail:not(.tourFocus):has([aria-expanded=false]) .axis,
+ #board section:has(.answers)>:is(.status,.label){display:none}
+ #board .trail:is(.tourFocus,:has([aria-expanded=true])) .trend{flex-wrap:wrap}
+ #board .trail:is(.tourFocus,:has([aria-expanded=true])) .chart{display:block;order:2;width:100%;height:42px}
+ #board .trail .axis{display:grid;grid-template-columns:auto 1fr;gap:4px 9px;align-items:center;border:none;padding:5px 0}
+ #board .axis small{grid-column:1/-1}
+ #board .axis .scale{margin:0}
+ #board .eventPlace{display:inline-block;padding:3px 5px;margin-right:3px;vertical-align:middle;
+  background:var(--campaign);color:var(--highlight);font:700 11px var(--mono);letter-spacing:0;text-transform:uppercase;text-shadow:none}
+ #board section:has(.answers)>h1{font-size:clamp(20px,5.9vw,26px);margin:7px auto 3px}
+ #board section:has(.answers)>h1+p{font:clamp(14px,4vw,16px)/1.24 Arial;margin:4px auto 6px}
+ #board .answers{gap:6px;margin:6px 0 9px}
+ #board .answers button{
+  min-height:44px;padding:5px 7px;gap:7px;line-height:1.18;font-size:clamp(14px,3.8vw,15px);
+  box-shadow:2px 2px var(--ink)
+ }
+ #board .answers b{padding:4px 7px;font-size:14px}
+ #board .answers button[aria-pressed=true]{box-shadow:2px 2px var(--ink),inset 4px 0 var(--campaign)}
+ #board .impactTitle{padding:3px 6px;font:700 12px/1.3 Arial}
+ #board .impactHint{display:none}
+ #board .impactRow{padding:2px 5px;font-size:12px}
+ #board .headings{font-size:11px}
+ #board .number{font-size:13px;gap:4px}
+ #board .number b{padding:1px;width:38px}
+ #board .number .symbol{width:11px;height:11px}
+ #effects small{font:12px/1.2 Arial;margin:4px auto}
+ #board .risk{margin:7px 0;gap:4px 9px}
+ #board .risk button{padding:5px;font:700 13px Arial}
+ #board .risk small{flex:1;min-width:110px;line-height:1.2}
+ #board .risk:has(select) small{flex-basis:100%}
+ #board .actions{
+  position:sticky;bottom:0;gap:7px;padding:4px 3px max(7px,env(safe-area-inset-bottom));
+  margin:5px -2px;background:var(--tint);border-top:0
+ }
+ #board .actions button{min-height:44px;font:700 14px/1.12 Arial;padding:5px}
+ #board .actions .usage{display:none}
+ #board .previous{margin:3px auto;padding:5px 0}
+ #board .passive{margin-top:4px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #board .rosterGrid{grid-template-columns:repeat(auto-fit,minmax(82px,1fr))}
+ #board section:has(.answers){display:grid;grid-template-columns:minmax(0,44fr) minmax(0,56fr);gap:0 12px;align-items:start}
+ #board section:has(.answers)>*{grid-column:1}
+ #board section:has(.answers)>.trail{grid-row:1}
+ #board section:has(.answers)>h1{grid-row:2;margin-top:1px;font-size:20px}
+ #board section:has(.answers)>h1+p{grid-row:3;font-size:14px}
+ #board section:has(.answers)>.answers{grid-column:2;grid-row:1/4;margin:0 0 8px}
+ #board section:has(.answers)>:is(.actions,.risk,#effects,.blind,.passive,.previous,.attackResult){grid-column:1/-1}
+ #board .actions{grid-template-columns:1fr 1fr}
+ #board .answers button{font-size:14px}
+ #board .trail .trend .portrait{display:none}
+ #board section:has(.candidate){
+  display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr;align-items:center;gap:7px
+ }
+ #board section:has(.candidate) .skyline{display:none}
+ #board section:has(.candidate) .candidate{grid-column:1/4;grid-row:1/4;margin:0;align-self:start}
+ #board section:has(.candidate) [data-do=roster]{grid-column:4}
+ #board section:has(.candidate) [data-do=tour]{margin:0}
+ #board section:has(.candidate) :is(.difficulty,[data-do=start]){grid-column:4/-1;margin:0}
+ #board section:has(.candidate) button{font-size:13px;padding:4px}
+ #board .duration{display:none}
+}
+@media(max-height:355px) and (orientation:landscape){
+ #board section:has(.candidate){grid-template-rows:auto auto auto 1fr}
+ #board section:has(.candidate) .candidate{grid-row:1/5}
+ #board .candidate .ribbon{display:none}
+ #board .candidate h2{font-size:18px}
+ #board .candidate .ability b{font-size:14px}
+}
+@media(max-width:600px) and (orientation:portrait){
+ #board .candidate{display:grid;grid-template-columns:25% minmax(0,1fr);gap:2px 10px;background:var(--paper)}
+ #board .candidate>div{display:contents}
+ #board .candidate .portrait{grid-row:1/5;width:100%}
+ #board .candidate :is(.ability,.passive){grid-column:1/-1;margin:4px 0 0}
+ #board .candidate .ability{border-top:1px dashed var(--campaign);padding-top:4px;line-height:1.2}
+ #board .candidate .ability small{max-width:none}
+ #board .candidate h2,#board .candidate .signature{margin:1px 0}
+}
+@media(max-width:365px){
+ #board .duration{display:none}
+ #board section:has(.candidate) .skyline{display:none}
+ #board .rosterGrid [data-power]{width:28px}
+ #board .trail .trend .portrait{display:none}
+ #board [data-do=stats]{font-size:11px}
+ #board .impactRow{padding:1px 4px}
+}
+@media(min-width:640px) and (max-height:510px) and (orientation:landscape){
+ #board .tables{grid-template-columns:1fr 1fr}
+ #board .tables>div+div{border-left:2px solid var(--ink)}
+ #board .tables>div+div .headings{display:grid}
+ #board .impactRow{grid-template-columns:44% 30% 26%;padding:1px 5px}
+ #board .headings{font-size:11px}
+ #board .number{justify-content:center}
+ #board #effects small{margin:2px}
+}
