@@ -143,11 +143,13 @@ function startRound(reset,train=false){
  $('intermission').close();$('setup').hidden=true;$('match').hidden=false
  if(reset){wins=[0,0];round=0}
  round++;time=60;intro=1.35;phase='fight';freeze=shake=elapsed=decision=0;ai={};held={};queue=[{},{}];objects=[];sparks=[]
- fighters=selection.map((id,i)=>({id,i,x:i?358:122,y:ground,vy:0,f:i?-1:1,hp:100,charge:0,stun:0,flash:0,guard:false,move:null,walk:0}))
+ fighters=selection.map((id,i)=>({id,i,x:i?358:122,y:ground,vy:0,f:i?-1:1,hp:100,charge:0,chargedAt:null,stun:0,flash:0,guard:false,move:null,walk:0}))
  if(qualifier){
   const enemy=studioCrew[qualifier-1]
-  Object.assign(fighters[1],{id:null,crew:enemy,hp:enemy.hp,x:305})
-  fighters[0].x=175
+  // Start within jab range of the stationary training target.
+  const offset=enemy.fixed?25:65
+  Object.assign(fighters[1],{id:null,crew:enemy,hp:enemy.hp,x:240+offset})
+  fighters[0].x=240-offset
   decision=1.5;intro=.85
  }
  if(train){intro=0;fighters[0].x=190;fighters[1].x=258}
@@ -349,7 +351,7 @@ function plan(a,b){
 }
 function input(a,b,dt){
  if(solo&&a.i===1){
-  if(practicing)return {dir:0}
+  if(practicing||a.crew?.fixed)return {dir:0}
   decision-=dt
   if(a.crew){
    const distance=b.x-a.x
@@ -378,7 +380,7 @@ function act(a,b,cmd,dt){
    if(cmd.jump&&a.y===ground)a.vy=-304
    const n=cmd.attack
    if(n!==undefined&&(n!==2||a.charge===cost)){
-    if(n===2)a.charge=0
+    if(n===2){a.charge=0;a.chargedAt=null}
     const [,,reach,damage,wind,travel]=a.crew?[0,0,56,3,.42,3]:n===2?[0,0,0,0,.32,0]:kits[a.id][n]
     a.repeat=n===a.lastAttack&&elapsed-a.lastTime<1.4?a.repeat+1:1
     a.lastAttack=n;a.lastTime=elapsed
@@ -420,20 +422,47 @@ function release(a,m){
   for(let i=0;i<3;i++)spawn('claw',28,12-i*12,292,0,32,34,10,1.55,i*.18)
   break
  case 5:spawn('shout',54,-2,0,0,124,85,32,.19);break
- case 6:
-  for(let i=0;i<2;i++)spawn('plane',-10,-80,286,Math.min(178,22880/Math.max(1,Math.abs(m.aim-x)+10)),30,19,14,1.54,i*.24)
+ case 6:{
+  const flightTime=(Math.abs(m.aim-x)+10)/286
+  const descent=Math.min(178,80/flightTime)
+  // Demonstrate the long-range Super even at the Prompter's starting distance.
+  const height=fighters[1-a.i].crew?.fixed?descent*flightTime:80
+  for(let i=0;i<2;i++)spawn('plane',-10,-height,286,descent,30,19,14,1.54,i*.24)
   break
+ }
  case 7:spawn('paper',24,3,350,0,28,30,14,1.65);break
  case 8:spawn('wave',20,ground-y-10,247,0,38,21,30,2);break
+ }
+}
+function chargeSuper(fighter,points){
+ if(fighter.crew||fighter.charge===cost)return
+ fighter.charge=Math.min(cost,fighter.charge+points)
+ if(fighter.charge!==cost)return
+ fighter.chargedAt=elapsed
+ // The CPU gets its own visual warning, but only player meters ring out.
+ if((solo&&fighter.i===1)||muted||!sfx)return
+ const now=sfx.currentTime
+ for(const [delay,pitch] of [[0,620],[.08,1240]]){
+  const tone=sfx.createOscillator(),gain=sfx.createGain(),start=now+delay
+  tone.type='triangle'
+  tone.frequency.setValueAtTime(pitch*.55,start)
+  tone.frequency.exponentialRampToValueAtTime(pitch,start+.045)
+  gain.gain.setValueAtTime(0,start)
+  gain.gain.linearRampToValueAtTime(.16,start+.012)
+  gain.gain.exponentialRampToValueAtTime(.0001,start+.38)
+  tone.connect(gain).connect(sfx.destination)
+  tone.start(start);tone.stop(start+.39)
  }
 }
 function hit(o,b){
  beep(o.n===2?100:190,.14)
  const a=o.owner,blocked=b.guard
- const damage=blocked?Math.max(1,Math.floor(o.damage*.15)):o.damage
+ // Each connecting strike or projectile takes one segment from the Prompter.
+ const fixed=b.crew?.fixed
+ const damage=fixed?1:blocked?Math.max(1,Math.floor(o.damage*.15)):o.damage
  b.hp=Math.max(0,b.hp-damage)
  if(!blocked){
-  if(!a.crew&&o.n<2)a.charge=Math.min(cost,a.charge+o.n+1)
+  if(o.n<2)chargeSuper(a,o.n+1)
   // Late heavy swings can trade with a jab. They still take full damage.
   const trade=o.n===0&&b.move?.n===1&&!b.move.sent&&b.move.t>=b.move.wind*.55
   if(!trade){
@@ -441,12 +470,12 @@ function hit(o,b){
    if(b.move?.n!==2)b.move=null
   }
   b.flash=.09
-  if(o.n===1&&[1,2,8].includes(a.id))b.vy=-150
+  if(!fixed&&o.n===1&&[1,2,8].includes(a.id))b.vy=-150
  }
  if(blocked&&o.n<2&&a.move)a.move.recovery=.08
- b.x+=Math.sign(b.x-a.x)*(blocked?7:o.n===1?26:o.n===0?16:10)
+ if(!fixed)b.x+=Math.sign(b.x-a.x)*(blocked?7:o.n===1?26:o.n===0?16:10)
  freeze=blocked?.025:o.n===0?.045:.085
- shake=blocked?0:o.n===0?2:5
+ shake=blocked||fixed?0:o.n===0?2:5
  for(let i=0;i<12;i++)sparks.push({x:b.x,y:b.y-25,vx:Math.random()*260-130,vy:Math.random()*250-150,t:.22,color:blocked?'#98faff':i%2?cream:'#ff9345'})
 }
 function step(dt){
@@ -468,7 +497,8 @@ function step(dt){
  const gap=Math.abs(a.x-b.x)
  if(gap<40&&Math.abs(a.y-b.y)<43){
   const push=(40-gap)/2*(a.x<=b.x?1:-1)
-  a.x-=push;b.x+=push
+  if(b.crew?.fixed)a.x-=2*push
+  else{a.x-=push;b.x+=push}
  }
  for(const o of objects){
   o.age+=dt;if(o.age<0)continue
@@ -536,6 +566,32 @@ function effect(o){
  c.restore()
 }
 function venueId(){return $('venue').value===''?selection[1]:Number($('venue').value)}
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+function superCue(a,hudHeight,compact){
+ const age=elapsed-a.chargedAt
+ if(age>1.5)return
+ const cpu=solo&&a.i===1
+ const label=cpu?L('SUPER ADVERSE','CPU SUPER'):L('SUPER PRÊT !','SUPER READY!')
+ const key=compact||cpu?'':a.i?' [L]':' [H]'
+ const x=a.i?368:112,y=hudHeight+13
+ c.save()
+ c.translate(x,y)
+ if(!reducedMotion.matches){
+  const pop=1+.15*Math.sin(Math.PI*Math.min(1,age/.25))
+  c.scale(pop,pop)
+  c.globalAlpha=Math.min(1,(1.5-age)*5)
+ }
+ const color=cpu?'#ff8591':'#ffda54'
+ const half=compact?61:80
+ box(-half-2,-11,half*2+4,23,ink)
+ box(-half,-9,half*2,18,color)
+ for(const side of [-1,1]){
+  const edge=side*(half+10)
+  box(edge-5,-1,11,3,color);box(edge-1,-5,3,11,color)
+ }
+ textAt(label+key,0,4,13,ink)
+ c.restore()
+}
 function paint(){
  const mobile=document.body.classList.contains('gestures')
  const compact=mobile||document.body.classList.contains('sharedRing')
@@ -609,6 +665,15 @@ function paint(){
   textAt(sideName(i)+'  '+fighterName(a),i?468:12,15,12,k,i?'right':'left')
   if(!qualifier)for(let j=0;j<2;j++)disc(i?272+j*11:207-j*11,11,4,wins[i]>j?'#ffc355':'#505171')
   const barY=compact?19:21,barHeight=compact?9:11
+  if(a.crew?.fixed){
+   const count=a.crew.hp
+   for(let j=0;j<count;j++){
+    const left=Math.round(200*j/count),right=Math.round(200*(j+1)/count)
+    box(x+left,barY,right-left-2,barHeight,j<count-a.hp?'#39334d':k)
+   }
+   textAt(a.hp+'/'+count,compact?306:368,compact?15:47,11,cream)
+   return
+  }
   box(x,barY,200,barHeight,'#39334d')
   box(x+(i?200-2*a.hp:0),barY,2*a.hp,barHeight,a.hp<=25?'#ff455c':k)
   if(a.crew){
@@ -623,6 +688,7 @@ function paint(){
    for(let j=0;j<cost;j++)box(x+(i?181-j*21:j*21),38,19,9,a.charge>j?'#ffcf56':'#545472')
    textAt(a.charge===cost?'★ SUPER ★':a.charge+' / 5',x+(i?45:155),47,11,cream)
   }
+  if(a.chargedAt!==null&&!knockout)superCue(a,hudHeight,compact)
   const b=$('pad'+i+'6')
   if(!i&&solo){
    const superButton=document.querySelector('.fixedPad .act6')

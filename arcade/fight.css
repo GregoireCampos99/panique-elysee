@@ -96,3 +96,16 @@ body.sharedRing #match:not([hidden]){
  .sharedRing #match .pad{grid-template-columns:repeat(4,minmax(0,1fr))}
  .sharedRing #match .pad button:last-child{grid-column:span 2}
 }
+
+/* Keep the charged control distinct until the player spends the meter. */
+#match .retroFight .act6:enabled,#match .pad button.ready{
+ background:#ffda54;color:#171633;outline:2px solid #fff6bc;outline-offset:-3px;
+ box-shadow:0 0 0 2px #ffac24,0 0 14px #ffc43c
+}
+@media(prefers-reduced-motion:no-preference){
+ #match .retroFight .act6:enabled,#match .pad button.ready{animation:superReady .55s ease-out 2}
+ @keyframes superReady{
+  from{box-shadow:0 0 0 2px #fff6bc,0 0 20px #ffbd27}
+  to{box-shadow:0 0 0 10px transparent,0 0 14px #ffc43c}
+ }
+}

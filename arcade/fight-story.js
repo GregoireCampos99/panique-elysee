@@ -165,7 +165,7 @@ function showComic(finale,done){
 }
 
 const studioCrew=[
- {name:['Prompteur','Prompter'],move:['Coquille','Typo'],hp:10,color:'#59efe0'},
+ {name:['Prompteur','Prompter'],move:['7 coups','7 hits'],fixed:true,hp:7,color:'#59efe0'},
  {name:['Chrono','Clock'],move:['Bip','Beep'],hp:14,color:'#ffb33d'}
 ]
 function drawCrew(index,x,y,step,dir){
