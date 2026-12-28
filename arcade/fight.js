@@ -34,12 +34,32 @@ const sides=['#67e5ff','#ff8094'],selection=[0,8],cost=5,ground=193
 const bindings=[['KeyA','KeyD','KeyW','KeyS','KeyF','KeyG','KeyH'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyJ','KeyK','KeyL']]
 let selecting=0,solo=true,phase='select',wins,round,fighters,objects,sparks,held={},queue=[],time,intro,freeze,stamp,elapsed,decision,ai,shake
 let nightmare=null,knockout=0
+const walkSpeed=175
+// Only the CPU's reaction intervals, reads, damage and follow-up odds vary.
+const levels=[
+ {names:['Facile','Easy'],delay:1.35,read:.33,damage:.68,chain:0},
+ {names:['Normal','Normal'],delay:1,read:.68,damage:1,chain:.38},
+ {names:['Difficile','Hard'],delay:.68,read:.92,damage:1.1,chain:.88}
+]
+let difficulty=1
+try{
+ const saved=Number(localStorage.debatLevel)
+ if(levels[saved])difficulty=saved
+}catch{}
+$('level').onchange=()=>{
+ difficulty=Number($('level').value)
+ try{localStorage.debatLevel=difficulty}catch{}
+}
 const fighterName=a=>a.target?L(...a.target.name):names[a.id]
 const roundTitle=()=>nightmare?L('Cauchemar','Nightmare'):L('Manche ','Round ')+round
 const moveName=(id,n)=>L(...kits[id][n])
 const labels=()=>L(['Rapide','Lourde','Super'],['Quick','Heavy','Super'])
 const sideName=i=>solo&&i?L('Ordi','CPU'):L('J','P')+(i+1)
 function translateGame(){
+ $('levelLabel').hidden=!solo
+ $('levelLabel').firstChild.textContent=L('Difficulté','Difficulty')
+ $('level').replaceChildren(...levels.map((level,i)=>new Option(L(...level.names),i)))
+ $('level').value=difficulty
  const venue=$('venue'),lastVenue=venue.value
  venue.onchange=choose
  $('venueLabel').firstChild.textContent=L('Arène','Arena')
@@ -53,11 +73,14 @@ function translateGame(){
  $('launch').textContent=contenders?L('Jouer la finale ▶','Play final ▶'):solo?L('Mode histoire ▶','Story mode ▶'):L('Lancer le duel ▶','Start duel ▶')
  $('exit').textContent=contenders?'Arcade':L('Changer de duel','Select fighters')
  $('rules').textContent=(solo?L('Portez sept coups pour sortir du cauchemar. ','Land seven hits to wake up. '):'')+L('Gagnez deux manches. Coup rapide +1, lourd +2, bloqué +0. Super à 5 points.','Win two rounds. Quick hits earn 1 point, heavy hits 2, blocked hits 0. Super costs 5.')
+ const tap=matchMedia('(any-pointer:coarse)').matches
+ const sequence=tap?(solo?L('Vif → Vif → Fort','Quick → Quick → Strong'):L('Rapide → Rapide → Lourde','Quick → Quick → Heavy')):'F → F → G'+(solo?'':' / J → J → K')
+ $('rules').textContent+=' Combo · '+sequence+L(' pour projeter. Enchaînez un coup lourd et un Super chargé pour un bonus.',' to launch. Chain a heavy hit into a charged Super for bonus damage.')
  $('mouseHelp').textContent=L('Souris J1 · Déplacez le curseur dans le ring pour marcher. Clic gauche / droit / molette = rapide / lourde / super. Molette ↑ saut, ↓ garde.','P1 mouse · Move across the ring to walk. Left / right / middle click = quick / heavy / super. Scroll up to jump, down to guard.')
  $('keys').textContent=L('Déplacement · saut · garde · rapide / lourde / super','Move · jump · guard · quick / heavy / super')+' — '+L('J1','P1')+'  A/Q D · W/Z · S · F G H'+(solo?L(' ou ',' or '):'  |  '+sideName(1)+' ')+'← → · ↑ · ↓ · J K L'+'  |  P · Pause'
  training.translate()
  if(phase==='select')choose()
- else{controls();use($('ring'),480,232);paint()}
+ else{controls();use($('ring'),960,464);c.scale(2,2);paint()}
 }
 function moves(i){
  return kits[selection[i]].map((m,n)=>'<span class="move"><i>'+labels()[n]+'</i>'+L(...m)+'</span>').join('')
@@ -141,25 +164,25 @@ function startRound(reset,train=false){
  releaseMouse()
  $('intermission').close();$('setup').hidden=true;$('match').hidden=false
  if(reset){wins=[0,0];round=0}
- round++;time=60;intro=1.35;phase='fight';freeze=shake=elapsed=decision=0;ai={};held={};queue=[{},{}];objects=[];sparks=[]
- fighters=selection.map((id,i)=>({id,i,x:i?358:122,y:ground,vy:0,f:i?-1:1,hp:100,charge:0,chargedAt:null,stun:0,flash:0,guard:false,guardBuffer:0,move:null,walk:0}))
+ round++;time=45;intro=1;phase='fight';freeze=shake=elapsed=decision=0;ai={};held={};queue=[{},{}];objects=[];sparks=[];bursts=[]
+ fighters=selection.map((id,i)=>({id,i,x:i?358:122,y:ground,vy:0,f:i?-1:1,hp:100,charge:0,chargedAt:null,stun:0,flash:0,guard:false,guardBuffer:0,pending:null,hits:0,lastHit:-2,chain:"",move:null,walk:0}))
  if(nightmare){
   Object.assign(fighters[1],{id:null,target:nightmare,hp:dreamHits,x:265})
   fighters[0].x=215
   intro=.85
  }
- if(train){intro=0;fighters[0].x=190;fighters[1].x=258}
- controls();use($('ring'),480,232);paint();$('ring').focus({preventScroll:true});window.scrollTo(0,0)
+ if(train){intro=0;fighters[0].x=215;fighters[1].x=265}
+ controls();use($('ring'),960,464);c.scale(2,2);paint();$('ring').focus({preventScroll:true});window.scrollTo(0,0)
 }
 $('launch').onclick=()=>begin(true)
 function stop(state,w=-1){
  releaseMouse()
  gestures.reset();phase=state;held={};queue=[{},{}]
- for(const a of fighters)a.guardBuffer=0
+ for(const a of fighters){a.guardBuffer=0;a.pending=null}
  down.clear()
  document.querySelectorAll('.pad .active').forEach(b=>b.classList.remove('active'))
  if(w>=0&&!nightmare)wins[w]++
- $('result').textContent=roundTitle()
+ $('result').textContent=roundTitle()+(solo&&!nightmare&&!practicing?' · '+L(...levels[difficulty].names):'')
  $('winner').textContent=state==='pause'?'Pause':w<0?L('Égalité','Draw'):fighterName(fighters[w])+(state==='over'?L(' remporte le duel !',' wins the match!'):L(' gagne la manche',' takes the round'))
  $('tally').textContent=nightmare?fighterName(fighters[0])+' vs '+fighterName(fighters[1]):names[selection[0]]+'  '+wins.join(' – ')+'  '+names[selection[1]]
  $('next').textContent=state==='pause'?L('Reprendre','Resume'):state==='over'?L('Revanche','Rematch'):L('Manche suivante','Next round')
@@ -298,6 +321,7 @@ const tactics=[
 tactics.push([42,260,.44],[55,300,.37])
 function plan(a,b){
  const d=Math.abs(a.x-b.x),toward=Math.sign(b.x-a.x)||a.f
+ const level=levels[difficulty]
  const [min,max,heavyChance]=tactics[a.id]
  const reach=n=>kits[a.id][n][2]+kits[a.id][n][5]-5
  const quick=reach(0),heavy=reach(1)
@@ -307,22 +331,32 @@ function plan(a,b){
  const ready=a.charge===cost
  const r=Math.random()
  const action=(dir,duration,extra={})=>{
-  decision=duration
+  decision=duration*level.delay
   return {dir,...extra}
  }
  if(a.stun>0)return action(0,.09)
- if(a.move)return action(0,.09)
+ if(a.move){
+  if(a.move.connected&&!a.move.followed&&a.move.n<2){
+   a.move.followed=true
+   if(Math.random()<level.chain){
+    if(a.charge===cost&&d<=max)return action(0,.17,{attack:2,reset:true})
+    if(!a.move.n&&d<=heavy)return action(0,.15,{attack:1,reset:true})
+   }
+  }
+  return action(0,.065)
+ }
+ if(!difficulty&&r<.26)return action(0,.24)
  // Respond to attacks already visible, never the player's queued inputs.
  const danger=objects.find(o=>o.owner===b&&!o.spent&&Math.abs(o.x-a.x)<o.w/2+100&&
   (!o.vx||(a.x-o.x)*o.vx>0))
- const swing=b.move&&!b.move.sent&&b.move.t>.10&&d<b.move.reach+42
- if((danger||swing)&&r<.72){
+ const swing=b.move&&!b.move.sent&&b.move.t>.12-.04*difficulty&&d<b.move.reach+42
+ if((danger||swing)&&r<level.read){
   if(danger&&danger.y>ground-28&&r<.35)return action(toward,.35,{jump:true})
   if(!danger&&room>50&&d>quick&&r<.3)return action(-toward,.27)
   return action(0,.26+Math.random()*.22,{guard:true})
  }
  // Punish predictable strings after seeing the same move twice.
- if(b.repeat>=2&&d<heavy+10&&b.lastAttack!==2&&elapsed-b.lastTime<1.2){
+ if(difficulty&&b.repeat>=2&&d<heavy+10&&b.lastAttack!==2&&elapsed-b.lastTime<1.2){
   if(b.move?.sent&&d<=quick&&r<.58)return action(0,.18,{attack:0})
   if(!b.move?.sent&&r<.47)return action(0,.24,{guard:true})
  }
@@ -332,11 +366,11 @@ function plan(a,b){
  }
  if(ready&&d>=min&&d<=max&&!b.guard&&r<.7)return action(0,.22,{attack:2,reset:true})
  if(ready&&d<min&&room>55&&r<.55)return action(-toward,.34)
- if(b.move?.sent&&d<=quick&&r<.77)return action(0,.16,{attack:0,reset:true})
+ if(b.move?.sent&&d<=quick&&r<level.read)return action(0,.16,{attack:0,reset:true})
  if(d>heavy){
   if(!behind&&r<(leading?.42:.23))return action(0,.21+Math.random()*.28)
   if(d<heavy+48&&room>60&&!behind&&r>.88)return action(-toward,.19)
-  return action(toward,Math.min(.21+Math.random()*.22,(d-quick+8)/134))
+  return action(toward,Math.min(.21+Math.random()*.22,(d-quick+8)/walkSpeed))
  }
  if(d<53&&room<45&&r<.22)return action(toward,.64,{jump:true})
  if(d<quick+8&&room>42&&r<(leading?.36:.17))return action(-toward,.26)
@@ -350,7 +384,7 @@ function input(a,b,dt){
  if(solo&&a.i===1){
   if(practicing||a.target)return {dir:0}
   decision-=dt
-  if(decision<=0&&!(ai.reset&&a.move))ai=plan(a,b)
+  if(decision<=0&&!(ai.reset&&a.move&&!a.move.connected))ai=plan(a,b)
   const cmd={...ai};delete ai.attack;delete ai.jump;return cmd
  }
  const keys=bindings[a.i],cmd=queue[a.i];queue[a.i]={}
@@ -373,37 +407,53 @@ function act(a,b,cmd,dt){
    if(a.move?.sent&&a.move.n!==2&&a.move.t-a.move.wind>=.18)a.move=null
   }
  }
+ // One buffered attack. On contact, cancel a quick into another quick or
+ // a finisher, and either basic into Super. A miss has full recovery.
+ if(cmd.guard)a.pending=null
+ else if(cmd.attack!==undefined)a.pending={n:cmd.attack,until:elapsed+.24}
+ if(a.pending?.until<elapsed)a.pending=null
+ const next=a.pending?.n
+ if(a.move?.connected&&a.move.t-a.move.wind>.055&&
+    (next===2&&a.charge===cost||a.move.n===0&&(next===1||next===0&&a.chain==='0')))a.move=null
  if(!a.move)a.f=b.x>a.x?1:-1
  if(!a.move&&a.stun<=0){
   a.guard=!!cmd.guard&&a.y===ground
   if(a.guard){
    a.walk=cmd.dir
-   a.x+=a.walk*76*dt
+   a.x+=a.walk*97*dt
   }else{
-   if(cmd.jump&&a.y===ground)a.vy=-304
-   const n=cmd.attack
+   if(cmd.jump&&a.y===ground)a.vy=-365
+   const n=next
+   a.pending=null
    if(n!==undefined&&(n!==2||a.charge===cost)){
-    if(n===2){a.charge=0;a.chargedAt=null}
-    const [,,reach,damage,wind,travel]=n===2?[0,0,0,0,.32,0]:kits[a.id][n]
+    if(n===2){
+     a.charge=0;a.chargedAt=null
+     superLaunch(a)
+    }
+    const [,,reach,damage,startup,travel]=n===2?[0,0,0,0,.29,0]:kits[a.id][n]
+    const launch=n===1&&a.chain.endsWith('00')&&elapsed-a.lastHit<.6
+    const wind=n===2?startup:startup*(launch ? .48 : .77)
+    // A slower projectile keeps the combo if it was fired in time.
+    const linkedAt=n===2&&elapsed-a.lastHit<.5&&a.chain.endsWith('1')?a.lastHit:null
     a.repeat=n===a.lastAttack&&elapsed-a.lastTime<1.4?a.repeat+1:1
     a.lastAttack=n;a.lastTime=elapsed
-    a.move={n,reach,damage,wind,travel,t:0,sent:false,aim:b.x}
-   }else{a.walk=cmd.dir;a.x+=a.walk*134*dt}
+    a.move={n,reach,damage,wind,travel,linkedAt,t:0,sent:false,aim:b.x}
+   }else{a.walk=cmd.dir;a.x+=a.walk*walkSpeed*dt}
   }
  }
- a.vy+=630*dt;a.y+=a.vy*dt
+ a.vy+=870*dt;a.y+=a.vy*dt
  if(a.y>=ground){a.y=ground;a.vy=0}
  if(a.move){
   const m=a.move;m.t+=dt
   if(m.t<=m.wind)a.x+=a.f*m.travel*dt/m.wind
   if(m.t>=m.wind&&!m.sent){m.sent=true;release(a,m)}
-  if(m.t>m.wind+(m.recovery||0)+[.265,.36,.49][m.n])a.move=null
+  if(m.t>m.wind+(m.recovery||0)+[.19,.26,.35][m.n])a.move=null
  }
 }
 function release(a,m){
  const x=a.x,y=a.y-23,f=a.f
  function spawn(type,dx,dy,vx,vy,w,h,damage,life,delay=0){
-  objects.push({owner:a,type,x:x+dx*f,y:y+dy,vx:vx*f,vy,w,h,damage,life,age:-delay,n:m.n})
+  objects.push({owner:a,move:m,type,x:x+dx*f,y:y+dy,vx:vx*f,vy,w,h,damage,life,age:-delay,n:m.n})
  }
  if(m.n<2){
   const length=m.reach-16
@@ -429,7 +479,7 @@ function release(a,m){
   const flightTime=(Math.abs(m.aim-x)+10)/286
   const descent=Math.min(178,80/flightTime)
   // Demonstrate the long-range Super even at the nightmare target's starting distance.
-  const height=fighters[1-a.i].target?descent*flightTime:80
+  const height=fighters[1-a.i].target||m.linkedAt!==null?descent*flightTime:80
   for(let i=0;i<2;i++)spawn('plane',-10,-height,286,descent,30,19,14,1.54,i*.24)
   break
  }
@@ -462,29 +512,58 @@ function hit(o,b){
  const a=o.owner,blocked=b.guard
  // Each connecting strike or projectile takes one segment from the nightmare target.
  const fixed=b.target
- const damage=fixed?1:blocked?Math.max(1,Math.floor(o.damage*.15)):o.damage
+ let power=o.damage
+ if(!blocked){
+  const follow=elapsed-a.lastHit<.72||o.move?.linkedAt===a.lastHit
+  a.hits=follow?a.hits+1:1
+  a.lastHit=elapsed
+  if(!follow)a.chain=''
+  if(!o.move?.connected){
+   a.chain=(a.chain+o.n).slice(-3)
+   if(o.move)o.move.connected=true
+   if(a.chain==='001'){
+    power+=6
+    if(!fixed)b.vy=-225
+    a.finish=L('DÉCOLLAGE','LAUNCH')
+   }else if(a.chain.endsWith('12')){
+    power+=8
+    a.finish='SUPER COMBO'
+   }else a.finish=''
+  }
+  b.chain='';b.hits=0;b.lastHit=-2
+ }else{
+  a.hits=0;a.chain='';a.lastHit=-2
+ }
+ if(solo&&a.i===1)power=Math.round(power*levels[difficulty].damage)
+ if(o.n===2)superImpact(b,a,blocked)
+ const damage=fixed?1:blocked?Math.max(1,Math.floor(power*.15)):power
  b.hp=Math.max(0,b.hp-damage)
  if(!blocked){
   if(o.n<2)chargeSuper(a,o.n+1)
   // Late heavy swings can trade with a jab. They still take full damage.
   const trade=o.n===0&&b.move?.n===1&&!b.move.sent&&b.move.t>=b.move.wind*.55
   if(!trade){
-   b.stun=o.n===0?.15:.22
+   b.stun=o.n===0?.17:.22
    if(b.move?.n!==2)b.move=null
   }
   b.flash=.09
-  if(!fixed&&o.n===1&&[1,2,8].includes(a.id))b.vy=-150
+  if(!fixed&&!b.vy&&o.n===1&&[1,2,8].includes(a.id))b.vy=-150
  }
  if(blocked&&o.n<2&&a.move)a.move.recovery=.08
- if(!fixed)b.x+=Math.sign(b.x-a.x)*(blocked?7:o.n===1?26:o.n===0?16:10)
- freeze=blocked?.025:o.n===0?.045:.085
- shake=blocked||fixed?0:o.n===0?2:5
+ if(!fixed)b.x+=Math.sign(b.x-a.x)*(blocked?6:o.n===1?21:o.n===0?9:10)
+ freeze=blocked?.018:o.n===0?.028:o.n===2?.08:.052
+ shake=blocked||reducedMotion.matches?0:o.n===2?7:fixed?0:o.n===0?2:4
  for(let i=0;i<12;i++)sparks.push({x:b.x,y:b.y-25,vx:Math.random()*260-130,vy:Math.random()*250-150,t:.22,color:blocked?'#98faff':i%2?cream:'#ff9345'})
 }
 function step(dt){
+ for(const fx of bursts)fx.age+=dt
+ if(bursts.length)bursts=bursts.filter(fx=>fx.age<fx.life)
  if(knockout>0){
   knockout-=dt
-  if(knockout<=0){nightmare=null;story(true)}
+  if(knockout<=0){
+   if(nightmare){nightmare=null;story(true)}
+   else finishRound()
+  }
   return
  }
  if(intro>0){intro-=dt;return}
@@ -495,8 +574,8 @@ function step(dt){
  const commands=[input(a,b,dt),input(b,a,dt)]
  fighters.forEach((v,i)=>act(v,fighters[1-i],commands[i],dt))
  const gap=Math.abs(a.x-b.x)
- if(gap<40&&Math.abs(a.y-b.y)<43){
-  const push=(40-gap)/2*(a.x<=b.x?1:-1)
+ if(gap<35&&Math.abs(a.y-b.y)<43){
+  const push=(35-gap)/2*(a.x<=b.x?1:-1)
   if(b.target)a.x-=2*push
   else{a.x-=push;b.x+=push}
  }
@@ -521,9 +600,14 @@ function step(dt){
  }else if(nightmare){
   if(!b.hp)knockout=.65
  }else if(a.hp===0||b.hp===0||time<=0){
-  const w=a.hp===b.hp?-1:a.hp>b.hp?0:1
-  stop(w>=0&&wins[w]===1?'over':'round',w)
+  if(bursts.some(fx=>fx.kind==='blast'&&fx.age<.42))knockout=.42
+  else finishRound()
  }
+}
+function finishRound(){
+ const [a,b]=fighters
+ const w=a.hp===b.hp?-1:a.hp>b.hp?0:1
+ stop(w>=0&&wins[w]===1?'over':'round',w)
 }
 function textAt(str,x,y,size,color,align='center'){
  c.fillStyle=color;c.font='bold '+size+'px monospace';c.textAlign=align;c.fillText(str,x,y)
@@ -592,14 +676,13 @@ function superCue(a,hudHeight,compact){
 function paint(){
  const mobile=document.body.classList.contains('gestures')
  const compact=mobile||document.body.classList.contains('sharedRing')
- const hudHeight=compact?34:56
+ const hudHeight=39
  const height=232
  const viewportHeight=ring.clientHeight
  let lowerSpace=39
  if(compact&&viewportHeight){
-  // Solo needs room for both rows. In local duels only the round line overlays the ring.
-  const overlay=mobile?document.querySelector('.retroFight'):$('match').querySelector('.line')
-  lowerSpace=Math.min(height*.49,(viewportHeight-overlay.offsetTop+4)*height/viewportHeight)
+  const overlay=document.querySelector('.retroFight')
+  lowerSpace=mobile?Math.min(66,(viewportHeight-overlay.offsetTop-8)*height/viewportHeight):44
  }
  const floorTop=height-lowerSpace
  const projection=floorTop/ground
@@ -628,6 +711,7 @@ function paint(){
  }
  c.restore()
  c.save();c.scale(1,projection)
+ drawBursts(false)
  if(shake>0)c.translate(Math.round(Math.sin(elapsed*82)*shake),0)
  for(const a of fighters){
   const x=a.x,y=a.y,k=sides[a.i],m=a.move
@@ -639,72 +723,35 @@ function paint(){
    c.beginPath();c.arc(x,y-25,33,0,Math.PI*2);c.strokeStyle=a.guard?k:'#ffcd55';c.lineWidth=2;c.stroke()
   }
   if(a.flash>0)c.filter='brightness(2.5)'
-  const stride=a.walk?Math.round(Math.sin(elapsed*22)):0
+  const stride=a.walk?Math.round(Math.sin(elapsed*30)):0
   if(a.target)drawNemesis(a.target.art,x,y,2)
-  else sprite(a.id,x+lean,y,2.2,stride,a.f)
+  else{c.save();c.translate(x+lean,y);c.scale(.81,1);sprite(a.id,0,0,2.2,stride,a.f);c.restore()}
   c.filter='none'
   if(a.guard)box(x+a.f*23,y-43,4,38,k)
-  if(m||a.guard){
+  if((m||a.guard)&&y*projection>hudHeight+62){
    const label=m?moveName(a.id,m.n):L('Garde','Guard')
    const width=label.length*6+10,bx=Math.max(width/2,Math.min(480-width/2,x))
-   const top=compact?Math.max(y-73,hudHeight+y*(1-projection)):y-73
+   const top=Math.max(y-73,hudHeight+y*(1-projection))
    box(bx-width/2,top,width,14,ink);textAt(label,bx,top+10,10,m?.n===2?'#ffda75':k)
   }
   c.restore()
  }
  objects.forEach(effect)
+ drawBursts(true)
  sparks.forEach(q=>box(q.x,q.y,4,3,q.color))
  c.restore()
  if(mouse.x!==null){
   const x=mouse.x
   for(let i=0;i<5;i++)box(x-5+i,207+i,11-2*i,1,sides[0])
  }
- box(0,0,480,hudHeight,'#0c1027ef')
- fighters.forEach((a,i)=>{
-  const k=sides[i],x=i?268:12
-  textAt((a.target?'':sideName(i)+'  ')+fighterName(a),i?468:12,15,12,k,i?'right':'left')
-  if(!nightmare)for(let j=0;j<2;j++)disc(i?272+j*11:207-j*11,11,4,wins[i]>j?'#ffc355':'#505171')
-  const barY=compact?19:21,barHeight=compact?9:11
-  if(a.target){
-   const count=dreamHits
-   for(let j=0;j<count;j++){
-    const left=Math.round(200*j/count),right=Math.round(200*(j+1)/count)
-    box(x+left,barY,right-left-2,barHeight,j<count-a.hp?'#39334d':k)
-   }
-   textAt(a.hp+'/'+count,compact?306:368,compact?15:47,11,cream)
-   return
-  }
-  box(x,barY,200,barHeight,'#39334d')
-  box(x+(i?200-2*a.hp:0),barY,2*a.hp,barHeight,a.hp<=25?'#ff455c':k)
-  // On touch screens the five charge lights share the name row with the win dots.
-  if(compact){
-   if(a.charge===cost)textAt('SUPER',i?327:153,15,12,'#ffda75')
-   else for(let j=0;j<cost;j++)box(i?340-j*9:133+j*9,6,7,9,a.charge>j?'#ffcf56':'#545472')
-  }else{
-   for(let j=0;j<cost;j++)box(x+(i?181-j*21:j*21),38,19,9,a.charge>j?'#ffcf56':'#545472')
-   textAt(a.charge===cost?'★ SUPER ★':a.charge+' / 5',x+(i?45:155),47,11,cream)
-  }
-  if(a.chargedAt!==null&&!knockout)superCue(a,hudHeight,compact)
-  const b=$('pad'+i+'6')
-  if(!i&&solo){
-   const superButton=document.querySelector('.fixedPad .act6')
-   if(superButton)superButton.disabled=a.charge<cost
-  }
-  if(b){b.disabled=a.charge<cost;b.classList.toggle('ready',!b.disabled)}
- })
- textAt(practicing||nightmare?'∞':Math.max(0,Math.ceil(time)),240,compact?25:35,compact?21:24,cream)
- if(knockout>0)knockoutPanel((hudHeight+floorTop)/2)
+ drawFightHud(compact,mobile,hudHeight)
+ if(knockout>0){
+  if(knockout<.32)knockoutPanel((hudHeight+floorTop)/2)
+ }
  else if(intro>0){
   const title=nightmare?fighterName(fighters[1]):roundTitle()
   box(0,92,480,48,'#131020cf')
   textAt(intro>.48?title.toUpperCase():L('DÉBAT !','FIGHT!'),240,125,26,'#ffce50')
- }else if(nightmare){
-  const hint=fighters[0].charge===cost?
-   (mobile?L('Touchez Super','Tap Super'):'H · Super'):
-   (mobile?L('7 coups · Vif ou Fort','7 hits · Quick or Strong'):L('7 coups · F ou G','7 hits · F or G'))
-  const center=330
-  box(center-83,hudHeight+4,166,18,ink)
-  textAt(hint,center,hudHeight+17,11,cream)
  }
 }
 let acc=0

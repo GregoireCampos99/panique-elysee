@@ -7,7 +7,7 @@ const nightmares=[
  ['storm','Orage','Raincloud','Le seul qui me suit partout, c’est ce fichu nuage.','My only loyal follower is that raincloud.'],
  ['radar','Radar','Speed camera','Un radar vient de me flasher en plein discours !','A speed camera just caught me talking too fast!'],
  ['flag','Drapeau UE','EU flag','Même mes chats veulent un passeport européen !','Even my cats want EU passports!'],
- ['teacher','Prof d’histoire','History teacher','Mon prof d’histoire revient avec un stylo rouge !','My history teacher is back with a red pen!'],
+ ['teacher','Prof d’histoire','History teacher','Même mon prof d’histoire a rayé mon nom pour écrire « Sarah » !','Even my history teacher crossed out my name and wrote “Sarah”!'],
  ['washer','Sarkozy','Sarkozy','J’entends un Kärcher dans les couloirs de Matignon…','Is that Sarkozy pressure-washing my office again?'],
  ['review','Critique','Film critic','Une seule étoile pour mon festival de promesses ?','One star for my festival of promises?'],
  ['mute','Micro coupé','Muted mic','Qui a osé couper le micro du peuple ?','Who dared mute the voice of the people?'],

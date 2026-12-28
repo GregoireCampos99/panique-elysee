@@ -38,12 +38,12 @@ const scripts=[
   ['Même tes chats veulent sortir.','Even your cats want out.'],
   ['Ils réclament juste le contrôle de la chatière.','They just want control of the cat flap.']
  ],[
-  ['Le futur m’inquiétait.','The future worried me.'],
-  ['J’ai donc déposé ma candidature en 1815.','So I filed my candidacy in 1815.'],
-  ['J’ai toute l’Histoire de France avec moi.','I have all of French history on my side.'],
-  ['Tu as sauté le chapitre sur Waterloo.','You skipped the chapter on Waterloo.'],
-  ['Ton programme sent la naphtaline.','Your platform smells of mothballs.'],
-  ['C’est un parfum d’époque.','It’s a period fragrance.']
+  ['J’ai demandé aux militants ce qu’il me manquait pour gagner.','I asked the party faithful what I needed to win.'],
+  ['Ils ont scandé « Sarah ! » pendant vingt minutes. J’ai chronométré.','They chanted “Sarah!” for twenty minutes. I timed it.'],
+  ['Sarah est plus jeune, bien sûr. Mais qui a l’expérience des présidentielles ?','Sure, Sarah’s younger. But who has experience running for president?'],
+  ['De les perdre ? Toi. Pour les gagner, ils préfèrent Sarah.','Losing? You. To win, they want Sarah.'],
+  ['Ça fait quoi de finir deuxième dans un couple de deux candidats ?','How does it feel to come second in a two-candidate household?'],
+  ['Sarah n’est même pas candidate ! C’est ça qui m’inquiète.','Sarah isn’t even running! That’s what worries me.']
  ],[
   ['J’avais préparé un discours de douze pages.','I had prepared a twelve-page speech.'],
   ['Et puis on m’a demandé de dire bonsoir.','Then they asked me to say good evening.'],

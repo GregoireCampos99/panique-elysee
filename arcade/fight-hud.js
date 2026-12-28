@@ -1,0 +1,94 @@
+'use strict'
+// Draw each half from the outside in so both health bars empty towards the portraits.
+function hudShape(points,fill,stroke){
+ c.beginPath()
+ for(const [x,y] of points)c.lineTo(x,y)
+ c.closePath();c.fillStyle=fill;c.fill()
+ if(stroke){c.strokeStyle=stroke;c.lineWidth=1;c.stroke()}
+}
+function hudType(label,x,y,size,color,align='center',limit=180){
+ c.font='italic 900 '+size+'px Arial, sans-serif'
+ c.textAlign=align;c.fillStyle=color;c.fillText(label,x,y,limit)
+}
+function cornerHud(a){
+ const i=a.i,tint=sides[i],ready=a.charge===cost
+ const dark='#100e24',gold='#ffdf57'
+ const right=x=>i?480-x:x
+ c.save()
+ if(i){c.translate(480,0);c.scale(-1,1)}
+ hudShape([[6,3],[221,3],[221,32],[214,38],[27,38]],dark,'#6b6281')
+ hudShape([[40,5],[218,5],[218,16],[40,16]],'#542337')
+ const health=c.createLinearGradient(0,5,0,16)
+ health.addColorStop(0,'#ffffab');health.addColorStop(.32,'#ffdb3b');health.addColorStop(1,'#ff8424')
+ if(a.target){
+  for(let j=0;j<dreamHits;j++)box(42+25*j,6,23,9,j<a.hp?health:'#4a3b5f')
+ }else{
+  box(41,6,176*a.hp/100,9,a.hp<=25?'#ff455c':health)
+  for(let j=1;j<=3;j++)box(41+44*j,6,1,9,'#2a123659')
+  if(!practicing&&!nightmare)for(let j=0;j<2;j++){
+   const x=201+j*10
+   hudShape([[x,19],[x+4,23],[x,27],[x-4,23]],wins[i]>j?gold:'#393552','#796d91')
+  }
+  for(let j=0;j<cost;j++){
+   const x=77+j*27
+   box(x,29,25,6,a.charge>j?ready?gold:tint:'#413d5d')
+   if(a.charge>j)box(x,29,25,1,'#fffeeb')
+  }
+ }
+ // A cropped, inward-facing image of the fighter in a slanted frame.
+ const rim=[[3,2],[48,2],[39,41],[3,41]]
+ hudShape(rim,tint,'#211533')
+ hudShape([[5,4],[45,4],[37,39],[5,39]],i?'#772541':'#194480')
+ c.clip()
+ for(let j=0;j<7;j++)box(4,6+j*5,40,2,'#ffffff19')
+ if(a.target)drawNemesis(a.target.art,24,42,1.32)
+ else sprite(a.id,24,43,1.49)
+ c.restore()
+ const align=i?'right':'left'
+ hudType(fighterName(a).toUpperCase(),right(48),27,11.5,'#fff9ed',align,145)
+ if(a.target){
+  hudType(L('CAUCHEMAR','NIGHTMARE'),right(48),36,8.5,tint,align)
+  hudType(a.hp+' / '+dreamHits,right(194),32,13,gold)
+ }else hudType('SUPER',right(45),36,8.5,ready?gold:tint,align)
+}
+function drawFightHud(compact,mobile,h){
+ const dark='#100e24'
+ for(const a of fighters)cornerHud(a)
+ hudShape([[215,2],[265,2],[260,34],[254,39],[226,39],[220,34]],dark,'#ffa840')
+ const timer=practicing||nightmare?'∞':Math.max(0,Math.ceil(time))
+ hudType(practicing?L('ESSAI','DRILL'):nightmare?L('RÊVE','DREAM'):'K.O.',240,12,9,'#ffc755')
+ hudType(timer,240,32,23,timer<=10?'#ff6073':'#fff7da')
+ if(knockout)return
+ for(const a of fighters){
+  if(a.target)continue
+  const ready=a.charge===cost
+  const button=$('pad'+a.i+'6')
+  if(button){button.disabled=!ready;button.classList.toggle('ready',ready)}
+  if(!a.i&&solo){
+   const superButton=document.querySelector('.retroFight .act6')
+   if(superButton)superButton.disabled=!ready
+  }
+  const cue=a.chargedAt!==null&&elapsed-a.chargedAt<1.5
+  if(cue)superCue(a,h+2,compact)
+  const showCombo=a.hits>1&&elapsed-a.lastHit<.85
+  if(showCombo){
+   const x=a.i?472:8,y=cue?71:47
+   const dir=a.i?-1:1,align=a.i?'right':'left'
+   c.save();c.translate(x,y)
+   hudShape([[0,0],[dir*106,0],[dir*96,19],[0,19]],'#190d30ee',sides[a.i])
+   hudType(a.hits+'× COMBO',dir*5,15,16,'#ffdf57',align)
+   if(a.finish){
+    box(dir===1?0:-90,19,90,13,sides[a.i])
+    hudType(a.finish,dir*4,29,10,dark,align)
+   }
+   c.restore()
+  }
+ }
+ if(intro>0||!nightmare&&!practicing)return
+ const a=fighters[0]
+ const hint=a.charge===cost?(mobile?L('Touchez Super','Tap Super'):'H · Super'):
+   mobile?L('Vif → Vif → Fort','Quick → Quick → Strong'):'F → F → G'
+ const x=nightmare?382:240,y=nightmare?46:75
+ hudShape([[x-78,y],[x+80,y],[x+74,y+17],[x-84,y+17]],'#171329df','#746487')
+ hudType(hint,x,y+12,11,cream)
+}

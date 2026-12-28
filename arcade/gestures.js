@@ -108,8 +108,8 @@ function touchControls(canvas, fight, codes, release, playing){
    button.setAttribute('aria-label',L(longFr,longEn))
   }
   movement.setAttribute('aria-label',L('Joystick horizontal','Horizontal joystick'))
-  const hint=fight?L('Joystick pour bouger. Maintenez Saut ou Garde, touchez Vif, Fort ou Super.',
-   'Move with the joystick. Hold Jump or Guard. Tap Quick, Strong or Super.'):
+  const hint=fight?L('Joystick pour bouger. Maintenez Saut ou Garde. Combo · Vif → Vif → Fort.',
+   'Move with the joystick. Hold Jump or Guard. Combo · Quick → Quick → Strong.'):
    L('Glissez le joystick à gauche ou à droite pour courir. Maintenez Saut pour sauter.',
     'Slide the joystick left or right to run. Hold Jump to jump.')
   for(const {box,label} of panels){
