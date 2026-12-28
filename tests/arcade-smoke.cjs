@@ -31,6 +31,11 @@ assert(g('enemy.seen && checkpointY===arenaFloor'))
 // All heroes, including the shortest jump, use the spring's lift to reach
 // a platform far above their unassisted 61px jump height.
 g(`function resetTest(h,x,y){hero=h;active=true;points=clock=cam=0;shots=[];particles=[];keys={};checkpoint=x;checkpointY=y;p={x,y,vx:0,vy:0,ground:true,grace:.13,extra:1,shield:0,hp:5,dir:1,buffer:0,wall:0,wallLock:0};enemy=makeLevelBoss();mobs=[];traps=[];patrolShots=[]}`)
+g(`resetTest(1,25,floor);p.y-=1;p.vy=130;p.ground=false;tick(1/120)`)
+assert(g('p.ground && particles.filter(f=>f.k==="#ded3b0").length===5'))
+g('tick(1/120)')
+assert(g('particles.filter(f=>f.k==="#ded3b0").length===5'))
+assert(g(`{const s=springs[0];resetTest(1,s.x+s.w/2,s.y-1);p.vy=130;p.ground=false;tick(1/120);s.kick>0&&p.vy===-s.power&&particles.some(f=>f.k==="#71ffe1")&&!particles.some(f=>f.k==="#ded3b0")}`))
 for (const stage of [1,2]){
  for(let hero=0;hero<9;hero++){
   const r=g(`level=${stage};buildRoute();{const s=springs[0];resetTest(${hero},s.x+s.w*.5,s.y);keys.ArrowRight=true;let top=p.y;for(let i=0;i<190;i++){if(p.x>300)keys.ArrowRight=false;tick(1/120);top=Math.min(top,p.y);if(p.ground&&p.x>=262&&p.x<360&&p.y<=62)break}({top,x:p.x,y:p.y,ground:p.ground})}`)
@@ -67,6 +72,10 @@ f('solo=false;selection.splice(0,2,12,2);startRound(true,true);phase="pause";')
 console.log('super widths',f('superWidths'))
 assert.equal(new Set(f('superWidths')).size,14)
 function combat(a,b,expr){return f(`selection.splice(0,2,${a},${b});startRound(true,false);intro=0;phase="pause";fighters[0].x=190;fighters[1].x=245;fighters[0].f=1;fighters[1].f=-1;decision=99;${expr}`)}
+combat(0,2,'fighters[1].guard=true;hit({owner:fighters[0],damage:12,n:0},fighters[1]);paint()')
+assert(f('bursts.length===1 && bursts[0].kind==="guard" && sparks.length===0'))
+combat(0,2,'fighters[0].chain="00";fighters[0].lastHit=0;hit({owner:fighters[0],damage:12,n:1},fighters[1]);paint()')
+assert(f('bursts.some(fx=>fx.kind==="launch") && fighters[1].vy<0'))
 console.log('Riner confusion',combat(12,2,`fighters[0].charge=5;queue[0]={attack:2};for(let j=0;j<50;j++)step(1/120);({confused:fighters[1].confused,hp:fighters[1].hp})`))
 assert(f('fighters[1].confused>1.8'))
 console.log('Villepin immunity',combat(6,2,`fighters[0].charge=5;queue[0]={attack:2};for(let j=0;j<40;j++)step(1/120);const x=fighters[0].x;held.KeyD=true;for(let j=0;j<20;j++)step(1/120);({immune:fighters[0].immune,moved:fighters[0].x-x})`))
@@ -109,7 +118,7 @@ console.log('all combat tests OK')
 
 // Both languages use the same fresh URLs while retaining parameters.
 const library=fs.readFileSync('arcade/library.js','utf8'),race=fs.readFileSync('race.js','utf8')
-assert(library.includes("fight.html?controls=dock1")&&library.includes("v=36&lang='+L('fr','en')"))
-assert(race.includes("game=course&controls=hold&v=36")&&race.includes("'#final='+ids.join(',')"))
-assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=36'))
+assert(library.includes("fight.html?controls=dock1")&&library.includes("v=38&lang='+L('fr','en')"))
+assert(race.includes("game=course&controls=hold&v=38")&&race.includes("'#final='+ids.join(',')"))
+assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=38'))
 console.log('French and English release links OK')

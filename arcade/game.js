@@ -9,7 +9,7 @@ if(simulation){
   url.searchParams.set('lang',e.data.arcadeLanguage)
   history.replaceState(null,'',url)
  })
- frame.title='Panique à l’Élysée !';frame.src='../?v=36&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
+ frame.title='Panique à l’Élysée !';frame.src='../?v=38&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
 }else document.querySelector('main').hidden=false
 
 let hero=0,rival=1,picking=false,active=false,paused=false,keys={},p,enemy,blocks,votes,mobs,shots,checkpoint,checkpointY,cam,clock,points,particles
@@ -252,7 +252,7 @@ function buildRoute(){
  votes=votes.filter(v=>!blocks.some(([x,y,w])=>v.x>x-6&&v.x<x+w+6&&v.y>y-7&&v.y<y+20)&&!walls.some(w=>v.x>w.x-5&&v.x<w.x+w.w+5&&v.y>w.top&&v.y<w.bottom))
 }
 function springArt(x,y,w,kick=0){
- const h=kick>0?5:10
+ const h=Math.round(10-5*Math.min(1,kick/.09))
  box(x-1,y-3,w+2,4,ink);box(x,y-2,w,2,'#4fc6e6')
  for(let i=4;i<w-3;i+=8){
   box(x+i,y-h+1,3,h-2,'#8092b7')
@@ -616,7 +616,7 @@ function tick(dt){
   beep(640,.11);p.buffer=p.grace=0;p.vy=hero===6||hero===10?-285:-249;p.ground=false
   burst(p.x,p.y,cast[hero][3])
  }
- const oldX=p.x,prev=p.y
+ const oldX=p.x,prev=p.y,wasGrounded=p.ground
  p.x=Math.max(7,Math.min(practicing?W-8:levelLength-10,p.x+p.vx*dt))
  p.vy+=510*dt
  if(hero===2&&jumpHeld)p.vy=Math.min(67,p.vy)
@@ -649,7 +649,14 @@ function tick(dt){
    beep(920,.12);burst(p.x,s.y-8,'#71ffe1')
   }
  }
- if(p.ground){for(const f of flags)if(f.x>checkpoint&&p.x>=f.x-15&&p.x<=f.x+40&&p.y===f.y){checkpoint=f.x;checkpointY=f.y}}
+ if(p.ground){
+  if(!wasGrounded){
+   for(const vx of [-48,-24,12,32,52]){
+    particles.push({x:p.x+vx/16,y:p.y-2,k:'#ded3b0',vx,vy:-24-Math.abs(vx)/3,life:.16})
+   }
+  }
+  for(const f of flags)if(f.x>checkpoint&&p.x>=f.x-15&&p.x<=f.x+40&&p.y===f.y){checkpoint=f.x;checkpointY=f.y}
+ }
  const hit=traps.some(t=>{
   const h=trapHeight(t)
   return h>0&&p.x>t.x-3&&p.x<t.x+t.width+3&&p.y>t.y-h&&p.y<t.y+12

@@ -672,9 +672,10 @@ function hit(o,b){
  if(!fixed)b.x+=Math.sign(b.x-a.x)*(link?.push||(blocked?6:o.n===1?21:o.n===0?9:10))
  // Anchor the scene after knockback, without attaching it to future movement.
  if(launched)comboBurst('launch',a,b)
+ if(blocked)bursts.push({kind:'guard',x:b.x,y:b.y-25,dir:Math.sign(b.x-a.x)||a.f,age:0,life:.19})
  freeze=blocked?.018:o.n===0?.028:o.n===2?.08:.052
  shake=blocked||reducedMotion.matches?0:o.n===2?7:fixed?0:o.n===0?2:4
- for(let i=0;i<12;i++)sparks.push({x:b.x,y:b.y-(a.id===12&&!cast[a.id].badge?34:25),vx:Math.random()*260-130,vy:Math.random()*250-150,t:.22,color:blocked?'#98faff':i%2?cream:'#ff9345'})
+ if(!blocked)for(let i=0;i<12;i++)sparks.push({x:b.x,y:b.y-(a.id===12&&!cast[a.id].badge?34:25),vx:Math.random()*260-130,vy:Math.random()*250-150,t:.22,color:i%2?cream:'#ff9345'})
 }
 function advanceShot(o,dt){
  o.age+=dt;o.x+=o.vx*dt

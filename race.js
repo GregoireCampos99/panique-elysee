@@ -50,13 +50,13 @@ function finalRound(){
  <h1>${L('Vous êtes au second tour !','You made the runoff!')}</h1>
  <div class="duel">${[player(),other].map(i=>`<div>${photo(i)}<b>${names[i]}</b><strong>${pct(score(i))}</strong></div>`).join('')}</div>
  <h2>${L('Comment entrer à l’Élysée ?','How will you take the Élysée?')}</h2>
- <div class="actions"><button class="primary" data-do="sneak">${L('Entrer en douce','Sneak in')} →<small>La Course</small></button>
- <button class="primary" data-do="fight">${L('Se battre comme une bête','Fight like an animal')} →<small>Débat K.-O.</small></button></div>`
+ <div class="actions"><button class="primary" data-do="sneak">La Course →<small>${L('Sautez de toit en toit','Jump from rooftop to rooftop')}</small></button>
+ <button class="primary" data-do="fight">Débat K.-O. →<small>${L('Affrontez votre rival en duel','Fight your rival one-on-one')}</small></button></div>`
 }
 function launchFinal(fight){
  if(!marathon||state.phase!=='between'||!qualified())return
  const ids=[player(),state.finalists.find(i=>i!==player())]
- window.top.location.href=new URL('arcade/',location.href).href+(fight?'fight.html?controls=dock1&v=36':'play.html?game=course&controls=hold&v=36')+'&lang='+L('fr','en')+'#final='+ids.join(',')
+ window.top.location.href=new URL('arcade/',location.href).href+(fight?'fight.html?controls=dock1&v=38':'play.html?game=course&controls=hold&v=38')+'&lang='+L('fr','en')+'#final='+ids.join(',')
 }
 function roster(){
  return `<section class="roster"><div class="label">${L('Présidentielle 2027 · 27 candidats','2027 election · 27 candidates')}</div>
@@ -97,7 +97,7 @@ function trail(status,turn){
  const highGain=state.votes[player()].map((v,f)=>100*(v-initial[player()][f])/weights[f])
  const bloc=highGain.indexOf(Math.max(...highGain))
  return `<div class="trail">
- <div class="trend"><div>${photo(player())}<div><b>${campaignBadge(player())}${names[player()]}</b><strong>${pct(score(player()))} <small class="${delta<0?'loss':'gain'}">${last?sign(+delta.toFixed(2))+' pts':L('Départ','Start')}</small></strong></div></div>
+ <div class="trend"><div>${photo(player())}<div><b>${campaignBadge(player())}${names[player()]}</b><strong>${last?pct(last.previous)+' → '+pct(last.after):pct(score(player()))} <small class="${delta<0?'loss':'gain'}">${last?sign(+delta.toFixed(2))+' pts':L('Départ','Start')}</small></strong></div></div>
  <svg class="chart" viewBox="0 0 198 44" role="img" aria-label="${votes}" shape-rendering="crispEdges"><title>${votes}</title>
  ${Array.from({length:9},(_,i)=>`<path stroke="#58648f" d="M${3+i*24} 1v42"/>`).join('')}
  <path stroke="#6ce8bb" fill="none" stroke-width="2" d="${trace}"/>

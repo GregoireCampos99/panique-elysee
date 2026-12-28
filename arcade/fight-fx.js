@@ -234,6 +234,20 @@ function drawBursts(front){
    for(let i=-1;i<=1;i++)token(fx.id,fx.x+i*t*80,fx.y+16-26*Math.sin(t*Math.PI),fx.dir,1-t,t)
   }
   if(fx.kind==='launch'&&!front)drawLauncher(fx,fx.age/fx.life)
+  if(front&&fx.kind==='guard'){
+   c.save()
+   c.translate(fx.x-10*fx.dir,fx.y)
+   c.globalAlpha=1-fx.age/fx.life
+   hudShape([[-8,-8],[0,-11],[8,-8],[7,3],[0,10],[-7,3]],'#236cb8','#d7ffff')
+   c.restore()
+  }
+  if(front&&fx.kind==='launch'&&fx.age<.26){
+   c.save()
+   c.translate(fx.x,fx.y-22-(reducedMotion.matches?0:fx.age*34))
+   c.globalAlpha=1-fx.age/.26
+   for(const y of [0,-8])hudShape([[-7,y+4],[0,y-4],[7,y+4],[4,y+4],[0,y],[-4,y+4]],'#fff7a6',ink)
+   c.restore()
+  }
   if(fx.kind==='blast'&&front)blast(fx,fx.age/fx.life)
  }
 }
