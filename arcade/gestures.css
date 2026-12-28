@@ -11,21 +11,6 @@
  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none
 }
 #ring,#stage,#pads,#touch{touch-action:none}
-#moveStick{
- position:fixed;z-index:10;left:0;top:0;width:2px;height:2px;pointer-events:none;user-select:none;
- color:white;filter:drop-shadow(0 2px 3px #09072799)
-}
-#moveStick::before,#moveStick b,#moveStick i{
- position:absolute;display:grid;place-items:center;border-radius:50%;box-sizing:border-box
-}
-#moveStick::before{content:"";inset:-50px;border:2px solid #ffffffa6;background:#13132e59}
-#moveStick b{inset:-17px;background:#90ecffad;border:2px solid white;box-shadow:inset 0 -5px #35457e66}
-#moveStick i{inset:-10px;font: bold 14px sans-serif;text-shadow:0 1px 3px #111}
-#moveStick i:first-child{transform:translateX(-40px)}
-#moveStick i:nth-child(2){transform:translateX(40px)}
-#moveStick[data-x="-1"] i:first-child,#moveStick[data-x="1"] i:nth-child(2){
- color:#ffda52;text-shadow:0 0 6px #ff971c;font-size:21px;z-index:1
-}
 .practiceMenu{max-width:640px;margin:12px auto;padding:10px 12px;background:#201e40;border:1px solid #575584;border-radius:10px;color:#cef4ff;font-size:15px}
 .practiceMenu summary{cursor:pointer;font-weight:bold;line-height:28px}
 .practiceMenu p{line-height:1.45}
@@ -59,23 +44,49 @@ body.gestures :is(#hud,#match .line) button{pointer-events:auto;min-height:36px;
 body.gestures #run #hud{background:linear-gradient(#100d2b9c,transparent)}
 .gestures :is(#progress,#instructions,#loadouts){display:none!important}
 .gestures .fixedPad{display:block;position:absolute;inset:0;pointer-events:none;z-index:3}
-.fixedPad #moveStick,.fixedPad button{touch-action:none;pointer-events:auto;position:absolute;opacity:.73}
-.fixedPad #moveStick{
- left:max(72px,10%,calc(env(safe-area-inset-left) + 56px));top:auto;bottom:max(70px,19%);
- width:2px;height:2px
+/* Indigo shells and tactile, color-coded caps inspired by retro controllers. */
+.fixedPad{
+ --cap:clamp(44px,12.5vmin,58px);
+ --control-edge:clamp(8px,2.5vmin,18px);
 }
-.fixedPad #moveStick::before{pointer-events:auto;touch-action:none;background:#10102c88}
-.fixedPad #moveStick:after{content:'';position:absolute;inset:-55px;touch-action:none;pointer-events:auto}
+.fixedPad .retroMove,.fixedPad .retroActions{
+ position:absolute;display:grid;gap:4px;padding:4px;
+ background:#353063b8;border:1px solid #8e83c69c;
+ box-shadow:0 3px 0 #14122c91,inset 0 1px #cbc2ff45;
+}
+.fixedPad .retroMove{
+ left:max(var(--control-edge),env(safe-area-inset-left));bottom:10%;
+ grid-template-columns:repeat(2,var(--cap));border-radius:16px;
+}
+.fixedPad .retroActions{
+ right:max(var(--control-edge),env(safe-area-inset-right));bottom:10%;
+ border-radius:32px;
+}
+.fixedPad .retroFight{
+ bottom:max(42px,env(safe-area-inset-bottom));
+ grid-template:repeat(3,var(--cap))/repeat(3,var(--cap));
+ border-radius:38%;background:#3530639c;
+}
 .fixedPad button{
- width:clamp(58px,17vmin,86px);aspect-ratio:1;border-radius:50%;font-size:clamp(12px,3.2vmin,17px);
- padding:0;color:white;border:2px solid white;background:#143870cc;text-shadow:1px 1px 3px black;
- right:max(3%,env(safe-area-inset-right));bottom:12%;box-shadow:inset 0 -4px #0004
+ width:var(--cap);height:var(--cap);min-height:0;padding:0;
+ touch-action:none;pointer-events:auto;opacity:.92;
+ color:#19172c;background:#dbd8e5;border:1px solid #f3effcba;border-radius:50%;
+ font:bold clamp(9px,2.55vmin,12px) monospace;
+ box-shadow:0 3px #16132c,inset 0 2px #ffffff70,inset 0 -4px #0003;
 }
-.fixedPad .act4{right:calc(max(3%,env(safe-area-inset-right)) + clamp(65px,19vmin,96px));bottom:6%}
-.fixedPad .act5{background:#c43b53d9}
-.fixedPad .act6{bottom:calc(12% + clamp(65px,19vmin,96px));background:#76469ac9}
-.fixedPad .act2{background:#99600cdd;right:6%}
-.fixedPad button.pressed{opacity:1;transform:scale(.94)}
+.fixedPad .retroMove button{
+ border-radius:9px;background:#474457;color:#fff;border-color:#7b7690;font-size:19px;
+}
+.fixedPad .act2{background:#e4dff0}
+.fixedPad .retroActions:not(.retroFight) .act2{background:#6fdbb6}
+.fixedPad .retroFight .act2{grid-area:1 / 2}
+.fixedPad .act4{grid-area:2 / 1;background:#e3deec}
+.fixedPad .act6{grid-area:2 / 2;background:#74dbb3;font-size:clamp(10px,2.8vmin,13px)}
+.fixedPad .act5{grid-area:2 / 3;background:#ff888d}
+.fixedPad .act3{grid-area:3 / 2;background:#f8cf66}
+.fixedPad button.pressed{opacity:1;transform:translateY(2px);box-shadow:0 1px #16132c,inset 0 2px #0003}
+.fixedPad .act6:disabled{opacity:.55}
+.fixedPad .act6:enabled{outline:2px solid #b8ffd6;outline-offset:-3px}
 @media(orientation:portrait){
  body.gestures :is(#run,#match):not([hidden]){width:100dvh;height:100dvw;transform-origin:top left;transform:translateX(100dvw) rotate(90deg)}
 }
@@ -87,8 +98,6 @@ dialog:has(.podium:not([hidden])) button{padding:7px 10px}
  dialog:has(.podium:not([hidden])) .podium{max-height:40dvh;margin-bottom:4px}
  dialog:has(.podium:not([hidden])) p{margin:4px 0}
 }
-.fixedPad .act6:disabled{opacity:.4}
-.fixedPad .act6:enabled{background:#ffd34b;color:#161329;text-shadow:none;box-shadow:0 0 12px #ffe482}
 @media(orientation:portrait){
  body.sharedRing #match:not([hidden]){
   position:fixed;inset:0 auto auto 0;width:100dvh;height:100dvw;transform-origin:top left;
@@ -106,9 +115,6 @@ dialog:has(.podium:not([hidden])) button{padding:7px 10px}
 /* Mobile play surfaces only. Keep browser zoom available on menus. */
 :is(#run,#match),:is(#run,#match) *{touch-action:none}
 
-#moveStick i:nth-child(3){transform:translateY(-40px)}
-#moveStick i:nth-child(4){transform:translateY(40px)}
-#moveStick[data-y="-1"] i:nth-child(3),#moveStick[data-y="1"] i:nth-child(4){color:#ffda52;font-size:21px}
 .courseVersus{display:grid;grid-template-columns:1fr 1.32fr 1fr;gap:12px;align-items:start;margin:16px 0}
 .courseCorner{display:grid;gap:6px;padding:6px;background:#171830;border:2px solid #67e5ff;min-width:0;overflow-wrap:anywhere}
 .courseCorner:last-child{border-color:#ff8094}
