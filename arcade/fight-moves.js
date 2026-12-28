@@ -45,18 +45,17 @@ function applyBallots(){
 // 2 = down, 3 = down-forward, 6 = forward, 1/4 = down-back/back.
 const stick={x:0,y:0}
 function steerFight(x,y){
- const jump=y<0&&stick.y>=0
+ // Vertical movement on the wheel is only part of a combo.
  stick.x=x;stick.y=y
  if(phase!=='fight'||!solo)return
  if(x||y)releaseMouse()
- if(jump)queue[0].jump=true
- recordDirection(0)
+ recordDirection(0,x,y)
 }
-function recordDirection(i){
+function recordDirection(i,x,y){
  if(phase!=='fight'||solo&&i===1)return
  const a=fighters[i],keys=bindings[i]
- const x=(!i&&stick.x)||Number(!!held[keys[1]])-Number(!!held[keys[0]])
- const y=(!i&&stick.y)||Number(!!held[keys[3]])-Number(!!held[keys[2]])
+ x??=Number(!!held[keys[1]])-Number(!!held[keys[0]])
+ y??=Number(!!held[keys[3]])-Number(!!held[keys[2]])
  const dir=5+x*a.f-y*3
  if(dir===5)return
  if(a.path.at(-1)?.dir===dir){

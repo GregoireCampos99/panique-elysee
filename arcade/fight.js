@@ -120,7 +120,7 @@ function controls(){
  $('pads').replaceChildren()
  for(let i=0;i<(solo?1:2);i++){
   const pad=document.createElement('div');pad.className='pad';pad.style.borderTop='3px solid '+sides[i]
-  const texts=['◀','▶',L('Saut','Jump'),L('Garde','Guard'),...labels()]
+  const texts=['◀','▶',L('Saut','Jump'),L('Garde','Block'),...labels()]
   texts.forEach((text,j)=>{
    const b=document.createElement('button'),code=bindings[i][j]
    b.textContent=text
@@ -210,7 +210,7 @@ $('intermission').oncancel=e=>{e.preventDefault();if(phase==='pause')$('next').c
 $('pause').onclick=()=>{if(phase==='fight')stop('pause')}
 window.onblur=$('pause').onclick
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&phase==='fight')stop('pause')})
-function press(code){
+function press(code,trackDirection=true){
  if(code==='KeyP'){if(phase==='pause')$('next').click();else $('pause').click();return}
  if(phase!=='fight'||held[code])return
  if(bindings[0].includes(code))releaseMouse()
@@ -219,7 +219,7 @@ function press(code){
   const j=list.indexOf(code)
   if(j===2)queue[i].jump=true
   if(j===3)queue[i].guard=true
-  if(j>=0&&j<4)recordDirection(i)
+  if(trackDirection&&j>=0&&j<4)recordDirection(i)
   if(j>=4){
    queue[i].attack=j-4
    queue[i].motion=readMotion(fighters[i],j-4)
@@ -281,8 +281,9 @@ window.onkeydown=e=>{
  highlight(code,true)
  press(code)
 }
-function releaseKey(code){
+function releaseKey(code,trackDirection=true){
  held[code]=false
+ if(!trackDirection)return
  for(let i=0;i<2;i++)if(bindings[i].slice(0,4).includes(code))recordDirection(i)
 }
 window.onkeyup=e=>{
@@ -406,8 +407,8 @@ function input(a,b,dt){
   mouse.guard=Math.max(0,mouse.guard-dt)
   if(mouse.x!==null&&!dir&&Math.abs(mouse.x-a.x)>6)dir=Math.sign(mouse.x-a.x)
  }
- const low=held[keys[3]]||!a.i&&(mouse.guard>0||stick.y===1)
- return {...cmd,dir,jump:cmd.jump||held[keys[2]]||!a.i&&stick.y<0,guard:low||cmd.guard&&!cmd.motion}
+ const blocking=held[keys[3]]||!a.i&&mouse.guard>0
+ return {...cmd,dir,jump:cmd.jump||held[keys[2]],guard:blocking||cmd.guard&&!cmd.motion}
 }
 function act(a,b,cmd,dt){
  a.stun-=dt;a.flash-=dt;a.guard=false;a.walk=0
@@ -663,7 +664,7 @@ function paint(){
  let lowerSpace=39
  if(compact&&viewportHeight){
   const overlay=document.querySelector('.retroFight')
-  lowerSpace=mobile?Math.min(64,Math.max(48,(viewportHeight-overlay.offsetTop+2)*height/viewportHeight)):44
+  lowerSpace=mobile?Math.min(68,Math.max(48,(viewportHeight-overlay.offsetTop-6)*height/viewportHeight)):44
  }
  const floorTop=height-lowerSpace
  const projection=floorTop/ground
@@ -712,7 +713,7 @@ function paint(){
   c.filter='none'
   if(a.guard)box(x+a.f*23,y-43,4,38,k)
   if((m||a.guard)&&y*projection>hudHeight+62){
-   const label=m?.motion==='dash'?L('Percée','Dash'):m?.motion==='sweep'?L('Balayage','Sweep'):m?moveName(a.id,m.n):L('Garde','Guard')
+   const label=m?.motion==='dash'?L('Percée','Dash'):m?.motion==='sweep'?L('Balayage','Sweep'):m?moveName(a.id,m.n):L('Garde','Block')
    const width=label.length*6+10,bx=Math.max(width/2,Math.min(480-width/2,x))
    const top=Math.max(y-73,hudHeight+y*(1-projection))
    box(bx-width/2,top,width,14,ink);textAt(label,bx,top+10,10,m?.n===2?'#ffda75':k)

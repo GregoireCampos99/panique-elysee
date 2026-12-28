@@ -69,7 +69,7 @@ body.gestures #run #hud{background:linear-gradient(#100d2b9c,transparent)}
 }
 .fixedPad .retroFight{
  bottom:max(42px,env(safe-area-inset-bottom));
- grid-template:var(--cap)/repeat(3,var(--cap));
+ grid-template:repeat(2,var(--cap))/repeat(6,1fr);
  border-radius:38%;background:#3530639c;
 }
 .fixedPad button{
@@ -218,9 +218,9 @@ body.gestures #match .retroMove b{
  box-shadow:0 4px 0 #100f2399,0 0 15px #ff815263;z-index:2
 }
 body.gestures #match .retroFight{
- grid-template-areas:"quick heavy super";
- width:calc(3 * var(--cap) + 14px);gap:5px;padding:2px;border:0;background:none;box-shadow:none;
- bottom:calc(17px + env(safe-area-inset-bottom));right:calc(12px + var(--fight-inset))
+ grid-template-areas:". jump jump block block ." "quick quick heavy heavy super super";
+ width:calc(3 * var(--cap) + 16px);gap:5px;padding:2px;border:0;background:none;box-shadow:none;
+ bottom:calc(6px + env(safe-area-inset-bottom));right:calc(12px + var(--fight-inset))
 }
 body.gestures #match .retroFight button{
  width:100%;background:radial-gradient(ellipse at 46% 12%,#ffffff6e,transparent 55%),var(--dye);
@@ -229,6 +229,8 @@ body.gestures #match .retroFight button{
  border:2px solid #fff8e8c9;box-shadow:inset 0 0 0 3px #14132e4d,inset 0 -6px #14132e2b,0 3px #0d0d278c;
  border-radius:50%;opacity:.9
 }
+#match .act2{grid-area:jump;--dye:#6852d5}
+#match .act3{grid-area:block;--dye:#167dd8}
 #match .act4{--dye:#14965d}
 #match .act5{--dye:#db384e}
 #match .act6{--dye:#886424}

@@ -32,7 +32,7 @@ function touchControls(canvas, fight, codes, release, playing, onStick){
 
  const labels=[
   null,null,
-  ['Saut','Jump'],null,['Vif','Quick','Coup vif','Quick hit'],
+  ['Saut','Jump'],['Garde','Block'],['Vif','Quick','Coup vif','Quick hit'],
   ['Fort','Strong','Coup fort','Strong hit'],['Super','Super']
  ]
  function hasInput(n){
@@ -44,11 +44,11 @@ function touchControls(canvas, fight, codes, release, playing, onStick){
   fingers.delete(pointerId)
   if(!hasInput(n)){
    buttons.get(n).classList.remove('pressed')
-   release(codes[n])
+   release(codes[n],false)
   }
  }
  const buttons=new Map()
- for(const n of fight?[4,5,6]:[2]){
+ for(const n of fight?[2,3,4,5,6]:[2]){
   const button=document.createElement('button')
   button.type='button'
   button.className='act'+n
@@ -60,7 +60,7 @@ function touchControls(canvas, fight, codes, release, playing, onStick){
    button.setPointerCapture(e.pointerId)
    const alreadyHeld=hasInput(n)
    fingers.set(e.pointerId,n)
-   if(!alreadyHeld)press(codes[n])
+   if(!alreadyHeld)press(codes[n],false)
    button.classList.add('pressed')
   }
   button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>releasePointer(e.pointerId)
@@ -136,8 +136,8 @@ function touchControls(canvas, fight, codes, release, playing, onStick){
    button.setAttribute('aria-label',L(longFr,longEn))
   }
   movement.setAttribute('aria-label',fight?L('Joystick 8 directions','Eight-way joystick'):L('Joystick horizontal','Horizontal joystick'))
-  const hint=fight?L('↑ Saut · ↓ Garde · Diagonales pour avancer ou reculer en même temps.',
-   '↑ Jump · ↓ Guard · Use diagonals to move at the same time.'):
+  const hint=fight?L('Joystick pour avancer, reculer et faire des combos. Touchez Saut ou maintenez Garde.',
+   'Use the wheel to move left or right and perform combos. Tap Jump or hold Block.'):
    L('Glissez le joystick à gauche ou à droite pour courir. Maintenez Saut pour sauter.',
     'Slide the joystick left or right to run. Hold Jump to jump.')
   for(const {box,label} of panels){
