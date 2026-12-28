@@ -71,7 +71,7 @@ body.gestures #run #hud{background:linear-gradient(#100d2b9c,transparent)}
  bottom:max(42px,env(safe-area-inset-bottom));
  grid-template:repeat(2,var(--cap))/repeat(6,1fr);
  grid-template-areas:". jump jump guard guard ." "quick quick super super heavy heavy";
- width:calc(3 * var(--cap) + 12px);
+ width:min(37dvmax,calc(4.5 * var(--cap) + 12px));
  border-radius:38%;background:#3530639c;
 }
 .fixedPad button{
@@ -179,7 +179,7 @@ body.gestures #match{
  --fight-inset:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
 }
 body.gestures #match #ring{object-fit:fill}
-body.gestures #match .line{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+body.gestures #match .line{right:12%;bottom:calc(18px + env(safe-area-inset-bottom,0px))}
 body.gestures #match .line button{min-height:44px}
 body.gestures #match .fixedPad{--cap:clamp(46px,12vmin,54px)}
 body.gestures #match .retroMove{
@@ -191,10 +191,16 @@ body.gestures #match .retroFight{
  right:calc(10px + var(--fight-inset));bottom:calc(6px + env(safe-area-inset-bottom,0px));
  padding:2px;gap:4px;border:0;box-shadow:none;background:none;
 }
-body.gestures #match .retroFight button{opacity:.94;font-size:calc(var(--cap) * .22)}
+body.gestures #match .retroFight button{width:100%;border-radius:14px;opacity:.96;font-size:calc(var(--cap) * .25)}
 body.gestures #match .retroFight button.pressed{opacity:1}
 body.gestures #match .retroFight .act6:disabled{opacity:.72}
 
+
+@media(max-width:660px) and (max-height:660px){
+ body.gestures.training #match #roundName{display:none}
+ body.gestures #match .line{gap:4px}
+ body.gestures #match #roundName{font-size:11px}
+}
 
 /* A larger runner jump cap helps catch quick taps while the other thumb steers. */
 #run .fixedPad .retroActions:not(.retroFight){

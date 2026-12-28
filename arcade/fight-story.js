@@ -18,7 +18,7 @@ const scripts=[
   ['Non, cette fois j’ai lu le mode d’emploi.','No, this time I read the instructions.']
  ],[
   ['Ils voulaient un président normal.','They wanted a normal president.'],
-  ['Le premier jour, j’ai cherché la pointeuse.','On day one I went looking for the time clock.'],
+  ['J’ai été élu en mai. Novembre est venu à mon investiture.','I won in May. November showed up at my inauguration.'],
   ['Je rassemble toute la gauche sous mon parapluie.','The whole left fits under my umbrella.'],
   ['Ça en dit long sur la taille de la gauche.','That says a lot about the size of the left.'],
   ['Il pleut même dans tes meetings en salle.','It rains even at your indoor rallies.'],
@@ -96,8 +96,9 @@ function profile(id){
 }
 function storyLines(hero,boss,finale){
  const a=profile(hero),b=profile(boss)
- if(finale)return [[1,b[2]],[0,b[3]],[1,a[4]],[0,a[5]]]
- return [[0,a[0]],[0,a[1]],[0,['Le prompteur et le chrono jouent les videurs à l’entrée du studio.','The studio hired a prompter and a clock as bouncers.']]]
+ if(!finale)return [[0,a[0]],[0,a[1]],[0,nemesis(hero).line]]
+ const wake=[`Debout, ${names[hero]} !`,`Wake up, ${names[hero]}!`]
+ return [[1,wake],[1,b[2]],[0,b[3]],[1,a[4]],[0,a[5]]]
 }
 
 // A dry shutter snap over a short, falling bass hit. Each voice has its own pitch.
@@ -128,15 +129,21 @@ function showComic(finale,done){
  function draw(){
   const [side,line]=lines[page],id=selection[side]
   dialog.classList.toggle('reply',!!side)
-  $('sceneTag').textContent=finale?L('02 / En direct','02 / On air'):L('01 / En coulisses','01 / Backstage')
+  $('sceneTag').textContent=finale?L('02 / Réveil','02 / Wake up'):L('01 / Cauchemar','01 / Nightmare')
   $('voice').textContent=cast[id][0]
   $('speech').textContent=L(...line)
   $('panelCount').textContent=(page+1)+' / '+lines.length
   $('continueHint').textContent=matchMedia('(any-pointer:coarse)').matches?
    L('Touchez pour continuer','Tap anywhere'):L('Clic ou espace','Click or space')
   const prev=c
-  paris($('backdrop'))
-  if(finale)sprite(selection[1-side],122,170,4,0,side?1:-1)
+  if(finale){
+   paris($('backdrop'))
+   sprite(selection[1-side],122,170,4,0,side?1:-1)
+  }else{
+   use($('backdrop'),560,188)
+   dreamSky(560,188)
+   drawNemesis(nemesis(selection[0]).art,280,145,4)
+  }
   use($('portrait'),160,160)
   sprite(id,80,137,page%2?4.3:3.9,0,side?-1:1)
   c=prev
@@ -164,47 +171,20 @@ function showComic(finale,done){
  dialog.showModal()
 }
 
-const studioCrew=[
- {name:['Prompteur','Prompter'],move:['7 coups','7 hits'],fixed:true,hp:7,color:'#59efe0'},
- {name:['Chrono','Clock'],move:['Bip','Beep'],hp:14,color:'#ffb33d'}
-]
-function drawCrew(index,x,y,step,dir){
- const color=studioCrew[index].color
- c.save();c.translate(Math.round(x),Math.round(y));c.scale(dir*2,2)
- for(const d of [-1,1]){
-  box(4*d-2,-6,5,6,ink);box(4*d-1,-3+d*step,5,2,color)
-  disc(11*d,-10+d*step,3,ink);disc(11*d,-10+d*step,2,'#ed4554')
- }
- if(index===0){
-  box(-11,-21,23,16,ink);box(-9,-19,19,12,color)
-  for(let j=0;j<3;j++)box(-6,-11+j,12-j*3,1,'#1883a2')
-  box(-4,-24,9,4,ink);box(-3,-23,7,2,'#ff405e')
- }else{
-  box(-3,-27,7,5,ink);box(-2,-26,5,2,color)
-  disc(0,-14,11,ink);disc(0,-14,9,color);disc(0,-14,7,cream)
-  box(0,-14,1,6,'#cf3248');box(0,-14,5,1,'#cf3248')
- }
- for(const d of [-1,1]){
-  box(d*4-2,-17,5,4,ink);box(d*4,-16,2,2,'white')
- }
- c.restore()
-}
-
-// Hold the last hit for a single inked impact panel between encounters.
-function knockoutPanel(index,y){
+function knockoutPanel(y){
  c.save();c.translate(240,y);c.rotate(-.1)
  c.lineWidth=3;c.strokeStyle=ink
  for(let layer=0;layer<2;layer++){
   c.beginPath()
   for(let j=0;j<28;j++){
    const angle=j*Math.PI/14+layer*.2
-   const r=(j%2 ? .64 : 1+rand(j+index)*.26)*(layer ? .76 : 1)
+   const r=(j%2 ? .64 : 1+rand(j+1)*.26)*(layer ? .76 : 1)
    c.lineTo(99*r*Math.cos(angle),35*r*Math.sin(angle))
   }
   c.closePath();c.fillStyle=layer?'#ffd147':'#fe3854';c.fill();c.stroke()
  }
  c.font='italic 1000 27px Arial';c.textAlign='center'
- const word=index===1?'BAM !':'K.-O. !'
+ const word='BAM !'
  c.fillStyle=ink;c.fillText(word,2,11);c.strokeText(word,0,9)
  c.fillStyle='white';c.fillText(word,0,9)
  c.restore()

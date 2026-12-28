@@ -2,7 +2,7 @@ paris(banner)
 const games=[
  {id:'panique',title:'Panique à l’Élysée !',genre:'Simulation',description:['Menez votre candidat au second tour.','Lead your candidate to the runoff.']},
  {id:'course',title:'La Course à l’Élysée !',genre:'Platformer',description:['Ramassez les bulletins et évitez les pièges.','Collect ballots and dodge traps.']},
- {id:'fight',title:'Débat K.-O. !',genre:'Fighting',description:['Affrontez l’ordi ou un ami sur le même écran.','Fight the CPU or a friend on one screen.']}
+ {id:'fight',title:'Débat K.-O. !',genre:'Fighting',description:['Sortez du cauchemar ou défiez un ami.','Escape a nightmare or challenge a friend.']}
 ]
 function renderCards(){
  cards.replaceChildren()
@@ -13,7 +13,7 @@ function renderCards(){
   card.innerHTML='<a><canvas></canvas></a><div class="copy"><small></small><h3></h3><p></p><div class="line"><a class="btn gold"></a></div></div>'
   const [cover,play]=card.querySelectorAll('a')
   for(const link of [cover,play]){
-   link.href=id==='fight'?'fight.html?controls=floor1':'play.html?game='+id+'&controls=jump1'
+   link.href=id==='fight'?'fight.html?controls=dock1':'play.html?game='+id+'&controls=jump1'
    link.setAttribute('aria-label',L('Jouer à ','Play ')+title)
 
   }
