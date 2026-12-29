@@ -15,7 +15,7 @@ function context(fight){
  const run=code=>vm.runInContext(code,ctx)
  load('art.js');load('final.js');
  if(fight){
-  for(const name of ['nightmare.js','fight-story.js','fight-combos.js','fight-moves.js','fight-fx.js','fight-launchers.js','fight-hud.js'])load(name)
+  for(const name of ['nightmare.js','fight-story.js','fight-combos.js','fight-moves.js','fight-fx.js','fight-launchers.js','fight-hud.js','finishers.js'])load(name)
   load('fight.js',s=>s.split('const gestures=touchControls')[0])
  }else{
   load('course-prizes.js');load('lieutenants.js');load('game.js',s=>s.split('const gestures=!simulation')[0])
@@ -163,12 +163,20 @@ for(const n of [0,1]){
  assert(strike.y<=193-40&&strike.kind===(n?'heavy':'quick'))
 }
 console.log('Hollande KO',combat(2,12,`fighters[1].hp=5;queue[0]={attack:0};for(let j=0;j<30;j++)step(1/120);paint();({hp:fighters[1].hp,knockout,winner:koScene.winner,blood:koScene.blood.length,hit:koScene.impacts[0]})`))
-assert(f('koScene?.winner===0 && knockout>3 && koScene.blood.length===32 && koScene.impacts[0].n===0'))
-assert(f('fighters[1].koPath.to>fighters[1].koPath.from'))
-f('for(let j=0;j<35;j++)step(1/120);paint()')
-assert(f('fighters[1].y<ground && fighters[1].x>fighters[1].koPath.from'))
-f('for(let j=0;j<180;j++)step(1/120);paint()')
-assert(f('fighters[1].y===ground && fighters[1].x===fighters[1].koPath.to && koScene.age>koParty && fighters[1].hp===0'))
+assert(f('koScene?.winner===0 && knockout>3 && koScene.finale!=null && koScene.impacts[0].n===0'))
+assert(f(`(()=>{
+ const draws=Array.from({length:60},nextFinale)
+ for(let i=1;i<draws.length;i++)if(draws[i]===draws[i-1])return false
+ for(let i=5;i+6<=draws.length;i+=6)if(new Set(draws.slice(i,i+6)).size!==6)return false
+ for(let id=0;id<studioFinales.length;id++){
+  for(const age of [0,.4,1.2,1.4,2])studioCutaway({...koScene,finale:id,age})
+ }
+ const before=fighters.map(a=>a.hp).join()
+ const chosen=koScene.finale
+ for(let i=0;i<265;i++)step(1/120)
+ paint()
+ return before===fighters.map(a=>a.hp).join()&&koScene.age>studioDuration&&koScene.finale===chosen&&knockout>2
+})()`))
 // Fatality tracks actual fatal attacks, including the Ippon grab and a super.
 console.log('Riner fatal Ippon',combat(12,2,`fighters[1].hp=5;fighters[0].chain="00";fighters[0].lastHit=0;queue[0]={attack:1};for(let j=0;j<35;j++)step(1/120);paint();({winner:koScene?.winner,type:koScene?.impacts[0].type,path:fighters[1].koPath})`))
 assert(f('koScene?.impacts[0].type==="grab" && fighters[1].koPath.arc===79'))
@@ -198,9 +206,9 @@ assert(f('series.finished&&series.streak===1'))
 console.log('Tournament advancement, survival recovery and elimination OK')
 // Both languages use the same fresh URLs while retaining parameters.
 const library=fs.readFileSync('arcade/library.js','utf8'),race=fs.readFileSync('race.js','utf8')
-assert(library.includes("fight.html?controls=dock1")&&library.includes("v=54&lang='+L('fr','en')"))
-assert(race.includes("game=course&controls=hold&v=54")&&race.includes("'#final='+ids.join(',')"))
-assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=54'))
+assert(library.includes("fight.html?controls=dock1")&&library.includes("v=55&lang='+L('fr','en')"))
+assert(race.includes("game=course&controls=hold&v=55")&&race.includes("'#final='+ids.join(',')"))
+assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=55'))
 console.log('French and English release links OK')
 
 const {readNovel}=require('../arcade/novel-story.js')

@@ -817,7 +817,9 @@ function step(dt){
  if(knockout>0){
   const oldAge=koScene?.age||0
   if(koScene)koScene.age+=dt
-  if(koScene?.age>=koHold){
+  if(koScene?.finale!=null){
+   if(oldAge<1.25&&koScene.age>=1.25)beep(62,.23)
+  }else if(koScene?.age>=koHold){
    // The last damaging hit has already connected. No attack checks run here.
    // Let the actual winning projectile/vehicle finish its pass.
    for(const o of objects)advanceShot(o,dt)
@@ -899,6 +901,12 @@ function startKO(){
   v.move=null;v.fall=0
  }
  knockout=koDuration
+ if(winner&&!nightmare){
+  koScene.finale=nextFinale()
+  koScene.blood=[];objects=[];sparks=[];bursts=[];shake=0
+  winner.move=null
+  knockout=studioDuration+koDuration-koParty
+ }
  if(winner){winner.immune=0;winner.guard=false;winner.flash=0;winner.confused=0;beep(95,.22)}
 }
 function finishRound(){
@@ -974,6 +982,10 @@ function rinerPose(a,other){
  return {kind:m.ippon?'throw':m.n===1?'heavy':'quick',reach}
 }
 function paint(){
+ if(koScene?.finale!=null&&koScene.age<studioDuration){
+  studioCutaway(koScene)
+  return
+ }
  const mobile=document.body.classList.contains('gestures')
  const compact=mobile||document.body.classList.contains('sharedRing')
  const hudHeight=39
@@ -1012,10 +1024,11 @@ function paint(){
  c.restore()
  c.save();c.scale(1,projection)
  for(const a of fighters)if(a.move?.n===2&&!a.move.sent)superLane(a,a.move.t/a.move.wind)
- if(koScene)drawKOFloor()
+ if(koScene&&koScene.finale==null)drawKOFloor()
  drawBursts(false)
  if(shake>0)c.translate(Math.round(Math.sin(elapsed*82)*shake),0)
  for(const a of fighters){
+  if(koScene?.finale!=null&&!a.hp)continue
   const x=a.x,y=a.y,k=sides[a.i],m=a.move
   box(x-24,196,48,3,'#100d23bb')
   c.save();c.translate(0,y);c.scale(1,1/projection);c.translate(0,-y)
@@ -1080,7 +1093,7 @@ function paint(){
  }
  objects.forEach(effect)
  drawBursts(true)
- if(koScene)drawFatalityImpact()
+ if(koScene&&koScene.finale==null)drawFatalityImpact()
  sparks.forEach(q=>box(q.x,q.y,4,3,q.color))
  c.restore()
  if(mouse.x!==null){
