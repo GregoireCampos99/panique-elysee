@@ -905,7 +905,7 @@ function startKO(){
   koScene.finale=nextFinale()
   koScene.blood=[];objects=[];sparks=[];bursts=[];shake=0
   winner.move=null
-  knockout=studioDuration+koDuration-koParty
+  knockout=studioDuration+koDuration-koParty+(koScene.finale===pantheonId?entranceTime:0)
  }
  if(winner){winner.immune=0;winner.guard=false;winner.flash=0;winner.confused=0;beep(95,.22)}
 }
@@ -982,6 +982,7 @@ function rinerPose(a,other){
  return {kind:m.ippon?'throw':m.n===1?'heavy':'quick',reach}
 }
 function paint(){
+ if(koScene?.finale===pantheonId&&knockout<=entranceTime){pantheonScene(koScene,true);return}
  if(koScene?.finale!=null&&koScene.age<studioDuration){
   studioCutaway(koScene)
   return

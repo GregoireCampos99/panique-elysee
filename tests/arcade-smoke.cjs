@@ -167,10 +167,12 @@ assert(f('koScene?.winner===0 && knockout>3 && koScene.finale!=null && koScene.i
 assert(f(`(()=>{
  const draws=Array.from({length:60},nextFinale)
  for(let i=1;i<draws.length;i++)if(draws[i]===draws[i-1])return false
- for(let i=5;i+6<=draws.length;i+=6)if(new Set(draws.slice(i,i+6)).size!==6)return false
+ const count=studioFinales.length
+ for(let i=count-1;i+count<=draws.length;i+=count)if(new Set(draws.slice(i,i+count)).size!==count)return false
  for(let id=0;id<studioFinales.length;id++){
   for(const age of [0,.4,1.2,1.4,2])studioCutaway({...koScene,finale:id,age})
  }
+ for(const winner of [0,1])for(const age of [4.86,5.4,6.4])pantheonScene({winner,age},true)
  const before=fighters.map(a=>a.hp).join()
  const chosen=koScene.finale
  for(let i=0;i<265;i++)step(1/120)
@@ -206,9 +208,9 @@ assert(f('series.finished&&series.streak===1'))
 console.log('Tournament advancement, survival recovery and elimination OK')
 // Both languages use the same fresh URLs while retaining parameters.
 const library=fs.readFileSync('arcade/library.js','utf8'),race=fs.readFileSync('race.js','utf8')
-assert(library.includes("fight.html?controls=dock1")&&library.includes("v=55&lang='+L('fr','en')"))
-assert(race.includes("game=course&controls=hold&v=55")&&race.includes("'#final='+ids.join(',')"))
-assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=55'))
+assert(library.includes("fight.html?controls=dock1")&&library.includes("v=56&lang='+L('fr','en')"))
+assert(race.includes("game=course&controls=hold&v=56")&&race.includes("'#final='+ids.join(',')"))
+assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=56'))
 console.log('French and English release links OK')
 
 const {readNovel}=require('../arcade/novel-story.js')
