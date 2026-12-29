@@ -1,0 +1,51 @@
+.expandGame{min-width:44px;min-height:44px;padding:4px;font:22px/1 sans-serif;flex:none}
+@media(any-pointer:coarse){
+ body{padding-bottom:env(safe-area-inset-bottom)}
+ body.simulation{padding:0}
+ nav.wrap,body>header{padding-top:env(safe-area-inset-top)}
+ body:not(.simulation){padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+ dialog{max-height:calc(96dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain}
+ body.gestures #match #ring,body.sharedRing #match #ring{object-fit:contain;min-width:0}
+ body.gestures #match .fixedPad{--cap:clamp(44px,min(16vmin,10dvmax),72px)}
+ body.gestures #run #hud{padding-right:max(8px,env(safe-area-inset-right))}
+ body.sharedRing #match:not([hidden]){padding-inline:max(5px,env(safe-area-inset-left)) max(5px,env(safe-area-inset-right))}
+}
+@media(max-width:460px){
+ nav.wrap:has(.expandGame){gap:4px;flex-wrap:nowrap;font-size:13px}
+ nav.wrap:has(.expandGame) .brand{font-size:14px}
+ nav.wrap:has(.expandGame) .brand svg{display:none}
+ nav.wrap:has(.expandGame) #title{overflow-wrap:anywhere}
+ #campaignNav{max-width:96vw;flex-wrap:wrap}
+}
+@media(orientation:landscape) and (max-height:510px){
+ nav.wrap{min-height:48px;gap:6px;flex-wrap:nowrap}
+ nav.wrap .row a{display:none}
+ .hero .wrap{padding-block:12px}
+ .hero h1{font-size:clamp(23px,5vw,36px);margin:4px 0}
+ .hero p{margin:6px 0}
+ #library #cards{gap:10px;margin-block:10px}
+ #cards .copy{padding:10px;gap:5px}
+ #cards .copy p{font-size:13px}
+ #cards .copy h3{font-size:17px}
+ #cards .copy .line{padding-top:2px}
+ #board aside{scroll-margin-top:48px}
+ dialog:has(#modal){padding:8px 12px;max-height:95dvh;width:min(94vw,740px)}
+ dialog.wide:has(#modal){width:96vw}
+ #modal :is(h2,h3,p){margin-block:4px}
+ #modal .profile{font:13px/1.2 Arial;row-gap:3px}
+ #modal .profile-switch{position:sticky;top:0;z-index:1;background:var(--paper)}
+ #modal .voter-tabs[data-view="0"] .geo-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}
+ #modal .geo-summary strong{grid-column:1/-1}
+ #tip{max-height:94dvh}
+}
+@media(orientation:landscape) and (min-width:560px) and (max-height:510px),
+       (orientation:landscape) and (min-width:900px) and (any-pointer:coarse){
+ #story .page{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start;padding:10px}
+ #story #actions{grid-template-columns:1fr;align-content:start;margin:0;gap:6px;position:sticky;top:6px}
+ #story #actions button{padding:8px 10px;overflow-wrap:anywhere}
+ #story .scene{min-height:0;padding:5px 10px;align-items:center}
+ #story #portrait .candidate-photo{width:36px;height:42px}
+ #story .scene-caption strong{font-size:18px}
+ #story #speaker{font-size:20px;margin:3px 0}
+ #story .toolbar{flex-wrap:wrap;gap:4px}
+}

@@ -115,6 +115,7 @@ for(let stage=3;stage<=6;stage++){
 }
 console.log('Metro, Assembly, demonstration, palace transitions and special attack OK')
 const {run:f}=context(true)
+for(const [w,h] of [[1954,540],[844,390],[1024,768],[667,375],[0,0]])assert.equal(f(`arenaWidth(${w},${h})`),h?Math.max(480,Math.round(232*w/h)):480)
 f('solo=false;selection.splice(0,2,12,2);startRound(true,true);phase="pause";')
 console.log('super widths',f('superWidths'))
 assert.equal(new Set(f('superWidths')).size,14)
@@ -227,9 +228,9 @@ assert(f('series.finished&&series.streak===1'))
 console.log('Tournament advancement, survival recovery and elimination OK')
 // Both languages use the same fresh URLs while retaining parameters.
 const library=fs.readFileSync('arcade/library.js','utf8'),race=fs.readFileSync('race.js','utf8')
-assert(library.includes("fight.html?controls=dock1")&&library.includes("v=60&lang='+L('fr','en')"))
-assert(race.includes("game=course&controls=hold&v=60")&&race.includes("'#final='+ids.join(',')"))
-assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=60'))
+assert(library.includes("fight.html?controls=dock1")&&library.includes("v=61&lang='+L('fr','en')"))
+assert(race.includes("game=course&controls=hold&v=61")&&race.includes("'#final='+ids.join(',')"))
+assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=61'))
 console.log('French and English release links OK')
 
 const {readNovel}=require('../arcade/novel-story.js')

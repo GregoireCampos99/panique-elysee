@@ -983,6 +983,9 @@ function rinerPose(a,other){
  const reach=m.sent?Math.max(.18,1-(m.t-m.wind)*2.7):Math.max(0,m.t/m.wind)
  return {kind:m.ippon?'throw':m.n===1?'heavy':'quick',reach}
 }
+function arenaWidth(width,height){
+ return height>0?Math.max(480,Math.min(1200,Math.round(232*width/height))):480
+}
 function paint(){
  const event=koScene?.finale!=null
  const impactPhase=event&&koScene.age<studioDuration
@@ -993,6 +996,10 @@ function paint(){
  const hudHeight=39
  const height=232
  const viewportHeight=ring.clientHeight
+ // Layout dimensions stay in game axes even when the phone is rotated by CSS.
+ const width=compact?arenaWidth(ring.clientWidth,viewportHeight):480
+ const margin=(width-480)/2
+ if(ring.width!==width*2){use(ring,width*2,464);c.scale(2,2)}
  let lowerSpace=39
  if(compact&&viewportHeight){
   const overlay=document.querySelector('.retroFight')
@@ -1002,28 +1009,29 @@ function paint(){
  const projection=floorTop/ground
 
  // Extend the stage floor beneath the controls while keeping the fight coordinates intact.
- box(0,floorTop,480,lowerSpace,'#30294c')
- box(0,floorTop,480,3,'#ffc65c')
- for(let i=0;i<8;i++)box(0,floorTop+(4+i*i)*lowerSpace/39,480,1,'#625080')
- for(let j=-10;j<11;j++)for(let i=0;i<lowerSpace-3;i++){
-  box(240+j*(28+i*.7*39/lowerSpace),floorTop+4+i,1,1,'#82699b')
+ box(0,floorTop,width,lowerSpace,'#30294c')
+ box(0,floorTop,width,3,'#ffc65c')
+ for(let i=0;i<8;i++)box(0,floorTop+(4+i*i)*lowerSpace/39,width,1,'#625080')
+ for(let j=-24;j<=24;j++)for(let i=0;i<lowerSpace-3;i++){
+  box(width/2+j*(28+i*.7*39/lowerSpace),floorTop+4+i,1,1,'#82699b')
  }
  c.save()
  c.scale(1,projection)
- c.beginPath();c.rect(0,0,480,ground);c.clip()
- if(nightmare)dreamSky(480,ground)
+ c.beginPath();c.rect(0,0,width,ground);c.clip()
+ if(nightmare)dreamSky(width,ground)
  else{
   const arenaId=venueId()
-  world(480,226,arenaId,0,elapsed)
-  palace(132,ground,arenaId)
-  box(0,hudHeight/projection,480,ground-hudHeight/projection,'#18102e57')
-  for(let i=0;i<25;i++){
+  world(width,226,arenaId,0,elapsed)
+  palace(margin+132,ground,arenaId)
+  box(0,hudHeight/projection,width,ground-hudHeight/projection,'#18102e57')
+  for(let i=0;i<width/20+1;i++){
    const x=i*20,y=183+Math.round(2*Math.sin(elapsed*4+i))
    disc(x,y,6,ink);box(x-6,y+4,12,8,ink)
    if(i%4===0){box(x+6,y-13,2,21,ink);box(x+4,y-16,14,9,sides[i%8?1:0])}
   }
  }
  c.restore()
+ c.save();c.translate(margin,0)
  c.save();c.scale(1,projection)
  for(const a of fighters)if(a.move?.n===2&&!a.move.sent)superLane(a,a.move.t/a.move.wind)
  if(event)drawArenaFinale(koScene,entrance)
@@ -1114,6 +1122,7 @@ function paint(){
   box(0,92,480,48,'#131020cf')
   textAt(intro>.48?title.toUpperCase():L('DÉBAT !','FIGHT!'),240,125,26,'#ffce50')
  }
+ c.restore()
 }
 let acc=0
 function loop(now){
