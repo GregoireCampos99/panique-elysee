@@ -903,6 +903,8 @@ function startKO(){
  knockout=koDuration
  if(winner&&!nightmare){
   koScene.finale=nextFinale()
+  // Capture contact before knockback, even for airborne and corner KOs.
+  koScene.anchor=impacts[0].x
   koScene.blood=[];objects=[];sparks=[];bursts=[];shake=0
   winner.move=null
   knockout=studioDuration+koDuration-koParty+(koScene.finale===pantheonId?entranceTime:0)
@@ -982,11 +984,10 @@ function rinerPose(a,other){
  return {kind:m.ippon?'throw':m.n===1?'heavy':'quick',reach}
 }
 function paint(){
- if(koScene?.finale===pantheonId&&knockout<=entranceTime){pantheonScene(koScene,true);return}
- if(koScene?.finale!=null&&koScene.age<studioDuration){
-  studioCutaway(koScene)
-  return
- }
+ const event=koScene?.finale!=null
+ const impactPhase=event&&koScene.age<studioDuration
+ const entrance=event&&koScene.finale===pantheonId&&knockout<=entranceTime
+ const celebrate=!impactPhase&&!entrance
  const mobile=document.body.classList.contains('gestures')
  const compact=mobile||document.body.classList.contains('sharedRing')
  const hudHeight=39
@@ -1025,11 +1026,12 @@ function paint(){
  c.restore()
  c.save();c.scale(1,projection)
  for(const a of fighters)if(a.move?.n===2&&!a.move.sent)superLane(a,a.move.t/a.move.wind)
- if(koScene&&koScene.finale==null)drawKOFloor()
+ if(event)drawArenaFinale(koScene,entrance)
+ else if(koScene)drawKOFloor()
  drawBursts(false)
  if(shake>0)c.translate(Math.round(Math.sin(elapsed*82)*shake),0)
  for(const a of fighters){
-  if(koScene?.finale!=null&&!a.hp)continue
+  if(event&&(!a.hp||entrance))continue
   const x=a.x,y=a.y,k=sides[a.i],m=a.move
   box(x-24,196,48,3,'#100d23bb')
   c.save();c.translate(0,y);c.scale(1,1/projection);c.translate(0,-y)
@@ -1044,7 +1046,7 @@ function paint(){
    else sprite(a.id,0,t<1?24:0,2.2,0,dir)
    c.restore();c.restore();continue
   }
-  if(koScene&&koScene.winner===a.i&&koScene.age>=koParty){
+  if(celebrate&&koScene&&koScene.winner===a.i&&koScene.age>=koParty){
    const bob=reducedMotion.matches?0:12*Math.abs(Math.sin(koScene.age*8))
    if(!a.target)sprite(a.id,x,ground-bob,2.2,Math.round(Math.sin(koScene.age*7)),a.f,false,a.id===12?{kind:'talk',reach:1}:null)
    c.restore();continue
@@ -1101,11 +1103,11 @@ function paint(){
   const x=mouse.x
   for(let i=0;i<5;i++)box(x-5+i,207+i,11-2*i,1,sides[0])
  }
- if(koScene)drawKOParty(hudHeight,floorTop)
+ if(koScene&&celebrate)drawKOParty(hudHeight,floorTop)
  drawFightHud(compact,mobile,hudHeight)
  if(knockout>0){
   if(knockout<.32&&nightmare)knockoutPanel((hudHeight+floorTop)/2)
-  else if(koScene)drawFatalityDialogue(hudHeight,floorTop)
+  else if(koScene&&celebrate)drawFatalityDialogue(hudHeight,floorTop)
  }
  else if(intro>0){
   const title=nightmare?fighterName(fighters[1]):roundTitle()

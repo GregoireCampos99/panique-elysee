@@ -9,7 +9,7 @@ if(simulation){
   url.searchParams.set('lang',e.data.arcadeLanguage)
   history.replaceState(null,'',url)
  })
- frame.title='Panique à l’Élysée !';frame.src='../?v=56&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
+ frame.title='Panique à l’Élysée !';frame.src='../?v=57&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
 }else document.querySelector('main').hidden=false
 
 let hero=0,rival=1,picking=false,active=false,paused=false,keys={},p,enemy,blocks,votes,mobs,shots,checkpoint,checkpointY,cam,clock,points,particles

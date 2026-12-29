@@ -1,5 +1,5 @@
 'use strict'
-// Standalone studio cutaway. No hitboxes, fighter poses or gameplay RNG.
+// Arena effects anchored at the final hit. No hitboxes, fighter poses or gameplay RNG.
 const studioFinales=[
  ['CRASH EN DIRECT','CRASH LANDING','#ff793d'],
  ['SOUS PRESSION','CRITICAL MASS','#ff375e'],
@@ -70,23 +70,18 @@ function studioSumo(y){
  }
  box(-7,-15,14,5,ink);c.restore()
 }
-function studioCutaway(scene){
- if(scene.finale===pantheonId)return pantheonScene(scene,false)
+function drawArenaFinale(scene,entrance=false){
+ if(scene.finale===pantheonId)return pantheonScene(scene,entrance)
+ if(scene.age>=studioDuration)return
  const id=scene.finale,[fr,en,color]=studioFinales[id]
- const quiet=reducedMotion.matches,t=quiet?.88:scene.age
+ const t=reducedMotion.matches?(scene.age<1.25?.88:1.55):scene.age
  const p=Math.min(1,t/1.25),after=Math.max(0,t-1.25)
  c.save()
- box(0,0,480,232,'#100e26')
- for(let i=0;i<22;i++){
-  const a=i*Math.PI/11+t*.25
-  hudShape([[240,155],[240+320*Math.cos(a),155+320*Math.sin(a)],[240+320*Math.cos(a+.11),155+320*Math.sin(a+.11)]],color+'32')
- }
- for(let i=0;i<30;i++){
-  const h=20+Math.floor(rand(i+40)*34)
-  box(i*16,195-h,15,h,ink)
-  box(i*16+4,200-h,5,3,color)
- }
- box(0,194,480,38,'#30254c');box(0,193,480,3,color)
+ // Keep the original arena and HUD. Incoming props approach from the longer side.
+ c.translate(scene.anchor,ground)
+ c.scale(.76,.76)
+ c.translate(-240,-193)
+ const mirror=scene.anchor<240
  if(!after){
   c.save();c.translate(240,193-(id===5?98*p**4:0))
   if(id===1)c.scale(1+p*.38,1+p*.24)
@@ -96,6 +91,8 @@ function studioCutaway(scene){
   hudType('P'+(2-scene.winner),0,-16,18,ink)
   c.restore()
  }
+ c.save()
+ if(mirror&&(id===0||id===2||id===4)){c.translate(480,0);c.scale(-1,1)}
  if(id===0&&!after)studioJet(16+205*p,15+105*p*p,.15+p*.76,1.15)
  if(id===1&&!after){
   for(let i=0;i<12;i++){
@@ -121,6 +118,7 @@ function studioCutaway(scene){
   disc(240,52,28,'#7cefe1');box(175,49,130,15,'#ac84ff');box(190,64,100,8,cream)
   for(let i=0;i<7;i++)disc(189+i*17,56,4,i===Math.floor(t*10)%7?cream:ink)
  }
+ c.restore()
  if(after){
   const z=after/.85
   c.save();c.globalAlpha=Math.min(1,2*(1-z))
@@ -137,10 +135,10 @@ function studioCutaway(scene){
   hudType(id===5?'ZAP!':id===3?'CRASH!':'BOUM!',240,145,58,ink,'center',320)
   c.restore()
  }
- box(82,3,316,29,ink);hudType(L(fr,en),240,25,22,color,'center',302)
- box(0,204,480,28,ink)
- hudType(L('PUPITRE','PODIUM')+' · '+fighterName(fighters[1-scene.winner]),240,223,15,cream,'center',390)
  c.restore()
+ const x=Math.max(90,Math.min(390,scene.anchor))
+ box(x-86,56,172,21,ink)
+ hudType(L(fr,en),x,72,15,color,'center',163)
 }
 
 // Eight-tone pixel portrait from the supplied Malraux photograph.
@@ -272,47 +270,44 @@ function pantheonScene(scene,exit){
  const t=exit?scene.age-studioDuration-koDuration+koParty:scene.age
  const gold='#ffdb79'
  c.save()
- box(0,0,480,232,'#14102a')
- for(let j=0;j<16;j++)box(0,48+j*9,480,9,'hsl('+(256-j*3)+' 48% '+(17+j*2)+'%)')
- for(let j=0;j<56;j++)box(rand(j)*480,rand(j+80)*155,2,2,cream)
- box(0,193,480,39,'#241932')
- if(!exit){
-  const x=quiet?65:-65+130*Math.min(1,t*3)
-  c.save();c.translate(x,85)
+ const left=scene.anchor<240
+ if(!exit&&t<1.25){
+  const x=left?424:56
+  c.save();c.translate(x,106);c.scale(.78,.78)
   disc(0,0,54,gold);disc(0,0,51,ink)
   const palette=['#150f27','#34263f','#564059','#806063','#ac8372','#dbb181','#ffe3aa','#fff9db']
   for(let j=0;j<82;j++)for(let i=0;i<64;i++)if((i-32)**2+(j-40)**2<2250)
    box(i-32,j-40,1,1,palette[malrauxPixels[j][i]])
   hudType('ANDRÉ MALRAUX',0,70,11,gold)
   c.restore()
-  if(t<1.25){
-   box(132,49,236,53,cream)
-   hudShape([[133,74],[112,90],[134,88]],cream)
-   hudType('« ENTRE ICI… »',250,84,29,ink,'center',221)
-   box(274,144,52,49,sides[1-scene.winner]);box(269,138,62,8,cream)
-   hudType('P'+(2-scene.winner),300,175,17,ink)
-  }
-  if(t>.78){
-   const fall=quiet?Number(t>=1.25):Math.min(1,(t-.78)/.47)**2
-   c.translate(300,-178+360*fall)
-   monument(0)
-   if(t>=1.25&&!quiet){
-    const u=(t-1.25)/.85
-    c.globalAlpha=1-u
-    for(let j=0;j<44;j++)disc((rand(j+2)-.5)*(180+180*u),8-65*rand(j)*4*u*(1-u),4+j%9,cream)
-   }
-  }
- }else{
-  const open=quiet?1:Math.min(1,t*2.6),u=quiet?1:Math.min(1,Math.max(0,(t-.38)/.98))
-  c.translate(240,177)
-  monument(open)
-  hudType(fighterName(fighters[scene.winner]).toUpperCase(),0,43,16,gold,'center',360)
-  if(u<1){
-   c.translate((scene.winner?1:-1)*157*(1-u),20-46*u)
-   c.scale(1-.7*u,1-.7*u)
-   disc(0,0,23,gold);disc(0,0,19,ink);disc(0,0,16,sides[scene.winner])
-   hudType('P'+(scene.winner+1),0,5,14,ink)
-  }else twinkle(0,-29,16,gold)
+  const bx=left?184:106
+  box(bx,72,190,37,cream)
+  hudShape(left?[[372,86],[390,103],[372,99]]:[[108,86],[90,103],[108,99]],cream)
+  hudType('« ENTRE ICI… »',bx+95,98,22,ink,'center',184)
+  box(scene.anchor-19,ground-37,38,37,sides[1-scene.winner])
+  box(scene.anchor-23,ground-42,46,6,cream)
+  hudType('P'+(2-scene.winner),scene.anchor,ground-12,14,ink)
  }
+ const fall=exit||t>=1.25?1:quiet?0:Math.max(0,(t-.78)/.47)**2
+ const open=exit?(quiet?1:Math.min(1,t*2.6)):0
+ c.translate(scene.anchor,ground-8-210*(1-fall))
+ c.scale(.73,.73)
+ monument(open)
+ if(!exit&&t>=1.25&&t<studioDuration&&!quiet){
+  const u=(t-1.25)/.85
+  c.globalAlpha=1-u
+  for(let j=0;j<44;j++)disc((rand(j+2)-.5)*(180+180*u),8-65*rand(j)*4*u*(1-u),4+j%9,cream)
+ }
+ c.restore()
+ if(!exit)return
+ const u=quiet?1:Math.min(1,Math.max(0,(t-.38)/.98))
+ const from=fighters[scene.winner].x
+ c.save()
+ c.translate(from+(scene.anchor-from)*u,ground-27-43*Math.sin(Math.PI*u))
+ if(u<1){
+  c.scale(1-.7*u,1-.7*u)
+  disc(0,0,23,gold);disc(0,0,19,ink);disc(0,0,16,sides[scene.winner])
+  hudType('P'+(scene.winner+1),0,5,14,ink)
+ }else twinkle(0,0,16,gold)
  c.restore()
 }

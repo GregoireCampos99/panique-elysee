@@ -170,9 +170,20 @@ assert(f(`(()=>{
  const count=studioFinales.length
  for(let i=count-1;i+count<=draws.length;i+=count)if(new Set(draws.slice(i,i+count)).size!==count)return false
  for(let id=0;id<studioFinales.length;id++){
-  for(const age of [0,.4,1.2,1.4,2])studioCutaway({...koScene,finale:id,age})
+  for(const age of [0,.4,1.2,1.4,2])drawArenaFinale({...koScene,finale:id,age})
  }
- for(const winner of [0,1])for(const age of [4.86,5.4,6.4])pantheonScene({winner,age},true)
+ for(const winner of [0,1])for(const age of [4.86,5.4,6.4])pantheonScene({...koScene,winner,age},true)
+ if(koScene.anchor!==koScene.impacts[0].x)return false
+ const original=koScene,renderWorld=world,renderHud=drawFightHud
+ let frames=0,huds=0
+ world=(...args)=>{frames++;renderWorld(...args)}
+ drawFightHud=(...args)=>{huds++;renderHud(...args)}
+ for(const anchor of [28,452])for(let finale=0;finale<studioFinales.length;finale++){
+  koScene={...original,anchor,finale,age:1.35}
+  paint()
+ }
+ koScene=original;world=renderWorld;drawFightHud=renderHud
+ if(frames!==studioFinales.length*2||huds!==frames)return false
  const before=fighters.map(a=>a.hp).join()
  const chosen=koScene.finale
  for(let i=0;i<265;i++)step(1/120)
@@ -208,9 +219,9 @@ assert(f('series.finished&&series.streak===1'))
 console.log('Tournament advancement, survival recovery and elimination OK')
 // Both languages use the same fresh URLs while retaining parameters.
 const library=fs.readFileSync('arcade/library.js','utf8'),race=fs.readFileSync('race.js','utf8')
-assert(library.includes("fight.html?controls=dock1")&&library.includes("v=56&lang='+L('fr','en')"))
-assert(race.includes("game=course&controls=hold&v=56")&&race.includes("'#final='+ids.join(',')"))
-assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=56'))
+assert(library.includes("fight.html?controls=dock1")&&library.includes("v=57&lang='+L('fr','en')"))
+assert(race.includes("game=course&controls=hold&v=57")&&race.includes("'#final='+ids.join(',')"))
+assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=57'))
 console.log('French and English release links OK')
 
 const {readNovel}=require('../arcade/novel-story.js')
