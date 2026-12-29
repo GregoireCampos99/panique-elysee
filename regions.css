@@ -1,0 +1,26 @@
+.voter-tabs{display:flex;flex-direction:column;gap:7px;min-width:0}
+.voter-tabs .profile-switch{display:flex;order:-1;gap:3px}
+.profile-switch [data-breakdown]{flex:1 1 auto;min-width:0;min-height:44px;font:700 13px/1.15 Arial,sans-serif;letter-spacing:0;padding:4px;text-transform:none;overflow-wrap:anywhere}
+.profile-switch [aria-pressed=true]{color:#141629;background:#ffcb55;box-shadow:inset 0 -3px #bd7b19}
+.geo-summary,.geo-table{font:13px/1.35 Arial,sans-serif;font-variant-numeric:tabular-nums}
+.geo-summary>div{margin-top:6px}
+.geo-line{display:grid;grid-template-columns:minmax(0,1fr) auto 58px;gap:5px;text-align:right;padding:2px 0}
+.geo-line span:first-child{text-align:left;overflow-wrap:anywhere}
+.geo-table{max-height:43dvh;overflow:auto}
+.geo-table .geo-line{padding:6px 0;border-bottom:1px solid #9195aa55}
+.voter-tabs:not([data-view="0"]) :is(.profile,.poll-faction-grid,.geo-summary),
+.voter-tabs:not([data-view="1"]) :is(.demographics,.poll-demographics),
+.voter-tabs:not([data-view="2"]) .geo-table{display:none}
+#tip .geo-line{padding:0}
+#tip .geo-summary{font-size:12px}
+@media(max-width:700px),(pointer:coarse),(max-height:650px){
+ .geo-summary .geo-line:nth-of-type(3){display:none}
+ .profile-switch [data-breakdown]{font-size:12px}
+}
+#tip:has(.geo-summary) h3{margin:0 0 6px}
+#tip:has(.geo-summary) .profile{gap:4px}
+#tip:has(.geo-summary) .demographics{margin-top:5px}
+@media(max-height:620px){
+ #tip:has(.geo-summary) .ability{display:none}
+}
+.poll-detail.voter-tabs .geo-table{max-height:min(215px,32dvh)}

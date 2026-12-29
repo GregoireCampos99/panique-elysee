@@ -24,9 +24,14 @@ function ability(i){
  const who=mask.length===6?L("Toutes les factions","All factions"):[...mask].map(j=>textFactions()[j]).join(', ')
  return `<div class="ability"><b>★ ${powerName(i)}</b><small>${who}</small><span class="green">+${a}${L(" approbation"," approval")}</span> · <span class="red">${sign(h)}${L(" haine"," hatred")}</span></div>${passive(i)}`
 }
-function profile(i){
+function profile(i,previewOnly=false){
  const groups=breakdown()
- return `<h3>${names[i]}</h3><div class="profile"><b>Faction</b><b>Vote</b><b>Appr.</b><b>${L("Haine","Hatred")}</b>${textFactions().map((name,f)=>`<span>${name}</span><b>${pct(100*state.votes[i][f]/weights[f])}</b><b class="green">${state.ratings[i][f][0]}</b><b class="red">${state.ratings[i][f][1]}</b>`).join('')}</div><div class="demographics">${textGroups().map((name,g)=>`<small>${name}<br><b>${pct(groups.share(i,g))}</b></small>`).join('')}</div>${ability(i)}`
+ const geo=regionalProfile(state.votes[i].map((v,f)=>100*v/weights[f]),score(i),pct)
+ const factionsPanel=`<div class="profile"><b>Faction</b><b>Vote</b><b>Appr.</b><b>${L("Haine","Hatred")}</b>${textFactions().map((name,f)=>`<span>${name}</span><b>${pct(100*state.votes[i][f]/weights[f])}</b><b class="green">${state.ratings[i][f][0]}</b><b class="red">${state.ratings[i][f][1]}</b>`).join('')}</div>`
+ const demoPanel=`<div class="demographics">${textGroups().map((name,g)=>`<small>${name}<br><b>${pct(groups.share(i,g))}</b></small>`).join('')}</div>`
+ const title=`<h3>${names[i]} · ${pct(score(i))}</h3>`
+ if(previewOnly)return title+factionsPanel+demoPanel+geo.highlights+ability(i)
+ return title+`<div class="voter-tabs" data-view="0"><div class="profile-switch">${profileSwitch()}</div>${factionsPanel}${demoPanel}${geo.highlights}${geo.table}</div>`+ability(i)
 }
 function polls(){
  const rows=ranking(state.votes)
@@ -476,7 +481,7 @@ const commands={
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button')
- if(!b||b.disabled)return
+ if(!b||b.disabled||b.hasAttribute("data-breakdown"))return
  const d=b.dataset
  if(d.do!=='menu')document.querySelector('[data-do=menu]').setAttribute('aria-expanded','false')
  if(dialog.open)dialog.close()
@@ -535,7 +540,7 @@ function hover(e){
   return
  }
  if(innerWidth<900)return
- tip.innerHTML=profile(+b.dataset.person)
+ tip.innerHTML=profile(+b.dataset.person,true)
  tip.hidden=false
  const rect=b.getBoundingClientRect()
  tip.style.left=Math.max(5,rect.left-tip.offsetWidth-22)+'px'

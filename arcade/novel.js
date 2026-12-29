@@ -107,7 +107,12 @@ function renderPollLeaderboard(state){
   L(demographics,['Women','Men','18–44','45+']).forEach((label,g)=>{
    const group=document.createElement('span');group.textContent=label+' · '+pct(details.demographics[g]);groups.append(group)
   })
-  tip.append(heading,groups)
+  const geo=regionalProfile(details.factions,details.score,pct)
+  const tabs=document.createElement('div'),summary=document.createElement('div')
+  tabs.className='profile-switch';tabs.innerHTML=profileSwitch()
+  summary.innerHTML=geo.highlights+geo.table
+  tip.className+=' voter-tabs';tip.dataset.view='0'
+  tip.append(heading,groups,tabs,summary)
   const setOpen=open=>{
    if(open)for(const other of container.querySelectorAll('.poll-row[aria-expanded="true"]')){
     if(other===button)continue
@@ -115,10 +120,17 @@ function renderPollLeaderboard(state){
    }
    tip.hidden=!open;button.setAttribute('aria-expanded',String(open))
   }
+  tabs.addEventListener('pointerdown',()=>{pinnedPoll=button})
+  tabs.addEventListener('click',()=>{pinnedPoll=button})
   card.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!pinnedPoll)setOpen(true)})
-  card.addEventListener('pointerleave',()=>{if(pinnedPoll!==button&&document.activeElement!==button)setOpen(false)})
+  card.addEventListener('pointerleave',()=>{if(pinnedPoll!==button&&document.activeElement!==button&&!card.contains(document.activeElement))setOpen(false)})
   button.addEventListener('focus',()=>{if(!pinnedPoll)setOpen(true)})
-  button.addEventListener('blur',()=>{if(pinnedPoll!==button)setOpen(false)})
+  card.addEventListener('focusout',e=>{
+   if(!card.contains(e.relatedTarget)&&pinnedPoll!==button)setOpen(false)
+  })
+  card.addEventListener('keydown',e=>{
+   if(e.key==='Escape'&&e.target!==button){pinnedPoll=null;button.focus();setOpen(false);e.stopPropagation()}
+  })
   button.addEventListener('click',()=>{
    const wasPinned=pinnedPoll===button
    for(const other of container.querySelectorAll('.poll-row')){other.setAttribute('aria-expanded','false');document.getElementById(other.getAttribute('aria-controls')).hidden=true}

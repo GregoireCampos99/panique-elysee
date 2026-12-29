@@ -14,6 +14,7 @@ class Node {
   if(selector==='*')return nodes
   return nodes.filter(n=>n.className.includes('poll-row')&&(!selector.includes('aria-expanded')||n.attributes['aria-expanded']==='true'))
  }
+ contains(node){return node===this||this.querySelectorAll("*").includes(node)}
  closest(selector){return this.className.includes(selector.slice(1))?this:this.parent?.closest(selector)}
  focus(){document.activeElement=this;this.events.focus?.()}
  scrollIntoView(){}
@@ -27,7 +28,7 @@ const document={getElementById:getNode,createElement:tag=>new Node(tag),addEvent
 const stored=new Map(),localStorage={getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)}
 const ctx=vm.createContext({console,window:{},document,localStorage,Intl,Date,Math,locale:()=>vm.runInContext('translateGame()',ctx),L:(a,b)=>ctx.english?b:a,english:true})
 const run=code=>vm.runInContext(code,ctx)
-for(const file of ['engine.js','arcade/novel-cast.js','arcade/novel-media.js','arcade/novel-road.js','arcade/novel-election.js','arcade/novel-advisers.js','arcade/novel-story.js','arcade/novel.js'])vm.runInContext(fs.readFileSync(file,'utf8'),ctx,{filename:file})
+for(const file of ['engine.js','regions.js','arcade/novel-cast.js','arcade/novel-media.js','arcade/novel-road.js','arcade/novel-election.js','arcade/novel-advisers.js','arcade/novel-story.js','arcade/novel.js'])vm.runInContext(fs.readFileSync(file,'utf8'),ctx,{filename:file})
 for(const [route,english] of [['minister',true],['president',false]]){
  ctx.english=english
  run('pickNovel(0);translateGame()')
@@ -42,6 +43,8 @@ for(const [route,english] of [['minister',true],['president',false]]){
  assert.equal(button.getAttribute('aria-expanded'),'true')
  assert.equal(tip.hidden,false)
  assert.equal(tip.children[0].children.length,28)
+ assert.equal((tip.children[3].innerHTML.match(/class="geo-line"/g)||[]).length,24)
+ assert(!tip.children[3].innerHTML.includes("NaN"))
  first.events.pointerleave()
  assert(tip.hidden)
  button.focus()

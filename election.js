@@ -282,38 +282,4 @@ function campaignStats(s,labels=data){
  }
 }
 if(typeof module!=='undefined')module.exports={handleScandal,allianceOffers,negotiate,campaignStats,attackChance,efficiency,splitVotes,startRace,ranking,answer,proceed,transfer,change,sum}
-
-// Fictional electorate sizes and relative affinities in engine faction order.
-// Allocate each faction once so every candidate and abstention total is conserved.
-const regionMix=[
- ['Auvergne-Rhône-Alpes',81,9,11,9,11,13,10],
- ['Bourgogne-Franche-Comté',28,11,8,10,9,12,14],
- ['Bretagne',34,8,15,14,14,9,5],
- ['Centre-Val de Loire',26,10,8,10,11,12,12],
- ['Corse',3,6,7,7,8,16,15],
- ['Grand Est',56,8,8,8,10,13,16],
- ['Hauts-de-France',60,16,6,9,7,8,18],
- ['Île-de-France',123,14,16,12,13,8,5],
- ['Normandie',33,12,9,11,10,10,12],
- ['Nouvelle-Aquitaine',61,10,12,14,12,10,8],
- ['Occitanie',61,14,13,12,8,8,12],
- ['Pays de la Loire',39,7,11,10,15,14,7],
- ['Provence-Alpes-Côte d’Azur',51,8,8,7,8,14,18],
- ['Guadeloupe',4,16,8,14,6,7,13],
- ['Martinique',4,15,9,16,7,6,12],
- ['Guyane',3,17,12,10,6,7,11],
- ['La Réunion',9,18,8,12,6,7,15],
- ['Mayotte',3,6,5,8,9,14,19]
-]
-const regionFactors=regionMix.map(([name,size,...mix])=>({
- name, fractions:mix.map((x,f)=>size*x/sum(regionMix.map(row=>row[1]*row[f+2])))
-}))
-function regionalVotes(votes,runoff){
- return regionFactors.map(({name,fractions})=>{
-  const allocate=row=>sum(row.map((x,f)=>x*fractions[f]))
-  const first=votes.map(allocate)
-  const final=runoff?.totals.map((_,k)=>allocate(runoff.byFaction.map(row=>row[k])))
-  return {name,first,final,total:sum(first)}
- })
-}
-if(typeof module!=='undefined')module.exports.regionalVotes=regionalVotes
+if(typeof module!=='undefined')module.exports.regionalVotes=require('./regions').regionalVotes
