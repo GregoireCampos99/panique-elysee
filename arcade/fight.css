@@ -162,3 +162,10 @@ body.sharedRing #match:not([hidden]){
 #signatureCombos div>*{display:block}
 #signatureCombos strong{font-size:13px}
 #signatureCombos span{margin-top:5px;font-size:16px;font-weight:800;color:#fff}
+/* Keep all four game modes reachable on narrow phones. */
+#modes{flex-wrap:wrap}
+@media(max-width:600px){
+ #modes button,#roster button,.corner{min-height:44px}
+ .corner .hint{overflow-wrap:anywhere}
+ #intermission{max-height:90dvh;overflow:auto}
+}

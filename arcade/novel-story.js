@@ -102,6 +102,26 @@ novelStory.portfolioReserved={...novelStory.portfolio,date:[4,24],text:[
  'Paul a gardé votre accord écrit. Il prend l’Industrie. Il reste les Relations avec le Parlement. « Vous vouliez des signatures, dit-il. En voilà huit cent douze, sur autant d’amendements. »',
  'Paul kept your written agreement. Industry is his. Parliamentary Relations is still open. “You wanted signatures,” he says. “Here are eight hundred and twelve, each on a different amendment.”'
 ],choices:novelStory.portfolio.choices.filter(c=>c.id==='parliament')}
+// Reconstruct consequences from saved choice IDs, without adding steps to old paths.
+function campaignDebt(history,id,choice){
+ const took=key=>history.some(e=>e.choice?.id===key)
+ if(id.startsWith('marchNightTV-')){
+  if(took('townDeal'))return choice.approach==='local'
+   ?[2,'Paul passe le micro aux maires comme promis. Ils signent sur le plateau.','Paul hands the mayors the mic as promised. They sign on air.']
+   :[-2,'Les maires diffusent votre promesse de leur céder le plateau. Le fauteuil reste vide.','The mayors play your promise of airtime. Their chair stays empty.']
+  if(took('forward')&&choice.approach==='discipline')return [-2,'La régie retrouve le courriel que vous avez publié. Le chiffre ne correspond plus.','The producer pulls up the email you released. Your new figure does not match.']
+  if(took('shield')&&choice.approach!=='confront')return [1,'Inès rend la pareille. Ses notes déjouent une question piège.','Inès returns the favour. Her notes get you through a trick question.']
+  if(took('blame'))return [-1,'La rédaction appelle vos deux anciens alibis. Ils ont gardé vos textos.','The editor calls the two people you blamed. They kept your texts.']
+ }
+ if(id.startsWith('aprilCoalition-')){
+  if(took('patronage')&&choice.approach==='compromise')return [-2,'Annexe 4, la liste de Paul. Les élus écartés la publient avant vous.','Appendix four is Paul’s list. The excluded mayors publish it first.']
+  if(took('openCall')&&choice.approach==='compromise')return [2,'Le jury indépendant publie les dossiers. Même les perdants défendent la procédure.','The independent panel releases its files. Even the losers defend the process.']
+ }
+ if(id==='lastField'&&took('promise'))return choice.approach==='local'
+  ?[2,'La maire ressort le planning de janvier. Votre appel sauve la dernière permanence.','The mayor unfolds January’s schedule. Your call saves the last field office.']
+  :[-1,'La maire laisse sonner votre téléphone devant les caméras.','The mayor lets your phone ring on live TV.']
+ return null
+}
 function readNovel(path,profile,candidate=0,legacy=false){
  const team=legacy?null:{ines:0,paul:0}
  let id='interview',trust=0,base=0,route=null,marchSupport=null,nomination=null
@@ -113,9 +133,12 @@ function readNovel(path,profile,candidate=0,legacy=false){
  const campaign=electionForNovel.startNovelElection(candidate)
  electionForNovel.syncNovelPolls(campaign,route)
  let dateKey='1,1',dateOpening=electionForNovel.novelPolls(campaign,route),previousDatePolls=null
+ const copyRatings=()=>campaign.ratings.map(row=>row.map(pair=>pair.slice()))
+ let dateRatings=copyRatings(),previousRatings=null
  function advanceDate(){
   const scene=novelStory[id],key=String(scene.date??roadForNovel.novelDates[id])
   if(key!==dateKey){
+   previousRatings=dateRatings;dateRatings=copyRatings()
    previousDatePolls=dateOpening
    dateOpening=electionForNovel.novelPolls(campaign,route,false,nomination)
    dateKey=key
@@ -145,6 +168,11 @@ function readNovel(path,profile,candidate=0,legacy=false){
    callback=choice.id==='duck'&&promise==='promise'?-2:choice.id==='publish'&&promise==='negotiate'?2:choice.id==='loyal'&&promise==='promise'?1:0
    baseChange+=callback
   }
+  const debt=team&&campaignDebt(history,id,choice)
+  if(debt){
+   baseChange+=debt[0]
+   if(!independent)trustChange+=Math.sign(debt[0])
+  }
   const vector=coverage?.delta??vectorsForNovel[choice.approach]
   const factionChanges=vector?.map((value,i)=>{
    const next=Math.max(0,Math.min(100,approval[i]+value))
@@ -152,7 +180,7 @@ function readNovel(path,profile,candidate=0,legacy=false){
    approval[i]=next
    return change
   })
-  const entry={id,choice,trustChange,baseChange,reaction,coverage,factionChanges,independent,callback}
+  const entry={id,choice,debt,trustChange,baseChange,reaction,coverage,factionChanges,independent,callback}
   if(choice.advice){
    const {ines,paul,signatures}=choice.advice
    team.ines+=ines
@@ -186,7 +214,11 @@ function readNovel(path,profile,candidate=0,legacy=false){
   }else id=team&&!scene.adviser?adviserStory.branch(choice.next,team,route):choice.next
   advanceDate()
  }
- return {id,scene:novelStory[id],history,trust,base,route,marchSupport,approval,goals,campaign,nomination,previousDatePolls,team}
+ let scene=novelStory[id]
+ if(team&&['president','industry','parliament'].includes(id)&&team.ines>0&&team.paul>0&&history.some(e=>e.choice?.id==='shareStage')){
+  scene={...scene,text:[scene.text[0]+' À minuit, Inès et Paul ouvrent un bureau commun dans l’usine. Sur la porte, trois noms. Le vôtre est au milieu.',scene.text[1]+' At midnight Inès and Paul open a joint office at the factory. Three names on the door. Yours is in the middle.']}
+ }
+ return {id,scene,history,trust,base,route,marchSupport,approval,goals,campaign,nomination,previousDatePolls,previousRatings,team}
 }
 
 if(typeof module!=='undefined')module.exports={readNovel}

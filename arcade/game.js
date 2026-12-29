@@ -9,7 +9,7 @@ if(simulation){
   url.searchParams.set('lang',e.data.arcadeLanguage)
   history.replaceState(null,'',url)
  })
- frame.title='Panique à l’Élysée !';frame.src='../?v=52&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
+ frame.title='Panique à l’Élysée !';frame.src='../?v=53&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
 }else document.querySelector('main').hidden=false
 
 let hero=0,rival=1,picking=false,active=false,paused=false,keys={},p,enemy,blocks,votes,mobs,shots,checkpoint,checkpointY,cam,clock,points,particles
@@ -31,8 +31,8 @@ function translateGame(){
  again.textContent=L('Rejouer','Restart')
  change.textContent=L('Changer de duel','Change cast')
  document.querySelector('[data-key=Space]').textContent=L('Saut ↑','Jump ↑')
- instructions.textContent=L('Q/D ou ← → pour avancer, Espace pour sauter, P pour la pause. Sautez sur les ennemis. Touchez votre adversaire quatre fois par le haut, quand le bouclier disparaît.','Move with A/D or ← →. Jump with Space. P pauses. Stomp enemies. Land four hits from above when the rival’s shield is down.')
- instructions.dataset.rules=L('Sautez sur les ennemis. Frappez le boss quatre fois par le haut sans bouclier.','Stomp enemies. Land four hits from above when the boss drops its shield.')
+ instructions.textContent=L('Q/D ou ← → pour avancer, Espace pour sauter, P pour la pause. Sautez sur les ennemis. Frappez par le haut, quand le bouclier disparaît.','Move with A/D or ← →. Jump with Space. P pauses. Stomp enemies. Strike from above when the rival’s shield is down.')
+ instructions.dataset.rules=L('Sautez sur les ennemis. Frappez le boss par le haut sans bouclier.','Stomp enemies. Strike from above when the boss drops its shield.')
  const trapTip=L(' Les pièges rouges coûtent un cœur. Les trampolines vous propulsent. Niveau 2 : maintenez Saut contre un mur néon pour rebondir vers l’autre.',' Red traps cost a heart. Trampolines launch you upward. Level 2: hold Jump against a neon wall to bounce to the other side.')
  instructions.dataset.rules+=trapTip
  instructions.textContent+=trapTip
@@ -46,7 +46,7 @@ function translateGame(){
   if(speech.open)speech.retranslate()
   if(finish.open)finish.retranslate()
  }
- if(contenders)change.textContent='Arcade'
+ if(contenders||window.arcadeDaily)change.textContent='Arcade'
 }
 const foeNames=[
  ['Drone','Drone'],['Pomme hostile','Angry apple'],['Nuage orageux','Storm cloud'],
@@ -140,8 +140,8 @@ function select(second){
  active=false;paused=false;finish.close();document.body.classList.remove('playing')
  training.mode(false);training.translate()
  setup.hidden=false;run.hidden=true;picking=second
- question.textContent=contenders?L('Finale · Entrer en douce','Final · Sneak in'):L('Choisissez votre duel','Choose your matchup')
- go.textContent=contenders?L('Jouer la finale ▶','Play final ▶'):L('Courir ▶','Start race ▶')
+ question.textContent=window.arcadeDaily?L('Défi du jour','Daily challenge'):contenders?L('Finale · Entrer en douce','Final · Sneak in'):L('Choisissez votre duel','Choose your matchup')
+ go.textContent=window.arcadeDaily?cast[hero][0]+' vs '+cast[rival][0]+' ▶':contenders?L('Jouer la finale ▶','Play final ▶'):L('Courir ▶','Start race ▶')
  choices.hidden=!!contenders
  for(const [slot,card] of Array.from(document.querySelectorAll('.courseCorner')).entries()){
   const id=slot?rival:hero
@@ -243,7 +243,8 @@ let ferries,traps,healing,springs=[],walls=[],patrolShots=[],arenaFloor=179,aren
 // Hand-authored routes: two spring-powered climbs at dusk, then a true
 // vertical shaft at night. Smaller ledges are one-way; neon walls are solid.
 function buildRoute(){
- const roll=(min,max)=>min+Math.floor(Math.random()*(max-min+1))
+ const random=window.arcadeDaily?.random??Math.random
+ const roll=(min,max)=>min+Math.floor(random()*(max-min+1))
  prizes=[];blocks=[];mobs=[];traps=[];ferries=[];springs=[];walls=[];patrolShots=[]
  if(extraStages[level])return buildExtraStage(extraStages[level])
  const layouts=level===1?[
@@ -260,7 +261,7 @@ function buildRoute(){
   const variant=['scout','hopper','shooter','flyer','roller'][n%5]
   mobs.push({a:x+12,b:x+w-12,x:x+w*.5,y,deck:y,v:roll(34,56),kind:(rival+n+level)%9,variant,nextShot:1.5+roll(0,10)/10})
  }
- const addTrap=(x,y,type)=>traps.push({x,width:24,type,y,phase:Math.random()*6.28,speed:roll(23,34)/10})
+ const addTrap=(x,y,type)=>traps.push({x,width:24,type,y,phase:random()*6.28,speed:roll(23,34)/10})
  const spring=(x,y,w=30,power=375)=>springs.push({x,y,w,power,kick:0})
  for(let n=0;n<2;n++){
   const base=n===1&&level===2?0:n*district,segments=layouts[n]
@@ -288,7 +289,7 @@ function buildRoute(){
   blocks.push([base+rx+8,ry-37,41])
   // An elevator moves between levels without blocking the main route.
   const x=base+segments[3][0]-36,y=segments[3][1]-24
-  ferries.push({x,mid:x,y,baseY:y,vertical:23,w:38,edge:x-7,right:x+45,range:7,phase:Math.random()*6.28,speed:1.4})
+  ferries.push({x,mid:x,y,baseY:y,vertical:23,w:38,edge:x-7,right:x+45,range:7,phase:random()*6.28,speed:1.4})
  }
  if(level===2){
   blocks.push([arena,arenaEntry,400],[arena+89,arenaFloor,288])
@@ -444,6 +445,10 @@ function advanceCourse(){
  draw()
 }
 function start(train=false){
+ if(window.arcadeDaily&&!train){
+  window.arcadeDaily.reset()
+  ;[hero,rival]=window.arcadeDaily.course
+ }
  level=1;runTime=collected=0;prizes=[]
  setCourseNight(false)
  setBossMusic(false)
@@ -472,6 +477,7 @@ function end(label){
  finish.showModal()
 }
 function showScore(label){
+ if(window.arcadeDaily&&!paused&&!practicing)window.arcadeDaily.result(finish,p.hp>0,level+'/6 · '+collected+'/12 ★')
  outcome.textContent=cast[hero][0]+' vs '+cast[rival][0]
  headline.textContent=L(paused?'Pause':p.hp<=0?'Fin de campagne':'À vous l’Élysée !',label);resume.hidden=!paused
  let key='best-v6-'+hero+'-'+rival,best=points
@@ -999,8 +1005,13 @@ function frame(now){
 const gestures=!simulation&&touchControls(stage,false,['ArrowLeft','ArrowRight','Space'],code=>keys[code]=false,()=>active)
 const training=!simulation&&practiceMenu(false,()=>start(true),()=>start())
 if(!simulation){
+ if(window.arcadeDaily){
+  ;[hero,rival]=window.arcadeDaily.course
+  document.querySelector('.courseVersus').style.display='none'
+  change.onclick=()=>location.assign('./')
+ }
  if(contenders){[hero,rival]=contenders;picking=true}
  soundSwitch(document.querySelector('#setup .startRow'));locale();
- if(contenders)change.textContent='Arcade'
+ if(contenders||window.arcadeDaily)change.textContent='Arcade'
  requestAnimationFrame(frame)}
 

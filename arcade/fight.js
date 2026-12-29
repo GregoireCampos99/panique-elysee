@@ -5,14 +5,14 @@ const names=['Macron','Chirac','Hollande','Sarkozy','Le Pen','Zemmour','de Ville
 // Specials have their own timing and effects in release().
 const kits=[
  [['Pivot','Pivot',65,7,.12,8],['Contrepoids','Counterweight',79,15,.32,17],['For sure','For sure']],
- [['Pépin','Pip',64,8,.115,9],['Coup de cidre','Cider smash',73,19,.345,20],['Super Menteur','Super Menteur']],
- [['Caramel','Caramel',74,6,.11,4],['Coup de flan','Custard smash',90,15,.36,6],['Vespa express','Vespa express']],
- [['Jet court','Quick spray',75,6,.135,3],['Haute pression','Power wash',100,14,.4,0],['Grand nettoyage','Jet stream']],
+ [['Pépin','Pip',64,7,.12,9],['Coup de cidre','Cider smash',73,18,.35,20],['Super Menteur','Super Menteur']],
+ [['Caramel','Caramel',71,6,.12,4],['Coup de flan','Custard smash',90,15,.36,6],['Vespa express','Vespa express']],
+ [['Jet court','Quick spray',75,7,.125,3],['Haute pression','Power wash',100,15,.385,0],['Grand nettoyage','Jet stream']],
  [['Griffe','Claw',55,7,.095,11],['Bond félin','Cat leap',62,15,.335,38],['Neuf vies','Nine lives']],
- [['Pique','Barb',58,8,.13,11],['Coup de gueule','Outburst',82,17,.35,9],['Polémique','Uproar']],
- [['Diplomatie','Diplomacy',78,6,.13,2],['Veto','Veto',88,16,.37,10],['Immunité diplomatique','Diplomatic immunity']],
- [['Manchette','Headline',68,7,.12,5],['Édition spéciale','Extra edition',74,16,.34,20],['Flash info','News flash']],
- [['Faucille','Sickle',64,8,.125,9],['Marteau','Hammer',75,21,.39,20],['La République, c’est moi !','I am the Republic!']]
+ [['Pique','Barb',62,8,.12,11],['Coup de gueule','Outburst',82,18,.34,9],['Polémique','Uproar']],
+ [['Diplomatie','Diplomacy',78,6,.125,2],['Veto','Veto',88,16,.37,10],['Immunité diplomatique','Diplomatic immunity']],
+ [['Manchette','Headline',70,7,.11,5],['Édition spéciale','Extra edition',74,16,.34,20],['Flash info','News flash']],
+ [['Faucille','Sickle',64,8,.125,9],['Marteau','Hammer',75,19,.39,20],['La République, c’est moi !','I am the Republic!']]
 ]
 // One low pass per Super. Keep each fighter's damage close to the
 // previous full volley. A stationary target loses exactly one segment.
@@ -24,8 +24,8 @@ names.push('Hallyday','Dion','Royal','Riner','Glucksmann')
 kits.push([['Accord','Chord',68,7,.115,7],['Solo','Solo',82,17,.34,12],['Mur du son','Sound wall']],
  [['Vibrato','Vibrato',73,6,.11,5],['Crescendo','Crescendo',88,16,.36,9],['Note de cristal','Crystal note']],
  [['Épine','Thorn',70,7,.115,6],['Poing à la rose','Rose punch',81,16,.35,13],['Désirs d’avenir','Hopes for the future']],
- [['Prise','Grip',62,8,.11,10],['Fauchage','Reap',71,19,.37,18],['Tapis tournant','Mat spin']],
- [['Expresso','Espresso',73,6,.12,6],['Amendement','Amendment',88,15,.34,11],['Vague européenne','European wave']])
+ [['Prise','Grip',64,8,.11,10],['Fauchage','Reap',72,19,.365,18],['Tapis tournant','Mat spin']],
+ [['Expresso','Espresso',72,6,.118,6],['Amendement','Amendment',86,15,.355,11],['Vague européenne','European wave']])
 applyBallots()
 if(contenders)for(const i of contenders)if(i>=9)names[i]=cast[i][0].split(' ').at(-1)
 const sides=['#67e5ff','#ff8094'],selection=[0,8],cost=5,ground=193
@@ -33,7 +33,7 @@ const bindings=[['KeyA','KeyD','KeyW','KeyS','KeyF','KeyG','KeyH'],['ArrowLeft',
 let selecting=0,solo=true,phase='select',wins,round,fighters,objects,sparks,held={},queue=[],time,intro,freeze,stamp,elapsed,decision,ai,shake
 let nightmare=null,knockout=0,koScene=null
 const koDuration=3.8,koHold=.14,koLand=.78,koParty=1.05
-const rosterIds=[0,1,2,3,4,5,6,7,8,12,13]
+const rosterIds=[0,1,2,3,4,5,6,7,8,11,12,13]
 const walkSpeed=175
 // Only the CPU's reaction intervals, reads, damage and follow-up odds vary.
 const levels=[
@@ -51,7 +51,7 @@ $('level').onchange=()=>{
  try{localStorage.debatLevel=difficulty}catch{}
 }
 const fighterName=a=>a.target?L(...a.target.name):names[a.id]
-const roundTitle=()=>nightmare?L('Cauchemar','Nightmare'):L('Manche ','Round ')+round
+const roundTitle=()=>rivalry()?L(...rivalry()):nightmare?L('Cauchemar','Nightmare'):L('Manche ','Round ')+round
 const moveName=(id,n)=>L(...kits[id][n])
 const labels=()=>L(['Rapide','Lourde','Super'],['Quick','Heavy','Super'])
 const sideName=i=>solo&&i?L('Ordi','CPU'):L('J','P')+(i+1)
@@ -74,9 +74,9 @@ function translateGame(){
  gestures.update()
  $('solo').textContent=L('Contre l’ordi','Vs CPU')
  $('duo').textContent=L('2 joueurs','2 players')
- $('launch').textContent=contenders?L('Jouer la finale ▶','Play final ▶'):solo?L('Mode histoire ▶','Story mode ▶'):L('Lancer le duel ▶','Start duel ▶')
- $('exit').textContent=contenders?'Arcade':L('Changer de duel','Select fighters')
- $('rules').textContent=(solo?L('Portez sept coups pour sortir du cauchemar. ','Land seven hits to wake up. '):'')+L('Gagnez deux manches. Coup rapide +1, lourd +2, bloqué +0. Super à 5 points.','Win two rounds. Quick hits earn 1 point, heavy hits 2, blocked hits 0. Super costs 5.')
+ $('launch').textContent=window.arcadeDaily?L('Défi du jour ▶','Daily challenge ▶'):contenders?L('Jouer la finale ▶','Play final ▶'):solo?L('Mode histoire ▶','Story mode ▶'):L('Lancer le duel ▶','Start duel ▶')
+ $('exit').textContent=contenders||window.arcadeDaily?'Arcade':L('Changer de duel','Select fighters')
+ $('rules').textContent=(solo&&!window.arcadeDaily?L('Portez sept coups pour sortir du cauchemar. ','Land seven hits to wake up. '):'')+L('Gagnez deux manches. Coup rapide +1, lourd +2, bloqué +0. Super à 5 points.','Win two rounds. Quick hits earn 1 point, heavy hits 2, blocked hits 0. Super costs 5.')
  const tap=matchMedia('(any-pointer:coarse)').matches
  $('rules').textContent+=' '+L('Quart de cercle vers le rival pour foncer, vers l’arrière pour balayer. Inversez les flèches en changeant de côté. Super à pleine charge.','Roll toward your rival to dash or away to sweep. Mirror the arrows when you switch sides. Super requires a full meter.')
  $('rules').append(document.createElement('br'),guideText(moveGuide(1,tap).join('   ·   ')))
@@ -122,7 +122,20 @@ function traitDamage(a,b,o){
 function moves(i){
  return kits[selection[i]].map((m,n)=>'<span class="move"><i>'+labels()[n]+'</i>'+L(...m)+'</span>').join('')
 }
+const rivalRules={
+ '3-6':['Clearstream · contre +2','Clearstream · counter +2',(a,b)=>b.move&&!b.move.sent],
+ '2-3':['2012 · premier coup +3','2012 · opening hit +3',(a,b)=>a.hp===100&&b.hp===100,3],
+ '0-8':['Dissolution · combo +2','Dissolution · combo +2',a=>elapsed-a.lastHit<.72],
+ '1-3':['1995 · riposte +2','1995 · comeback +2',(a,b)=>a.hp+15<b.hp],
+ '4-5':['Duel des droites · corps à corps +2','Right flank · close range +2',(a,b)=>Math.abs(a.x-b.x)<46],
+ '2-11':['2007 · dernier mot +2','2007 · last word +2',()=>time<15]
+}
+function rivalry(){
+ if(contenders||nightmare||practicing)return null
+ return rivalRules[[...selection].sort((a,b)=>a-b).join('-')]
+}
 function choose(){
+ $('rivalRule').textContent=rivalry()?L(...rivalry()):''
  $('solo').setAttribute('aria-pressed',solo)
  $('duo').setAttribute('aria-pressed',!solo)
  for(let i=0;i<2;i++){
@@ -209,6 +222,12 @@ function seriesResult(w){
 $('cup').onclick=()=>seriesStart('cup')
 $('endurance').onclick=()=>seriesStart('survival')
 function begin(reset,train=false){
+ if(window.arcadeDaily&&!train){
+  solo=true;difficulty=1;series=null;nightmare=null
+  selection.splice(0,2,...window.arcadeDaily.fight)
+  if(reset)window.arcadeDaily.reset()
+  return startRound(reset)
+ }
  if(reset)series=null
  if(reset){
   nightmare=solo&&!train?nemesis(selection[0]):null
@@ -258,6 +277,10 @@ function stop(state,w=-1){
  $('intermission').showModal();$('next').focus()
 }
 function roundResult(state,w){
+ if(window.arcadeDaily){
+  $('intermission').querySelector('.dailyResult')?.remove()
+  if(state==='over'&&!practicing)window.arcadeDaily.result($('intermission'),w===0,wins.join(' – '))
+ }
  $('result').textContent=roundTitle()+(solo&&!nightmare&&!practicing?' · '+L(...levels[difficulty].names):'')
  $('winner').textContent=state==='pause'?'Pause':w<0?L('Égalité','Draw'):fighterName(fighters[w])+(state==='over'?L(' remporte le duel !',' wins the match!'):L(' gagne la manche',' takes the round'))
  $('tally').textContent=nightmare?fighterName(fighters[0])+' vs '+fighterName(fighters[1]):names[selection[0]]+'  '+wins.join(' – ')+'  '+names[selection[1]]
@@ -307,7 +330,7 @@ $('next').onclick=()=>{
 }
 $('exit').onclick=()=>{
  series=null
- if(contenders){location.assign('./');return}
+ if(contenders||window.arcadeDaily){location.assign('./');return}
  training.mode(false)
  $('intermission').close();phase='select';$('match').hidden=true;$('setup').hidden=false;selecting=0;translateGame()
 }
@@ -442,6 +465,7 @@ const tactics=[
 ]
 tactics.push([42,260,.44],[55,300,.37],[58,275,.43],[42,225,.49],[62,295,.39])
 function plan(a,b){
+ const random=window.arcadeDaily?.random??Math.random
  const d=Math.abs(a.x-b.x),toward=Math.sign(b.x-a.x)||a.f
  const level=levels[difficulty]
  const [min,max,heavyChance]=tactics[a.id]
@@ -451,7 +475,7 @@ function plan(a,b){
  const behind=a.hp+12<b.hp||time<10&&a.hp<b.hp
  const leading=a.hp>b.hp+15&&!behind
  const ready=a.charge===cost
- const r=Math.random()
+ const r=random()
  const action=(dir,duration,extra={})=>{
   decision=duration*level.delay
   return {dir,...extra}
@@ -461,7 +485,7 @@ function plan(a,b){
  if(a.move){
   if(a.move.connected&&!a.move.followed&&a.move.n<2){
    a.move.followed=true
-   if(Math.random()<level.chain){
+   if(random()<level.chain){
     if(a.charge===cost&&d<=max)return action(0,.17,{attack:2,reset:true})
     if(!a.move.n&&d<=heavy)return action(0,.15,{attack:1,reset:true})
    }
@@ -476,7 +500,7 @@ function plan(a,b){
  if((danger||swing)&&r<level.read){
   if((danger?.n===2||swing&&b.move.n===2)&&r<.35)return action(toward,.35,{jump:true})
   if(!danger&&room>50&&d>quick&&r<.3)return action(-toward,.27)
-  return action(0,.26+Math.random()*.22,{guard:true})
+  return action(0,.26+random()*.22,{guard:true})
  }
  // Punish predictable strings after seeing the same move twice.
  if(difficulty&&b.repeat>=2&&d<heavy+10&&b.lastAttack!==2&&elapsed-b.lastTime<1.2){
@@ -484,24 +508,24 @@ function plan(a,b){
   if(!b.move?.sent&&r<.47)return action(0,.24,{guard:true})
  }
  if(ai.reset){
-  if(room>40&&d<heavy+25)return action(-toward,.21+Math.random()*.21)
+  if(room>40&&d<heavy+25)return action(-toward,.21+random()*.21)
   return action(0,.19,{guard:true})
  }
  if(ready&&d>=min&&d<=max&&!b.guard&&r<.7)return action(0,.22,{attack:2,reset:true})
  if(ready&&d<min&&room>55&&r<.55)return action(-toward,.34)
  if(b.move?.sent&&d<=quick&&r<level.read)return action(0,.16,{attack:0,reset:true})
  if(d>heavy){
-  if(!behind&&r<(leading?.42:.23))return action(0,.21+Math.random()*.28)
+  if(!behind&&r<(leading?.42:.23))return action(0,.21+random()*.28)
   if(d<heavy+48&&room>60&&!behind&&r>.88)return action(-toward,.19)
-  return action(toward,Math.min(.21+Math.random()*.22,(d-quick+8)/walkSpeed))
+  return action(toward,Math.min(.21+random()*.22,(d-quick+8)/walkSpeed))
  }
  if(d<53&&room<45&&r<.22)return action(toward,.64,{jump:true})
  if(d<quick+8&&room>42&&r<(leading?.36:.17))return action(-toward,.26)
  if(r>.86)return action(0,.23,{guard:true})
  if(b.guard&&r<.45)return action(room>54?-toward:0,.27)
  if(d>quick&&r<.48)return action(toward,.15)
- const n=d>quick||Math.random()<heavyChance?1:0
- return action(0,.16,{attack:n,reset:n===1||Math.random()<.65})
+ const n=d>quick||random()<heavyChance?1:0
+ return action(0,.16,{attack:n,reset:n===1||random()<.65})
 }
 function input(a,b,dt){
  if(solo&&a.i===1){
@@ -698,7 +722,9 @@ function hit(o,b){
  // Each connecting strike or projectile takes one segment from the nightmare target.
  const fixed=b.target
  const link=!blocked&&o.move?.link
- const bonus=traitDamage(a,b,o)
+ const rule=rivalry()
+ const extra=rule&&!blocked&&o.n<2&&rule[2](a,b)?rule[3]||2:0
+ const bonus=traitDamage(a,b,o)+extra
  if(blocked)b.blockedAt=elapsed
  let power=o.damage+(blocked?0:bonus),launched=false
  if(!blocked){
@@ -1091,5 +1117,11 @@ if(contenders){
  document.querySelector('.versus').style.gridTemplateColumns='1fr 1fr'
 }
 soundSwitch(document.querySelector('#setup .startRow'))
+if(window.arcadeDaily){
+ solo=true;difficulty=1;selection.splice(0,2,...window.arcadeDaily.fight)
+ for(const id of ['roster','modes','levelLabel','seriesModes'])$(id).style.display='none'
+ $('blue').disabled=$('red').disabled=true
+ document.querySelector('.versus').style.gridTemplateColumns='1fr 1fr'
+}
 locale();requestAnimationFrame(loop)
 

@@ -131,6 +131,24 @@ Deferred outside this release: Grand Campaign integration and Matignon, 100 jour
 3. Two fictional scandals during regular play and optional runoff endorsement deals with visible electoral trade-offs. Seeded challenges retain their original rules.
 4. Le Poste on phones keeps polls and endorsements visible, folds the leaderboard and decision recap away between scenes, and adds a shortcut back to the story.
 
+## Release 53 — Arcade improvements
+
+| Priority | Work | Status | Review |
+| --- | --- | --- | --- |
+| 1 | Mobile and gameplay audit | Automated checks complete, device testing open | Pending |
+| 2 | Electoral maps in Panique and Le Poste | Implemented | Pending |
+| 3 | Débat K.-O. balance and six rivalries | Implemented | Pending |
+| 4 | Regional campaigning | Implemented | Pending |
+| 5 | Long-term consequences in Le Poste | Implemented | Pending |
+| 6 | Daily challenges and shareable results | Implemented | Pending |
+
+1. Combat mode buttons wrap on phones. La Course now avoids a misleading four-hit instruction. Check portrait and landscape layouts, touch gestures, modal scrolling and video loading on iPhone, iPad and desktop. Automated DOM and canvas tests cannot validate those experiences.
+2. Select a leader or candidate on the schematic map of 18 regions. Tap a tile for its exact share and change in points. A star marks a changed leader. Reveal results one region at a time or all at once. The geography and faction profiles are simulated.
+3. Royal joins the roster. Six pairs have special rules for counters, opening hits, combos, comebacks, close combat or the last 15 seconds. Run `node tests/fight-balance.cjs 60` for 7,920 bouts with both starting positions and a shared Normal CPU policy. The observed range was 45.6–54.4%, counting ties as half a win. Human review is still needed.
+4. Spend five points across eight turns on rallies, canvassing, factory visits, farm fairs or national TV. Local demographics determine which factions respond. The simulation redistributes votes nationally within each faction. Earlier shared challenge links keep their rules.
+5. Earlier decisions about leaked documents, airtime and appointments affect later interviews and coalition talks. A joint appearance and two loyal advisers can unlock an extra ending passage. In a small check of 90 random runs per route, 32 earned office and nine won the presidency. Optimised policies still won consistently.
+6. The library rotates one challenge at UTC midnight. A dated link recreates the starting conditions. Results copy as text with a replay URL. Completion is stored locally, and Le Poste saves daily runs separately.
+
 ## Next step — Give Élysée Arcade its own domain
 
 **Status** Proposed · **Review** Pending

@@ -1,6 +1,6 @@
 'use strict'
 const findNovel=id=>document.getElementById(id)
-const novelStorage='arcadeNovel.v4'
+const novelStorage=window.arcadeDaily?'novelDaily.'+window.arcadeDaily.date:'arcadeNovel.v4'
 const casting=findNovel('casting'),roster=findNovel('roster'),story=findNovel('story')
 const speaker=findNovel('speaker'),actions=findNovel('actions'),log=findNovel('historyPanel')
 const factionOverlay=findNovel('factionOverlay')
@@ -12,7 +12,7 @@ try{
   while(!readNovel(stored.path,novelCast[stored.candidate],stored.candidate,stored.legacy))stored.path.pop()
   save=stored
  }
- if(!save){
+ if(!save&&!window.arcadeDaily){
   const previousRoad=localStorage.getItem('arcadeNovel.v3')
   const previous=JSON.parse(previousRoad??localStorage.getItem('arcadeNovel.v2')??localStorage.getItem('arcadeNovel.v1'))
   if(Number.isInteger(previous?.candidate)&&novelCast[previous.candidate]){
@@ -23,6 +23,7 @@ try{
  }
 }catch{}
 
+if(window.arcadeDaily&&!save)save={candidate:window.arcadeDaily.candidate,path:[],legacy:false}
 function pickNovel(candidate){
  save={candidate,path:[],legacy:false}
  showNovel(true)
@@ -77,6 +78,10 @@ function renderPollLeaderboard(state){
  const number=n=>new Intl.NumberFormat(L('fr-FR','en-GB'),{maximumFractionDigits:1,signDisplay:'exceptZero'}).format(n)
  findNovel('pollTitle').textContent=(runoff?.qualified?(ended?L('Résultats du second tour','Runoff results'):L('Projection du second tour','Runoff projection')):runoff?L('Résultats du premier tour','First-round results'):L('Classement national','National leaderboard'))+' · '+novelDate(state.id,state.scene)
  findNovel('pollHelp').textContent=L('Survolez, sélectionnez ou touchez un candidat pour voir ses soutiens. ','Hover, focus or tap a candidate to see their support. ')+(runoff?.qualified?L('Colonne de droite : résultat du premier tour. Les candidats éliminés conservent leur détail du premier tour.','Right column: first-round result. Eliminated candidates retain their first-round breakdown.'):L('Sondage fictif · variations depuis la date précédente.','Fictional poll · changes since the previous date.'))
+ const mapData=list=>mapShares([...list].sort((a,b)=>a.id-b.id).map(row=>row.factions.map((v,f)=>v*weights[f]/100)))
+ const prior=state.previousDatePolls
+ electionMap(findNovel('novelMap'),mapData(rows),[...names,L('Vous','You')],active,
+  prior&&prior.length===rows.length?mapData(novelBreakdown({ratings:state.previousRatings},prior)):null,!!runoff&&ended)
  const container=findNovel('pollRows')
  pinnedPoll=null
  container.replaceChildren(...rows.map((row,index)=>{
@@ -272,6 +277,11 @@ function renderCampaignState(state,profile){
   const title=document.createElement('p'),effect=document.createElement('p')
   title.textContent=L('Dernière décision · ','Latest decision · ')+L(...last.choice.label)
   impact.append(title,novelEffects(last))
+  if(last.debt){
+   const consequence=document.createElement('p')
+   consequence.textContent=L(last.debt[1],last.debt[2])
+   impact.append(consequence)
+  }
   if(last.callback){
    const note=document.createElement('p');note.textContent=L('Conséquence de votre engagement précédent : ','Consequence of your earlier commitment: ')+(last.callback>0?'+':'')+last.callback+L(' soutiens',' support');impact.append(note)
   }
@@ -397,7 +407,7 @@ function showNovel(focus=false){
  renderCampaignState(state,profile)
  const impactToggle=findNovel('impactToggle')
  impactToggle.hidden=!findNovel('impact').children.length
- impactToggle.textContent=L('Bilan de la décision','Decision recap')
+ impactToggle.textContent=state.history.at(-1)?.debt?L('Vos choix passés ont des conséquences','An earlier decision came back'):L('Bilan de la décision','Decision recap')
  if(focus){
   findNovel('raceDashboardToggle').setAttribute('aria-expanded','false')
   impactToggle.setAttribute('aria-expanded','false')
@@ -411,7 +421,7 @@ function showNovel(focus=false){
  actions.replaceChildren(...options.map(({id,label,outletPick})=>{
   const button=document.createElement('button')
   button.type='button'
-  button.textContent=L(...label)
+  button.textContent=id==='restart'&&window.arcadeDaily?L('Rejouer le défi','Retry challenge'):L(...label)
   if(outletPick){
    const line=document.createElement('small')
    const format=novelMediaFormat(outletPick)==='tv'?L('Chaîne TV','TV channel'):L('Presse écrite','Newspaper')
@@ -419,6 +429,7 @@ function showNovel(focus=false){
    button.append(line)
   }
   button.onclick=()=>{
+   if(id==='restart'&&window.arcadeDaily)return pickNovel(window.arcadeDaily.candidate)
    if(id==='restart'){
     save=null
     try{for(const key of ['arcadeNovel.v1','arcadeNovel.v2','arcadeNovel.v3'])localStorage.removeItem(key)}catch{}
@@ -428,6 +439,7 @@ function showNovel(focus=false){
   }
   return button
  }))
+ if(window.arcadeDaily&&!scene.next&&!scene.choices)window.arcadeDaily.result(actions,state.id==='president',names[save.candidate]+' · '+novelName(scene))
  if(log.open)renderNovelLog()
  if(focus){
   speaker.focus({preventScroll:true})

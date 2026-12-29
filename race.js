@@ -63,7 +63,7 @@ function finalRound(){
 function launchFinal(fight){
  if(!marathon||state.phase!=='between'||!qualified())return
  const ids=[player(),state.finalists.find(i=>i!==player())]
- window.top.location.href=new URL('arcade/',location.href).href+(fight?'fight.html?controls=dock1&v=52':'play.html?game=course&controls=hold&v=48')+'&lang='+L('fr','en')+'#final='+ids.join(',')
+ window.top.location.href=new URL('arcade/',location.href).href+(fight?'fight.html?controls=dock1&v=53':'play.html?game=course&controls=hold&v=53')+'&lang='+L('fr','en')+'#final='+ids.join(',')
 }
 function roster(){
  return `<section class="roster"><div class="label">${L('Présidentielle 2027 · 27 candidats','2027 election · 27 candidates')}</div>
@@ -174,6 +174,22 @@ function alliancePanel(){
   return '<button data-ally="'+id+'">'+names[id]+' · '+(gain>0?'+':'')+gain.toFixed(2)+' pts<small>'+L('Concession à ','Concession to ')+textFactions()[bloc]+' ↑ · '+textFactions()[cost]+' ↓</small></button>'
  }).join('')+'</div>'
 }
+function visitPanel(){
+ if(target||state.phase!=='first')return ''
+ const budget=state.budget??5
+ if(state.visitTurn===state.turn){
+  const v=state.visit
+  return `<p>${v.action===4?'France':regionMix[v.region][0]} · +${v.gain.toFixed(2)} pt · ${budget}/5</p>`
+ }
+ if(!budget)return ''
+ return `<details class="visit"><summary>${L('Déplacement','Campaign stop')} · ${budget}/5</summary>
+ <p>${L('Une action par tour. Le budget couvre toute la campagne. Les gains dépendent des factions locales.','One action per turn. Budget lasts the whole campaign. Gains depend on local factions.')}</p>
+ <select id="destination" aria-label="Region">${regionMix.map(([name],i)=>`<option value="${i}">${name}</option>`).join('')}</select>
+ ${L(['Meeting · votre base','Porte-à-porte · électorats à convaincre','Usine · gauche ouvrière','Salon agricole · ruraux','Télévision · France entière'],['Rally · core voters','Canvassing · weaker factions','Factory · labour left','Farm fair · rural appeal','Television · nationwide']).map((name,i)=>{
+ const cost=[1,2,2,2,3][i]
+ return `<button data-visit="${i}" ${budget<cost?'disabled':''}>${name} (−${cost})</button>`
+ }).join('')}</details>`
+}
 function meeting(){
  if(!target&&state.phase==='first'&&[2,5].includes(state.turn)&&state.incident!==state.turn)return incidentPanel()
  const t=state.turn,e=textEvents()[state.schedule[t]],i=player(),debate=state.phase==='debate'
@@ -186,7 +202,7 @@ function meeting(){
  <div class="answers">${state.order[t].map((id,k)=>`<button data-answer="${id}" aria-pressed="${response===id}"><b>${'ABC'[k]}</b>${e[2+id][0]}</button>`).join('')}</div>
  ${expert?`<div class="blind">★ EXPERT · ${L('Effets masqués','Faction previews off')}</div>`:`<div id="effects">${preview(response)}</div>`}
  ${state.incident===t?'<p>'+L('Scandale · variation nationale ','Scandal · national change ')+sign(+state.incidents.at(-1).change.toFixed(2))+' pts</p>':''}
- ${riskControls()}<div class="actions"><button data-do="power" aria-pressed="${armed}" ${state.used.includes(i)?'disabled':''}>★ ${powerName(i)}${state.used.includes(i)?L(' · utilisé',' · used'):armed?L(' · activé',' · active'):`<span class="usage">${L(' · 1 usage',' · one use')}</span>`}</button>
+ ${visitPanel()}${riskControls()}<div class="actions"><button data-do="power" aria-pressed="${armed}" ${state.used.includes(i)?'disabled':''}>★ ${powerName(i)}${state.used.includes(i)?L(' · utilisé',' · used'):armed?L(' · activé',' · active'):`<span class="usage">${L(' · 1 usage',' · one use')}</span>`}</button>
  <button class="primary" data-do="next" ${response===null?'disabled':''}>${debate?L("Dépouiller","Count votes"):smearTarget===null?L("Répondre","Confirm answer"):L("Répondre et attaquer","Answer & attack")} →</button></div>
  <div class="turnLinks">
  <button data-do="polls">${L('Classement','Standings')} ↓</button>
@@ -352,9 +368,18 @@ function render(top=false){
  }
  const pos=board.querySelector('.list')?.scrollTop||0
  board.innerHTML=`<section>${challengeBar()}${lobby?choose():['first','debate'].includes(state.phase)?meeting():runoff()}</section>${polls()}`
+ if(!lobby){
+  const root=document.createElement('details')
+  root.className='vote-map'
+  board.querySelector('aside h2').after(root)
+  const done=state.phase==='done'
+  const current=done?regionalVotes(state.votes,transfer(state)).map(({final})=>final.slice(0,2).map(v=>100*v/(final[0]+final[1]))):mapShares(state.votes)
+  electionMap(root,current,done?state.finalists.map(id=>names[id]):names,null,!done&&state.previousVotes?mapShares(state.previousVotes):null,done||state.phase==='between')
+ }
  const summary=board.querySelector('#summary')
  if(summary){
    if(oldFeedback)board.querySelector('.feedback').open=oldFeedback.open
+   if(window.arcadeDaily)window.arcadeDaily.result(board.querySelector('.copyTools'),transfer(state).winner===player(),names[player()]+' · '+pct(score(player())))
    updateReview()
    const url=playURL()
    summary.value=shareMessage(scoreSheet(state,transfer(state),seed,expert),url,state.log)
@@ -375,6 +400,7 @@ function show(title,html,wide=false){
  dialog.scrollTop=0
 }
 function step(s){
+ if(!lobby&&s.turn>0&&s.turn!==state.turn)s.previousVotes=state.votes
  if(s.finalists.includes(s.player))window.arcadeAward?.('ballot')
  beep(s.phase==="first"?490:880,.14)
  if(s.phase==='done'&&state.phase!=='done'){
@@ -448,12 +474,14 @@ const commands={
   notice.textContent=L('Résultats et lien du défi copiés !','Results and challenge link copied!')
  },
  start(){
-  seed=target?.seed??Math.floor(Math.random()*4294967296)
+  if(window.arcadeDaily){state.player=window.arcadeDaily.candidate;expert=false}
+  seed=window.arcadeDaily?.seed??target?.seed??Math.floor(Math.random()*4294967296)
   review={};lobby=false;step(startRace(player(),campaignRandom(seed),target?.deck??2))
   board.querySelector('.kickoff')?.classList.add('picked')
  },
  restart(){if(!lobby&&state.phase!=='done')show(L("Abandonner cette campagne ?","Abandon this campaign?"),L("<button data-do=\"home\">Retour au choix du candidat</button>","<button data-do=\"home\">Choose a different candidate</button>"));else commands.home()},
  home(){
+  if(window.arcadeDaily)return location.assign("arcade/")
   statsOpen=false
   if(location.hash)history.replaceState(null,'',location.pathname+location.search)
   target=invitation=null;pickingCandidate=true;lobby=true;step(startRace(player()))
@@ -481,7 +509,7 @@ const commands={
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button')
- if(!b||b.disabled||b.hasAttribute("data-breakdown"))return
+ if(!b||b.disabled||b.closest(".vote-map")||b.hasAttribute("data-breakdown"))return
  const d=b.dataset
  if(d.do!=='menu')document.querySelector('[data-do=menu]').setAttribute('aria-expanded','false')
  if(dialog.open)dialog.close()
@@ -496,6 +524,10 @@ document.addEventListener('click',e=>{
  if(d.power!==undefined)lastPanel=()=>show(names[+d.power],ability(+d.power))
  else if(d.person!==undefined&&!lobby)lastPanel=()=>show(L("Profil électoral","Voter profile"),profile(+d.person))
  else if(['source','rules','restart','ability','matrix','journal'].includes(d.do))lastPanel=commands[d.do]
+ if('visit' in d){
+  state=campaignVisit(state,+board.querySelector('#destination').value,+d.visit)
+  render();return
+ }
  if('incident' in d){step(handleScandal(state,d.incident));return}
  if('ally' in d){step(negotiate(state,+d.ally));return}
  if('power' in d){
@@ -520,7 +552,7 @@ document.addEventListener('click',e=>{
 })
 board.addEventListener('change',e=>{
  if(e.target.id==='target'){smearTarget=+e.target.value;return}
- if(e.target.id==='filter'){filter=+e.target.value;board.querySelector('aside').outerHTML=polls();tip.hidden=true}
+ if(e.target.id==='filter'){filter=+e.target.value;render();board.querySelector('#filter').focus({preventScroll:true});tip.hidden=true}
 })
 function hover(e){
  const b=e.target.closest('button')
@@ -570,5 +602,5 @@ if(typeof window.addEventListener==='function')window.addEventListener('hashchan
 })
 setLanguage(isEnglish)
 soundSwitch(document.querySelector("header"))
-render()
-
+if(window.arcadeDaily){pickingCandidate=false;commands.start()}
+else render()

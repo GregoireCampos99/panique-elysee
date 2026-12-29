@@ -393,6 +393,12 @@ function fatalityText(a,lines,fallback){
 }
 // Winner first. Keep the two lines short enough to read together on the KO card.
 const duelReplies={
+ '2:3':[['Moi président…','As president…'],['Même au tapis, je connais la suite.','I know the rest by heart.']],
+ '3:2':[['Tu as vu la courbe ?','See that curve?'],['Oui. Elle remonte demain.','It goes back up tomorrow.']],
+ '1:3':[['Alors, Nicolas, ton champion ?','How’s your champion, Nicolas?'],['En 95, je me suis trompé de coin.','Wrong corner in ’95.']],
+ '3:1':[['Je peux revenir au parti ?','Can I rejoin the party?'],['Demande à Édouard.','Ask Édouard.']],
+ '2:11':[['On partage le pupitre ?','Share the lectern?'],['Je reprends ma moitié.','I’ll take my half back.']],
+ '11:2':[['Cette fois, tu me soutiens ?','Backing me this time?'],['Dès que je me relève.','Once I’m back on my feet.']],
  '0:1':[['J’ai retenu votre leçon.','I learnt from you.'],['Pas celle sur la dissolution.','Not the snap election bit.']],
  '1:0':[['Un conseil, petit ?','A tip, young man?'],['Surtout pas sur les élections.','No election tips, please.']],
  '0:8':[['Alors, qui gouverne ?','So who’s in charge?'],['Pose la question à la rue.','Ask the streets.']],

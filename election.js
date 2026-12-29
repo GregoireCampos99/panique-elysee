@@ -283,3 +283,26 @@ function campaignStats(s,labels=data){
 }
 if(typeof module!=='undefined')module.exports={handleScandal,allianceOffers,negotiate,campaignStats,attackChance,efficiency,splitVotes,startRace,ranking,answer,proceed,transfer,change,sum}
 if(typeof module!=='undefined')module.exports.regionalVotes=require('./regions').regionalVotes
+// Each visit mobilises the local faction mix. Conserve each faction's electorate.
+function campaignVisit(state,region,action){
+ const costs=[1,2,2,2,3],cost=costs[action]
+ const areas=typeof module==='undefined'?regionFactors:require('./regions').regionFactors
+ if(state.phase!=='first'||state.visitTurn===state.turn||!Number.isInteger(action)||!cost||
+  !Number.isInteger(region)||!areas[region]||cost>(state.budget??5))throw Error('Visite impossible')
+ const s=copyRace(state),me=s.player
+ const mix=areas[region].fractions
+ const local=sum(mix.map((v,f)=>v*data.weights[f]))
+ const support=s.votes[me].map((v,f)=>v/data.weights[f])
+ const core=support.indexOf(Math.max(...support))
+ const average=sum(support)/6
+ const before=sum(s.votes[me])
+ mix.forEach((v,f)=>{
+  const weight=v*100/local
+  const gain=[f===core?4:0,support[f]<=average?2:0,[3,1,2,0,0,1][f],[0,2,0,1,3,1][f],1.35][action]
+  if(gain)shift(s,me,f,gain*(action===4?1:weight),0,action===0?.32:.42)
+ })
+ s.budget=(state.budget??5)-cost;s.visitTurn=s.turn
+ s.visit={region,action,gain:sum(s.votes[me])-before}
+ return s
+}
+if(typeof module!=='undefined')module.exports.campaignVisit=campaignVisit
