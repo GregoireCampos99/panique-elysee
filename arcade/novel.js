@@ -140,6 +140,12 @@ function renderRaceDashboard(state){
  const sections=state.route==='president'
   ?[[L('Votre candidature','Your candidacy'),state.campaign.personal,false]]
   :[[names[save.candidate],state.campaign.team,false]]
+ const stats=sections[0][1]
+ const projection=state.campaign.personal
+ const round=state.campaign.runoff
+ const label=round?.qualified?L('2e tour','Runoff'):round?L('1er tour','Round 1'):L('Sondage','Poll')
+ findNovel('raceDashboardToggle').textContent=label+' '+format.format(stats.pollTenths/1000)+' · '+L('Parrainages','Endorsements')+' '+stats.endorsements+'/'+nominationMinimum
+ if(state.id==='decision')findNovel('raceDashboardToggle').textContent+=L(' · Si vous vous présentez : ',' · If you run: ')+format.format(projection.pollTenths/1000)+' · '+projection.endorsements+'/'+nominationMinimum
  if(state.id==='decision')sections.push([L('Projection si vous vous présentez','Projection if you run'),state.campaign.personal,true])
  findNovel('raceNumbers').replaceChildren(...sections.map(([title,stats,projected])=>{
   const ticket=document.createElement('section'),heading=document.createElement('h3'),numbers=document.createElement('dl')
@@ -377,6 +383,13 @@ function showNovel(focus=false){
  renderRaceDashboard(state)
  renderPollLeaderboard(state)
  renderCampaignState(state,profile)
+ const impactToggle=findNovel('impactToggle')
+ impactToggle.hidden=!findNovel('impact').children.length
+ impactToggle.textContent=L('Bilan de la décision','Decision recap')
+ if(focus){
+  findNovel('raceDashboardToggle').setAttribute('aria-expanded','false')
+  impactToggle.setAttribute('aria-expanded','false')
+ }
  renderFactions(state)
  log.hidden=history.length===0
  if(log.hidden)log.open=false
@@ -414,6 +427,7 @@ function translateGame(){
  findNovel('castingTitle').textContent=L('Rejoignez une campagne','Join a campaign')
  findNovel('intro').textContent=L('La campagne débute le 1er janvier. Le 1er mars, choisissez de porter votre candidat jusqu’à l’élection ou de vous présenter avec vos propres soutiens.','The campaign starts on 1 January. On 1 March, choose whether to back your candidate through the election or run with the support you’ve built.')
  findNovel('fiction').textContent=L('Satire politique. Dialogues, médias, calendrier et résultats fictifs.','Political satire. Dialogue, media outlets, calendar and results are fictional.')
+ findNovel('returnStory').textContent=L('↑ Retour au récit','↑ Back to story')
  findNovel('openLog').textContent=L('Carnet de campagne','Campaign diary')
  findNovel('stateTitle').textContent=L('Votre campagne','Your campaign')
  findNovel('profileTitle').textContent=L('Profil du candidat','Candidate profile')
@@ -424,6 +438,14 @@ function translateGame(){
  showNovel()
 }
 
+for(const id of ['raceDashboardToggle','impactToggle']){
+ const toggle=findNovel(id)
+ toggle.onclick=()=>toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'))
+}
+findNovel('returnStory').onclick=()=>{
+ findNovel('speaker').focus({preventScroll:true})
+ story.scrollIntoView({block:'start',behavior:'instant'})
+}
 log.ontoggle=()=>{if(log.open&&save)renderNovelLog()}
 findNovel('openFactions').onclick=()=>factionOverlay.showModal()
 findNovel('closeFactions').onclick=()=>factionOverlay.close()

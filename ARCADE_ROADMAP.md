@@ -11,7 +11,7 @@ This assessment draws on the source code and Le Poste campaign simulations. It d
 | Game | Strength | Main opportunity | Potential |
 | --- | --- | --- | --- |
 | Panique à l’Élysée ! | Strategic depth | More varied campaigns | 9/10 |
-| La Course à l’Élysée ! | Accessible platforming | More varied levels | 8/10 |
+| La Course à l’Élysée ! | Accessible platforming | Alternate routes and speedruns | 8/10 |
 | Débat K.-O. ! | Personality and humour | Long-term progression | 9/10 |
 | Le Poste | Narrative immersion | Less predictable winning strategies | 9/10 |
 
@@ -28,17 +28,6 @@ Keep the election simulator as the flagship. Make the same candidate face differ
 - **Historical scenarios.** Explore alternative outcomes for the elections of 1981, 1995, 2002, 2012 and 2017.
 
 ## 3. La Course à l’Élysée !
-
-Expand the current two-level route into a six-level platformer. Retain the pixel art and reserve neon arrows for genuinely ambiguous junctions.
-
-| Level | Setting | Main mechanics |
-| --- | --- | --- |
-| 1 | Parisian rooftops | Introductory jumps and enemies |
-| 2 | Paris at night | Wall jumps, trampolines and vertical climbs |
-| 3 | Paris Métro | Moving trains, closing doors and electrical hazards |
-| 4 | Assemblée nationale | Collapsing benches, flying documents and security guards |
-| 5 | Demonstrations | Barricades, smoke and moving crowds |
-| 6 | Élysée Palace | A multi-stage final boss |
 
 Give each character a distinctive movement ability. Hide alternate routes and collectible campaign scandals throughout the levels. Add a speedrun mode with personal bests and ghost runs, plus optional challenges such as finishing without taking damage. Tailor each boss's arena and attack patterns to the encounter.
 
@@ -109,17 +98,7 @@ The existing campaign connects the election simulator to a choice of arcade fina
 
 Keep benefits modest so the finale remains competitive. Preserve standalone play and let players resume between chapters.
 
-## 7. République Arcade homepage and progression
-
-- Use a two-by-two desktop grid. The current three-column layout leaves Le Poste alone on the second row.
-- Create a player profile with victories, favourite candidates and personal records.
-- Award medals for achievements across the four games.
-- Add a candidate encyclopedia with biographies, abilities, statistics and unlocked content.
-- Offer shared daily challenges and score comparisons using optional pseudonyms.
-- Provide multiple save slots and explicit restart controls.
-- Check portrait and landscape layouts on phones and tablets, including touch access to information shown on hover.
-
-## 8. Deferred fifth-game concept — Matignon, 100 jours
+## 7. Deferred fifth-game concept — Matignon, 100 jours
 
 A management simulator covering the first 100 days after winning the presidency. Each reform creates winners and losers. Players negotiate compromises, reshuffle the government, consider dissolving Parliament and face possible motions of no confidence.
 
@@ -134,25 +113,23 @@ A management simulator covering the first 100 days after winning the presidency.
 
 This could extend the Grand Campaign from an adviser's first assignment through the first months in government.
 
-## 9. Recommended development order
+## 8. Recommended development order
 
 | Priority | Enhancement | Effort | Expected impact | Status | Review |
 | ---: | --- | --- | --- | --- | --- |
 | 1 | Le Poste branching storylines and rival advisers | High | Very high | Implemented | Pending |
-| 2 | Arcade homepage redesign and shared achievements | Medium | Very high | Implemented | Pending |
-| 3 | Débat K.-O. tournament and survival modes | Medium | High | Implemented | Pending |
-| 4 | Panique à l’Élysée scandals and dynamic alliances | Medium | High | Implemented | Pending |
-| 5 | Four additional platforming levels | High | High | Implemented | Pending |
+| 2 | Débat K.-O. tournament and survival modes | Medium | High | Implemented | Pending |
+| 3 | Panique à l’Élysée scandals and dynamic alliances | Medium | High | Implemented | Pending |
+| 4 | Le Poste mobile layout inspired by Game 1 | Medium | High | Implemented | Pending |
 
 Deferred outside this release: Grand Campaign integration and Matignon, 100 jours. The existing campaign mode remains available.
 
 ## Implementation notes
 
 1. Le Poste has two rival advisers and 11 branching scenes. Begin a new save to play them.
-2. The responsive library pairs game cards and tracks medals across games on this device.
-3. Eight-fighter knockout tournament with simulated side matches and survival with 15 HP recovery. Both use single-round bouts.
-4. Two fictional scandals during regular play and optional runoff endorsement deals with visible electoral trade-offs. Seeded challenges retain their original rules.
-5. La Course now has six stages and 12 trophies. The Métro, National Assembly, demonstration and palace follow the tower duel.
+2. Eight-fighter knockout tournament with simulated side matches and survival with 15 HP recovery. Both use single-round bouts.
+3. Two fictional scandals during regular play and optional runoff endorsement deals with visible electoral trade-offs. Seeded challenges retain their original rules.
+4. Le Poste on phones keeps polls and endorsements visible, folds the leaderboard and decision recap away between scenes, and adds a shortcut back to the story.
 
 ## Next step — Give Élysée Arcade its own domain
 

@@ -76,3 +76,42 @@ h1{margin:0;font-size:clamp(26px,6vw,43px);line-height:1.15}
 #staff:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:14px}
 #staff div{border-left:2px solid #9297ce;padding-left:10px}
 #staff span{display:block;font-size:13px;color:#cccce2;margin-top:3px}
+
+.compact-control{display:none}
+@media(max-width:700px),(orientation:landscape) and (max-height:510px){
+ main.wrap{width:96%}
+ .novel-nav{min-height:48px}
+ #story{scroll-margin-top:4px}
+ .scene{min-height:0;align-items:center;gap:10px;padding:6px 12px}
+ #portrait .candidate-photo{width:40px;height:48px}
+ .scene-caption{gap:0;padding:0;font-size:12px}
+ .scene-caption strong{font-size:18px}
+ .page{padding:10px;border-top-width:2px}
+ .toolbar{flex-wrap:nowrap;font-size:13px;margin-bottom:6px}
+ #openFactions{padding:6px 9px;min-height:44px}
+ #speaker{font-size:22px}
+ #dialogue,#outletLine,#questionLabel{margin:6px 0;line-height:1.4}
+ .compact-control:not([hidden]){
+  display:flex;align-items:center;justify-content:space-between;width:100%;
+  min-height:44px;padding:7px 9px;font-size:13px;text-align:left;margin:4px 0
+ }
+ #raceDashboardToggle{color:var(--gold);font-variant-numeric:tabular-nums}
+ .compact-control[aria-expanded]::after{content:'+';margin-left:5px;font-size:18px}
+ .compact-control[aria-expanded=true]::after{content:'−'}
+ #raceDashboardToggle[aria-expanded=false]+#raceDashboard,
+ #impactToggle[aria-expanded=false]+#impact{display:none}
+ #raceDashboard,#impact:not(:empty){margin:5px 0;padding:7px}
+ #pollRows{max-height:min(330px,50dvh)}
+ .poll-row{min-height:44px;grid-template-columns:20px minmax(0,1fr) auto auto;overflow-wrap:anywhere}
+ .poll-faction-grid{grid-template-columns:minmax(0,1fr) auto auto auto;overflow-wrap:anywhere}
+ #actions{gap:6px;margin-top:8px}
+ #actions button{padding:8px 10px;line-height:1.35}
+ #campaignState{padding:10px;margin-top:8px}
+ #returnStory{justify-content:center;margin:0 0 8px}
+ #roster{grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:5px}
+ #roster button{font-size:13px;overflow-wrap:anywhere}
+}
+@media(orientation:landscape) and (max-height:510px) and (min-width:560px){
+ #actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #actions button:only-child{grid-column:1/-1}
+}

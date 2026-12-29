@@ -31,6 +31,11 @@ for(const file of ['engine.js','arcade/novel-cast.js','arcade/novel-media.js','a
 for(const [route,english] of [['minister',true],['president',false]]){
  ctx.english=english
  run('pickNovel(0);translateGame()')
+ const toggle=getNode('raceDashboardToggle')
+ assert.match(toggle.textContent,english?/Poll .*%/:/Sondage .*%/)
+ toggle.onclick();assert.equal(toggle.getAttribute('aria-expanded'),'true')
+ toggle.onclick();assert.equal(toggle.getAttribute('aria-expanded'),'false')
+ getNode('returnStory').onclick();assert.equal(document.activeElement,getNode('speaker'))
  const list=getNode('pollRows'),first=list.children[0],button=first.children[0],tip=first.children[1]
  assert.equal(list.children.length,27)
  first.events.pointerenter({pointerType:'mouse'})
@@ -56,6 +61,9 @@ for(const [route,english] of [['minister',true],['president',false]]){
  while(steps++<52){
   const state=run('readNovel(save.path,novelCast[save.candidate],save.candidate)')
   if(!state.scene.next&&!state.scene.choices)break
+  assert.equal(toggle.getAttribute('aria-expanded'),'false')
+  if(state.id==='decision')assert.match(toggle.textContent,english?/If you run/:/Si vous vous présentez/)
+  toggle.onclick()
   ctx.testRoute=route
   const choice=run(`(()=>{
    const read=p=>readNovel(p,novelCast[save.candidate],save.candidate),s=read(save.path)

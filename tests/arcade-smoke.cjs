@@ -164,9 +164,9 @@ assert(f('series.finished&&series.streak===1'))
 console.log('Tournament advancement, survival recovery and elimination OK')
 // Both languages use the same fresh URLs while retaining parameters.
 const library=fs.readFileSync('arcade/library.js','utf8'),race=fs.readFileSync('race.js','utf8')
-assert(library.includes("fight.html?controls=dock1")&&library.includes("v=48&lang='+L('fr','en')"))
+assert(library.includes("fight.html?controls=dock1")&&library.includes("v=50&lang='+L('fr','en')"))
 assert(race.includes("game=course&controls=hold&v=48")&&race.includes("'#final='+ids.join(',')"))
-assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=49'))
+assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=50'))
 console.log('French and English release links OK')
 
 const {readNovel}=require('../arcade/novel-story.js')

@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Le Poste · République Arcade</title>
 <link rel="stylesheet" href="style.css?v=34">
-<link rel="stylesheet" href="novel.css?v=47">
+<link rel="stylesheet" href="novel.css?v=50">
 <nav class="wrap novel-nav"><a href="./#library">← Arcade</a><strong>Le Poste</strong><button id="language" type="button">EN</button></nav>
 <main class="wrap">
  <section id="casting">
@@ -23,11 +23,14 @@
    <p id="outletLine" class="muted" hidden></p>
    <p id="questionLabel" hidden></p>
    <p id="dialogue"></p>
+   <button class="compact-control" type="button" id="raceDashboardToggle" aria-controls="raceDashboard" aria-expanded="false"></button>
    <section id="raceDashboard" aria-labelledby="raceTitle"><h2 id="raceTitle"></h2><div id="raceNumbers"></div><p id="raceNote"></p><details id="pollLeaderboard" open><summary id="pollTitle"></summary><p id="pollHelp"></p><div id="pollRows"></div></details></section>
+   <button class="compact-control" type="button" id="impactToggle" aria-controls="impact" aria-expanded="false"></button>
    <div id="impact"></div>
    <div id="actions"></div>
   </div>
   <aside id="campaignState" aria-labelledby="stateTitle">
+   <button type="button" class="compact-control" id="returnStory"></button>
    <h2 id="stateTitle"></h2>
    <div id="meters"></div>
    <div id="staff"></div>
@@ -50,5 +53,5 @@
 <script src="novel-election.js?v=46"></script>
 <script src="novel-advisers.js?v=47"></script>
 <script src="novel-story.js?v=47"></script>
-<script src="progress.js?v=48"></script><script src="novel.js?v=48"></script>
+<script src="progress.js?v=48"></script><script src="novel.js?v=50"></script>
 </html>
