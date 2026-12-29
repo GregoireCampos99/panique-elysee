@@ -9,7 +9,7 @@ if(simulation){
   url.searchParams.set('lang',e.data.arcadeLanguage)
   history.replaceState(null,'',url)
  })
- frame.title='Panique à l’Élysée !';frame.src='../?v=40&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
+ frame.title='Panique à l’Élysée !';frame.src='../?v=48&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
 }else document.querySelector('main').hidden=false
 
 let hero=0,rival=1,picking=false,active=false,paused=false,keys={},p,enemy,blocks,votes,mobs,shots,checkpoint,checkpointY,cam,clock,points,particles
@@ -121,10 +121,11 @@ function speak(id,boss){
  speaker.hidden=false
  speaker.src=portrait(id)
  speakerName.textContent=cast[id][0]
- speechLabel.textContent=boss?L('Duel final','Final showdown'):L('Départ de la campagne','Campaign kickoff')
+ speechLabel.textContent=boss&&level===2?L('Duel de la tour','Tower duel'):boss?L('Duel final','Final showdown'):L('Départ de la campagne','Campaign kickoff')
  lineText.innerHTML=id===1?L('« Ha ha ha ! Touche pas à mes pommes ! »','“Ha ha ha! Hands off my apples!”'):portraits[id]!=null?signature(portraits[id]):id===9?L('Rock • Le scrutin passe à fond.','Rock • Turn the polls up loud.'):L('Pop • Les urnes montent dans les aigus.','Pop • The polls hit a high note.')
  speechTip.textContent=L(...mascotNames[id])+' · '+(boss?L('Le boss est sur la terrasse supérieure. Utilisez les trampolines ! Quatre coups par le haut, sans bouclier.','The boss is on the upper terrace. Use the trampolines! Stomp four times with the shield down.'):L(powers[id],cast[id][1]))
- if(!boss)speechTip.textContent+=L(' · 4 trophées en hauteur. Grimpez jusqu’au palais !',' · Collect all 4 rooftop trophies. Climb up to the palace!')
+ if(boss&&level===6)speechTip.textContent=L('Cinq sauts sur le rival. Esquivez les attaques spéciales après les deuxième et quatrième coups.','Stomp five times. Evade the special attacks after hits two and four.')
+ if(!boss)speechTip.textContent+=L(' · 12 trophées en hauteur. Grimpez jusqu’au palais !',' · Collect all 12 trophies. Climb up to the palace!')
  proceed.textContent=boss?L('Affronter le boss ▶','Face the boss ▶'):L('En route ▶','Let’s go ▶')
  speech.showModal()
  proceed.focus()
@@ -188,12 +189,63 @@ if(simulation)language.hidden=true
 const district=600,districtsPerLevel=2,arena=district*districtsPerLevel
 const levelLength=arena+400
 let level=1
+const extraStages={
+ 3:{name:['Métro','Métro'],hint:['Montez sur les rames et sautez les portiques à la lumière rouge.','Ride the trains and jump the gates when they glow red.'],color:'#54d7bd',
+ decks:[[0,179,115],[220,150,96],[356,120,88],[486,150,99],[600,150,110],[820,122,100],[958,90,82],[1080,122,110]]},
+ 4:{name:['Assemblée nationale','National Assembly'],hint:['Les bancs rouges cèdent sous vos pieds. Évitez les dossiers volants.','Red benches collapse underfoot. Dodge flying files.'],color:'#f47579',
+ decks:[[0,179,110],[134,148,83],[244,115,91],[360,82,85],[470,112,115],[600,112,96],[725,146,79],[830,114,87],[943,80,93],[1068,109,119]]},
+ 5:{name:['Manifestation','Demonstration'],hint:['Franchissez les barricades et attendez une éclaircie dans la fumée.','Clear the barricades and watch for gaps in the smoke.'],color:'#ffb25c',
+ decks:[[0,179,145],[171,151,120],[320,165,114],[460,132,127],[600,132,119],[745,101,103],[871,133,114],[1008,154,175]]},
+ 6:{name:['Cour de l’Élysée','Palace courtyard'],hint:['Les tremplins mènent à la cour. Le rival change de tactique à mi-combat.','Take the springs into the courtyard. Your rival changes tactics halfway through.'],color:'#ffe18d',
+ decks:[[0,179,122],[145,157,100],[279,68,95],[406,100,80],[511,133,76],[600,133,117],[749,166,95],[880,74,99],[1010,103,83],[1115,135,76]]}
+}
+function buildExtraStage(stage){
+ blocks=stage.decks.map(b=>b.slice())
+ arenaEntry=arenaFloor=blocks.at(-1)[1]
+ blocks.push([arena,arenaFloor,400])
+ const mid=blocks.find(b=>b[0]===600)
+ flags=[{x:25,y:floor},{x:620,y:mid[1]}]
+ healing={x:650,y:mid[1],used:false}
+ for(const [i,[x,y,w]] of blocks.entries()){
+  if(x===arena)continue
+  if(level===4&&[1,3,6,8].includes(i))blocks[i].bench=true
+  if(level===6&&(i===1||i===6))springs.push({x:x+w-36,y,w:30,power:375,kick:0})
+  if(level===3&&(i===1||i===5)||level===5&&[1,3,5,7].includes(i)||level===6&&[3,8].includes(i))
+   traps.push({x:x+30,y,width:21,type:level===3?2:level===5?5:6,phase:i,speed:2.7})
+  if(level===4&&[2,7].includes(i)||level===5&&[2,6].includes(i)||level===6&&[2,7].includes(i))
+   mobs.push({a:x+10,b:x+w-10,x:x+w/2,y,deck:y,v:level===5?62:33,kind:(i+rival)%9,variant:level===4?'shooter':'hopper',nextShot:1.6})
+  for(let j=16;j<w;j+=32)votes.push({x:x+j,y:y-18})
+ }
+ if(level===3)for(const x of [120,720])ferries.push({x,mid:x,y:x<600?165:135,baseY:x<600?165:135,vertical:0,w:84,edge:x-24,right:x+110,range:24,phase:0,speed:1.8})
+ for(const i of level===3?[2,6]:level===5?[2,6]:[2,7]){
+  const [x,y,w]=blocks[i];prizes.push({x:x+w/2,y:y-49})
+ }
+}
+function stageBackdrop(){
+ const stage=extraStages[level]
+ if(!stage)return
+ box(0,0,W,H,'#12142d9c')
+ for(let i=0;i<8;i++){
+  const x=i*68-Math.floor(cam*.3)%68
+  if(level===3){
+   box(x,24,65,169,'#25394b');box(x+4,38,57,4,stage.color);box(x+14,50,36,17,ink)
+   c.font='bold 11px monospace';c.fillStyle=cream;c.fillText('M  7',x+19,62)
+  }else if(level===4||level===6){
+   box(x,22,17,154,'#b5a28a');box(x+4,22,4,154,'#ded1b7');box(x-5,18,27,8,stage.color)
+   if(level===4)for(let j=0;j<4;j++)box(x+18,97+j*22,49,13,'#89364d')
+  }else{
+   for(let j=0;j<6;j++)disc(x+j*11,166+5*Math.sin(clock*3+i+j),7,'#413457')
+   box(x+12,97,2,67,cream);box(x,82,37,19,i%2?stage.color:'#ea627c')
+  }
+ }
+}
 let ferries,traps,healing,springs=[],walls=[],patrolShots=[],arenaFloor=179,arenaEntry=179,flags=[]
 // Hand-authored routes: two spring-powered climbs at dusk, then a true
 // vertical shaft at night. Smaller ledges are one-way; neon walls are solid.
 function buildRoute(){
  const roll=(min,max)=>min+Math.floor(Math.random()*(max-min+1))
  prizes=[];blocks=[];mobs=[];traps=[];ferries=[];springs=[];walls=[];patrolShots=[]
+ if(extraStages[level])return buildExtraStage(extraStages[level])
  const layouts=level===1?[
   [[0,179,116],[148,151,90],[263,61,90],[385,96,84],[495,130,90]],
   [[0,130,110],[139,160,94],[260,75,94],[381,42,80],[490,85,95]]
@@ -305,7 +357,10 @@ function drawHazards(){
   if(f.right<cam||f.edge>cam+W)continue
   box(f.edge,f.baseY+7,f.right-f.edge,2,'#b2a5a7')
   box(f.mid+f.w/2,f.baseY-f.vertical,1,f.vertical*2+12,'#ddc785')
-  platform(f.x,f.y,f.w,13,rival)
+  if(level===3){
+   box(f.x,f.y,f.w,29,'#38a598')
+   for(let j=4;j<f.w-9;j+=14)box(f.x+j,f.y+5,10,11,ink)
+  }else platform(f.x,f.y,f.w,13,rival)
   box(f.x,f.y,f.w,3,'#ffdd63')
   for(let i=0;i<4;i++)for(let d of [-1,1])box(f.x+f.w/2+d*(9+i),f.y+5+i,2,7-2*i,cream)
  }
@@ -351,11 +406,11 @@ function drawHazards(){
 const W=400,H=208,floor=179,maxHearts=5
 let camY=0
 function makeLevelBoss(){
- const hp=level===1?3:4
+ const hp=level===1?3:level===6?5:4
  return {x:arena+260,y:arenaFloor,hp,maxHp:hp,hit:0,seen:false,shield:0,timer:1.15,v:-56}
 }
 function showLevelBriefing(){
- const [title,copy,cta]=level===1?[
+ const [title,copy,cta]=extraStages[level]?[L(...extraStages[level].name),L(...extraStages[level].hint),L('Continuer ▶','Continue ▶')]:level===1?[
   L(...lieutenantOf(rival).slice(0,2)),
   L(...lieutenantOf(rival).slice(2,4))+' '+L('Trois sauts sur la cible, bouclier baissé.', 'Stomp three times with the shield down.'),
   L('Affronter le lieutenant ▶','Face the lieutenant ▶')
@@ -366,7 +421,7 @@ function showLevelBriefing(){
  ]
  speech.retranslate=showLevelBriefing
  gestures.reset();active=false;keys={};p.buffer=0
- speechLabel.textContent=L('Niveau ','Level ')+level+' / 2'
+ speechLabel.textContent=L('Niveau ','Level ')+level+' / 6'
  speaker.hidden=true
  guide.hidden=true
  speakerName.textContent=title
@@ -376,9 +431,10 @@ function showLevelBriefing(){
  speech.showModal()
  proceed.focus()
 }
-function enterNightLevel(){
- level=2
- setCourseNight(true)
+function advanceCourse(){
+ level++
+ setBossMusic(false)
+ setCourseNight(level===2||level===6)
  points+=10
  cam=camY=clock=0;checkpoint=25;checkpointY=floor;shots=[];particles=[]
  Object.assign(p,{x:25,y:floor,vx:0,vy:0,ground:true,grace:.09,extra:1,wall:0,wallLock:0,shield:0,ride:null,hp:Math.min(maxHearts,p.hp+1)})
@@ -412,15 +468,15 @@ function end(label){
  gestures.reset();paused=label==='Paused';active=false;keys={};p.buffer=0
  finish.retranslate=()=>showScore(label)
  showScore(label)
- if(!practicing&&!paused&&p.hp>0)victoryTone()
+ if(!practicing&&!paused&&p.hp>0){window.arcadeAward?.('palace');victoryTone()}
  finish.showModal()
 }
 function showScore(label){
  outcome.textContent=cast[hero][0]+' vs '+cast[rival][0]
  headline.textContent=L(paused?'Pause':p.hp<=0?'Fin de campagne':'À vous l’Élysée !',label);resume.hidden=!paused
- let key='best-v5-'+hero+'-'+rival,best=points
+ let key='best-v6-'+hero+'-'+rival,best=points
  if(!practicing)try{best=Math.max(points,Number(localStorage[key])||0);localStorage[key]=best}catch{}
- summary.textContent=practicing?instructions.textContent:points+L(' bulletins · Record ',' ballots · Best ')+best+' · ★ '+collected+'/4'+timeRecord()
+ summary.textContent=practicing?instructions.textContent:points+L(' bulletins · Record ',' ballots · Best ')+best+' · ★ '+collected+'/12'+timeRecord()
  if(paused)finish.querySelector('.podium')?.setAttribute('hidden','')
  else podium(finish,p.hp>0?hero:rival,p.hp>0?rival:hero,rival)
  if(contenders&&!paused)headline.textContent=cast[p.hp>0?hero:rival][0]+L(' gagne la présidentielle !',' wins the presidency!')
@@ -586,7 +642,7 @@ function tick(dt){
  enemy.hit=Math.max(0,enemy.hit-dt)
  if(enemy.hp===0){
   if(enemy.hit>0)return
-  if(level===1)enterNightLevel()
+  if(level<6)advanceCourse()
   else{points+=20;end('You won the presidency!')}
   return
  }
@@ -633,7 +689,14 @@ function tick(dt){
   else if(oldX>=right-.01&&p.x<=right){p.x=right;p.vx=0;p.wall=-1}
   if(p.wall&&p.vy>66)p.vy=66
  }
- for(const [x,y,w] of blocks)if(p.x>x-4&&p.x<x+w+4&&prev<=y&&p.y>=y){
+ for(const block of blocks){
+  const [x,y,w]=block
+  if(block.bench&&block.drop){
+   if(clock>=block.drop+2)block.drop=0
+   else if(clock>=block.drop)continue
+  }
+  if(!(p.x>x-4&&p.x<x+w+4&&prev<=y&&p.y>=y))continue
+  if(block.bench&&!block.drop)block.drop=clock+.7
   p.y=y;p.vy=0;p.ground=true;p.grace=ledgeGraceTime;p.extra=1
  }
  for(const w of walls)if(p.x>w.x-4&&p.x<w.x+w.w+4&&prev<=w.top&&p.y>=w.top){
@@ -690,6 +753,7 @@ function tick(dt){
  }
  if(!active)return
  let e=enemy
+ if(level>=3&&level<=5&&p.x>=arena&&p.ground){advanceCourse();return}
  if(!e.seen&&p.x>=arena&&p.ground&&(p.y===arenaEntry||p.y===arenaFloor)){
   checkpoint=arena+25;checkpointY=arenaEntry;patrolShots=[];
   e.seen=true;cam=arena
@@ -709,12 +773,12 @@ function tick(dt){
    e.timer=1.7
    shots.push({x:e.x,y:arenaFloor-10,v:(Math.sign(p.x-e.x)||-1)*125,vy:0,lieutenant:true})
   }
-  if(level===2&&!e.last&&e.timer<=0){
+  if((level===2||level===6)&&!e.last&&e.timer<=0){
    const [interval,speed,lift]=[
     [1.65,96,0],[2.1,78,-115],[1.35,0,96],[1.9,109,0],
     [1.45,86,0],[2,93,-115],[1.6,0,122],[1.95,134,0],[1.25,79,0],[1.5,114,0],[1.34,0,110]
    ][rival]
-   e.timer=interval*(.92-.105*(4-e.hp))
+   e.timer=(level===6&&e.hp<=3 ? .8 : 1)*interval*(.92-.105*(4-e.hp))
    shots.push({x:speed?e.x:p.x,y:speed?arenaFloor-12:arenaFloor-150,v:(Math.sign(p.x-e.x)||-1)*speed,vy:lift})
   }
   if(!e.last&&e.shield<=0&&Math.abs(e.x-p.x)<19&&p.y>=arenaFloor-40&&p.y<=arenaFloor+10){
@@ -725,7 +789,7 @@ function tick(dt){
     burst(e.x,arenaFloor-40,cast[rival][3])
     e.hp--
     e.hit=e.hp===0?.42:.28
-    if(level===2&&e.hp===1)lastStand(e)
+    if(level===2&&e.hp===1||level===6&&[3,1].includes(e.hp))lastStand(e)
     if(e.hp===0){shots=[];return}
    }else hurt()
   }
@@ -783,7 +847,7 @@ function drawLevelBoss(e){
  if(e.hp===0)c.globalAlpha=.15+.85*impact
  else if(e.last&&!impact)c.globalAlpha=.45
  if(impact>.66&&!reduced)c.filter='brightness(1.65)'
- if(level===2)sprite(rival,0,0,2,1,-1,true)
+ if(level===2||level===6)sprite(rival,0,0,2,1,-1,true)
  else paintLieutenant(rival)
  c.restore()
  if(impact>0){
@@ -828,6 +892,7 @@ function surfaceBelowRunner(){
 }
 function draw(){
  world(W,H,rival,cam,clock)
+ stageBackdrop()
  if(level===2){
   box(0,0,W,H,'#090826a8')
   for(let i=0;i<5;i++){
@@ -838,10 +903,10 @@ function draw(){
   }
  }
  c.save();c.translate(-Math.round(cam),Math.round(camY))
- if(level===2){
+ if(level===2||level===6){
   palace(arena+140,arenaFloor,rival)
  }else{
-  const gate=arena+155
+  const gate=arena+(level>=3?30:155)
   box(gate,arenaFloor-91,144,91,'#30283c')
   box(gate+25,arenaFloor-66,94,66,ink)
   for(let x=gate+29;x<gate+117;x+=12)box(x,arenaFloor-66,3,66,'#8d7689')
@@ -850,7 +915,15 @@ function draw(){
    box(x+8,arenaFloor-81,10,15,'#ffbe52')
   }
  }
- for(let [x,y,w] of blocks){
+ for(const block of blocks){
+  const [x,y,w]=block
+  if(block.drop&&clock>=block.drop)continue
+  if(extraStages[level]){
+   const tint=block.bench?(block.drop?'#ffdc63':'#ee4355'):extraStages[level].color
+   box(x,y,w,15,ink);box(x,y,w,4,tint);box(x+3,y+6,w-6,6,'#53435a')
+   if(level===5)for(let k=3;k<w-6;k+=15)box(x+k,y+5,6,8,'#ffce69')
+   continue
+  }
   const rooftop=w>=74
   if(rooftop){
    const depth=y===arenaFloor&&level===2?14:Math.min(76,Math.max(25,H-y+16))
@@ -874,8 +947,9 @@ function draw(){
   box(v.x-4,y-5,9,11,ink);box(v.x-3,y-4,7,9,'#ffdc66');box(v.x-2,y,2,2,ink);box(v.x,y-2,2,3,ink)
  }
  drawPrizes()
+ if(level===5)for(let j=0;j<14;j++)disc(185+(j%2)*584+Math.sin(clock+j)*32,145-(clock*23+j*14)%98,15,'#d9cfff45')
  if(!healing.used)healthIcon(healing.x,healing.y,hero)
- for(const s of patrolShots){disc(s.x,s.y,4,'#ff485b');disc(s.x,s.y,2,cream)}
+ for(const s of patrolShots){if(level===4){box(s.x-6,s.y-4,12,8,cream);box(s.x-4,s.y-2,8,2,ink);continue}disc(s.x,s.y,4,'#ff485b');disc(s.x,s.y,2,cream)}
  for(const m of mobs)if(!m.dead){
   foe(m.x,m.y,m.kind,clock)
   if(m.variant)drawPatrolGear(m)
@@ -885,7 +959,7 @@ function draw(){
   const expansion=enemy.hit>0?5*(1-enemy.hit/.28):5
   c.strokeStyle='#ffdf71';c.lineWidth=2;c.beginPath();c.arc(enemy.x,arenaFloor-24,25+expansion,0,Math.PI*2);c.stroke()
  }
- drawLevelBoss(enemy)
+ if(level<3||level===6)drawLevelBoss(enemy)
  for(const s of shots){
   disc(s.x,s.y,7,ink)
   if(s.lieutenant&&rival===1){disc(s.x,s.y,5,cream);disc(s.x-1,s.y-1,2,'#fff')}
@@ -903,12 +977,12 @@ function draw(){
  if(!(p.shield>0&&Math.floor(clock*12)%2))sprite(hero,p.x,p.y,1,!p.ground?1:Math.abs(p.vx)>5?Math.round(Math.sin(clock*18)):0,p.dir)
  c.restore()
  if(enemy.last){const warn=enemy.last.time<0;box(0,0,W,24,ink);c.fillStyle=warn?'#ffcf51':cream;c.font='bold 12px monospace';c.textAlign='center';c.fillText(L(...lastMoves[rival]),W/2,15,W-12);box(0,21,W*(warn?-enemy.last.time/warningTime:1-enemy.last.time/attackTime),3,cast[rival][3])}
- score.textContent=practicing?L('Essai ','Practice ')+points+'/3':'♥'.repeat(Math.max(0,p.hp))+' · '+points+' · ★ '+collected+'/4'
- area.textContent=practicing?'':level+'/2 · '+(enemy.seen
+ score.textContent=practicing?L('Essai ','Practice ')+points+'/3':'♥'.repeat(Math.max(0,p.hp))+' · '+points+' · ★ '+collected+'/12'
+ area.textContent=practicing?'':level+'/6 · '+(enemy.seen
   ?(level===1?L(...lieutenantOf(rival).slice(0,2)):cast[rival][0])+' '+ '◆'.repeat(enemy.hp)
-  :level===1?L('Vers le poste de garde','To the guard post'):L('Palais de nuit · Vers le sommet','Palace at night · To the summit'))
+  :extraStages[level]?L(...extraStages[level].name):level===1?L('Vers le poste de garde','To the guard post'):L('Palais de nuit · Vers le sommet','Palace at night · To the summit'))
  const progress=document.getElementById('progress')
- progress.max=2*levelLength
+ progress.max=6*levelLength
  progress.value=practicing?0:(level-1)*levelLength+(enemy.seen
   ?arena+W*(enemy.maxHp-enemy.hp)/enemy.maxHp:Math.min(p.x,arena))
 

@@ -25,7 +25,7 @@ const getNode=id=>{
 }
 const document={getElementById:getNode,createElement:tag=>new Node(tag),addEventListener:(type,fn)=>listeners[type]=fn}
 const stored=new Map(),localStorage={getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)}
-const ctx=vm.createContext({console,document,localStorage,Intl,Date,Math,locale:()=>vm.runInContext('translateGame()',ctx),L:(a,b)=>ctx.english?b:a,english:true})
+const ctx=vm.createContext({console,window:{},document,localStorage,Intl,Date,Math,locale:()=>vm.runInContext('translateGame()',ctx),L:(a,b)=>ctx.english?b:a,english:true})
 const run=code=>vm.runInContext(code,ctx)
 for(const file of ['engine.js','arcade/novel-cast.js','arcade/novel-media.js','arcade/novel-road.js','arcade/novel-election.js','arcade/novel-advisers.js','arcade/novel-story.js','arcade/novel.js'])vm.runInContext(fs.readFileSync(file,'utf8'),ctx,{filename:file})
 for(const [route,english] of [['minister',true],['president',false]]){

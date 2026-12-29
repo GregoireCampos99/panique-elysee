@@ -81,6 +81,25 @@ for (const hero of [0,1,2,3,6,8]){
 g(`enemy.seen=true;enemy.shield=0;enemy.v=0;p.x=enemy.x;p.y=arenaFloor-41;p.vy=200;p.vx=0;p.ground=false;keys={};tick(1/120)`)
 assert(g('enemy.hp===3'))
 console.log('spring, wall climb, elevated boss entry and stomp OK')
+for(let stage=3;stage<=6;stage++){
+ g(`level=${stage};buildRoute();resetTest(1,25,floor);buildRoute();draw()`)
+ assert(g('prizes.length===2&&flags.length===2&&blocks.at(-1)[0]===arena'))
+ if(stage===3)assert(g('ferries.length===2&&traps.every(t=>t.type===2)'))
+ if(stage===4){
+  assert(g('blocks.filter(b=>b.bench).length===4'))
+  g('p.x=148;p.y=148;tick(1/120);clock+=.8;tick(1/120)')
+  assert(g('!p.ground&&p.y>148'))
+ }
+ if(stage===5)assert(g('traps.length===4&&mobs.length===2'))
+ if(stage<6){
+  g('p.x=arena+10;p.y=arenaFloor;p.vy=0;p.ground=true;tick(1/120)')
+  assert.equal(g('level'),stage+1)
+ }else{
+  g('resetTest(1,arena+10,arenaFloor);tick(1/120);active=true;enemy.hp=4;enemy.v=0;p.x=enemy.x;p.y=arenaFloor-41;p.vy=200;p.ground=false;tick(1/120)')
+  assert(g('enemy.hp===3&&enemy.last&&enemy.maxHp===5'))
+ }
+}
+console.log('Metro, Assembly, demonstration, palace transitions and special attack OK')
 const {run:f}=context(true)
 f('solo=false;selection.splice(0,2,12,2);startRound(true,true);phase="pause";')
 console.log('super widths',f('superWidths'))
@@ -130,11 +149,24 @@ f(`startRound(true,true);intro=0;fighters[0].x=190;fighters[1].x=245;fighters[1]
 assert(f('!koScene && fighters[1].hp>0'))
 console.log('all combat tests OK')
 
+f("seriesStart('cup')")
+assert.equal(f('new Set(series.field).size'),8)
+for(const size of [4,2,1]){
+ f('fighters[1].hp=0;finishRound()')
+ assert.equal(f('series.field.length'),size)
+ if(size>1)f("$('next').onclick()")
+}
+assert(f('series.finished&&series.streak===3'))
+f("seriesStart('survival');fighters[0].hp=41;fighters[1].hp=0;finishRound();$('next').onclick()")
+assert(f('fighters[0].hp===56&&series.streak===1'))
+f('fighters[0].hp=0;finishRound()')
+assert(f('series.finished&&series.streak===1'))
+console.log('Tournament advancement, survival recovery and elimination OK')
 // Both languages use the same fresh URLs while retaining parameters.
 const library=fs.readFileSync('arcade/library.js','utf8'),race=fs.readFileSync('race.js','utf8')
-assert(library.includes("fight.html?controls=dock1")&&library.includes("v=40&lang='+L('fr','en')"))
-assert(race.includes("game=course&controls=hold&v=40")&&race.includes("'#final='+ids.join(',')"))
-assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=47'))
+assert(library.includes("fight.html?controls=dock1")&&library.includes("v=48&lang='+L('fr','en')"))
+assert(race.includes("game=course&controls=hold&v=48")&&race.includes("'#final='+ids.join(',')"))
+assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=48'))
 console.log('French and English release links OK')
 
 const {readNovel}=require('../arcade/novel-story.js')

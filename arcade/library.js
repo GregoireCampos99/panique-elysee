@@ -15,7 +15,7 @@ function renderCards(){
   card.innerHTML='<a><canvas></canvas></a><div class="copy"><small></small><h3></h3><p></p><div class="line"><a class="btn gold"></a></div></div>'
   const [cover,play]=card.querySelectorAll('a')
   for(const link of [cover,play]){
-   link.href=id==='novel'?'novel.html?v=47&lang='+L('fr','en'):(id==='fight'?'fight.html?controls=dock1':'play.html?game='+id+'&controls=jump1')+'&v=40&lang='+L('fr','en')
+   link.href=id==='novel'?'novel.html?v=48&lang='+L('fr','en'):(id==='fight'?'fight.html?controls=dock1':'play.html?game='+id+'&controls=jump1')+'&v=48&lang='+L('fr','en')
    link.setAttribute('aria-label',L('Jouer à ','Play ')+title)
 
   }
@@ -74,11 +74,34 @@ const trailerDialog=document.querySelector('#trailerDialog')
 trailerDialog.querySelector('.closeTrailer').onclick=()=>trailerDialog.close()
 trailerDialog.onclose=()=>{const video=trailerDialog.querySelector('video');video.pause();video.removeAttribute('src');video.load();trailerGame=null}
 
+function displayAwards(){
+ const awards=[
+ ['ballot','Finaliste','Finalist','Atteindre le second tour','Reach the runoff'],
+ ['palace','Au sommet','At the summit','Finir La Course','Finish La Course'],
+ ['duel','Tribune','On the podium','Gagner un duel solo','Win a solo fight'],
+ ['cup','Champion','Champion','Remporter le tournoi','Win the tournament'],
+ ['survival','Invincible','Unbeaten','Gagner cinq combats de suite en survie','Win five survival fights'],
+ ['office','Au pouvoir','In office','Décrocher un ministère ou la présidence','Earn a ministry or the presidency']
+ ]
+ let count=0
+ document.getElementById('medals').replaceChildren(...awards.map(([key,fr,en,goal,target])=>{
+  const tile=document.createElement('div'),label=document.createElement('span')
+  const won=arcadeProgress.get(key)
+  if(won){count++;tile.className='won'}
+  tile.textContent=(won?'★ ':'☆ ')+L(fr,en)
+  label.textContent=L(goal,target)
+  tile.append(label)
+  return tile
+ }))
+ document.getElementById('awardTitle').textContent=L('Médailles sur cet appareil','Medals on this device')+' · '+count+'/'+awards.length
+}
+window.addEventListener('pageshow',displayAwards)
 function translateLibrary(){
+ displayAwards()
  const put=(q,fr,en)=>document.querySelector(q).textContent=L(fr,en)
  put('nav .row a','Jeux','Games')
  document.querySelector('h1').innerHTML=L('À vous de<br><em>jouer !</em>','Play your way<br>to <em>power.</em>')
- document.querySelector('.hero .gold').href='play.html?game=panique&campaign=1&v=40&lang='+L('fr','en')
+ document.querySelector('.hero .gold').href='play.html?game=panique&campaign=1&v=48&lang='+L('fr','en')
  put('.hero .gold','▶  Mode campagne','▶  Campaign mode')
  put('.hero .btn:last-child','Tous les jeux ↓','All games ↓')
  put('#library h2','Les jeux','Game library')

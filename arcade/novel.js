@@ -349,6 +349,7 @@ function showNovel(focus=false){
  }
  const profile=novelCast[save.candidate],state=readNovel(save.path,profile,save.candidate,save.legacy)
  const {scene,history}=state
+ if(['industry','parliament','president'].includes(state.id))window.arcadeAward?.('office')
  findNovel('campaignDate').textContent=novelDate(state.id,scene)
  findNovel('place').textContent=L(...scene.place)
  findNovel('portrait').replaceChildren(novelPortrait(save.candidate))

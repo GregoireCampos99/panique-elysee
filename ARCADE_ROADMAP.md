@@ -4,7 +4,7 @@
 
 This assessment draws on the source code and Le Poste campaign simulations. It does not include a fresh visual playthrough. The scores reflect subjective potential. The roadmap lists proposals, and the effort estimates are relative.
 
-**Recommendation** — Give players more reasons to return to the four existing games before building a fifth. Start with the decisions in Le Poste, then connect the arcade through shared achievements and an optional Grand Campaign. Keep every game independently playable.
+**Recommendation** — Give players more reasons to return to the four existing games before building a fifth. Start with the decisions in Le Poste, then connect the arcade through shared achievements. Keep every game independently playable.
 
 ## 1. Lineup at a glance
 
@@ -90,7 +90,7 @@ Break up longer passages with fictional newspaper front pages, television interv
 
 Repeat the seeded simulations by character and route. Track ballot qualification, runoff qualification and final outcomes separately. Check whether a strategy that reacts to relationships and past promises outperforms a strategy that always maximizes one score. Follow with human playtests to see whether players understand why they won or lost.
 
-## 6. Grand Campaign
+## 6. Grand Campaign (deferred)
 
 The existing campaign connects the election simulator to a choice of arcade finales. Add Le Poste as an optional opening chapter.
 
@@ -119,7 +119,7 @@ Keep benefits modest so the finale remains competitive. Preserve standalone play
 - Provide multiple save slots and explicit restart controls.
 - Check portrait and landscape layouts on phones and tablets, including touch access to information shown on hover.
 
-## 8. Fifth-game concept — Matignon, 100 jours
+## 8. Deferred fifth-game concept — Matignon, 100 jours
 
 A management simulator covering the first 100 days after winning the presidency. Each reform creates winners and losers. Players negotiate compromises, reshuffle the government, consider dissolving Parliament and face possible motions of no confidence.
 
@@ -136,12 +136,20 @@ This could extend the Grand Campaign from an adviser's first assignment through 
 
 ## 9. Recommended development order
 
-| Priority | Enhancement | Effort | Expected impact |
-| ---: | --- | --- | --- |
-| 1 | Le Poste branching storylines and rival advisers | High | Very high |
-| 2 | Arcade homepage redesign and shared achievements | Medium | Very high |
-| 3 | Débat K.-O. tournament and survival modes | Medium | High |
-| 4 | Panique à l’Élysée scandals and dynamic alliances | Medium | High |
-| 5 | Four additional platforming levels | High | High |
-| 6 | Grand Campaign integration | High | Very high |
-| 7 | Matignon, 100 jours | Very high | Very high |
+| Priority | Enhancement | Effort | Expected impact | Status | Review |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | Le Poste branching storylines and rival advisers | High | Very high | Implemented | Pending |
+| 2 | Arcade homepage redesign and shared achievements | Medium | Very high | Implemented | Pending |
+| 3 | Débat K.-O. tournament and survival modes | Medium | High | Implemented | Pending |
+| 4 | Panique à l’Élysée scandals and dynamic alliances | Medium | High | Implemented | Pending |
+| 5 | Four additional platforming levels | High | High | Implemented | Pending |
+
+Deferred outside this release: Grand Campaign integration and Matignon, 100 jours. The existing campaign mode remains available.
+
+## Implementation notes
+
+1. Le Poste has two rival advisers and 11 branching scenes. Begin a new save to play them.
+2. The responsive library pairs game cards and tracks medals across games on this device.
+3. Eight-fighter knockout tournament with simulated side matches and survival with 15 HP recovery. Both use single-round bouts.
+4. Two fictional scandals during regular play and optional runoff endorsement deals with visible electoral trade-offs. Seeded challenges retain their original rules.
+5. La Course now has six stages and 12 trophies. The Métro, National Assembly, demonstration and palace follow the tower duel.

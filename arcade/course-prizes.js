@@ -12,15 +12,15 @@ function collectPrizes(){
  }
 }
 function timeRecord(){
- if(practicing||paused||p.hp<=0||collected!==4)return ''
- const key='perfect-time-'+(originalIds[hero]??cast[hero][0])+'-'+(originalIds[rival]??cast[rival][0])
+ if(practicing||paused||p.hp<=0||collected!==12)return ''
+ const key='perfect-time-six-'+(originalIds[hero]??cast[hero][0])+'-'+(originalIds[rival]??cast[rival][0])
  const now=Math.round(runTime*100)/100
  let best=now
  try{
   best=Math.min(Number(localStorage[key])||now,now)
   localStorage[key]=best
  }catch{}
- return L(' · Temps ',' · Time ')+now.toFixed(2)+' s · '+L('Record 4/4 ','4/4 best ')+best.toFixed(2)+' s'
+ return L(' · Temps ',' · Time ')+now.toFixed(2)+' s · '+L('Record 12/12 ','12/12 best ')+best.toFixed(2)+' s'
 }
 function rivalIcon(x,y,scale){
  c.save();c.translate(Math.round(x),Math.round(y));c.scale(scale,scale)

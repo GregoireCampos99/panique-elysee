@@ -56,6 +56,9 @@ const moveName=(id,n)=>L(...kits[id][n])
 const labels=()=>L(['Rapide','Lourde','Super'],['Quick','Heavy','Super'])
 const sideName=i=>solo&&i?L('Ordi','CPU'):L('J','P')+(i+1)
 function translateGame(){
+ $('seriesModes').hidden=!!contenders||!solo
+ $('cup').textContent=L('Tournoi · 8 joueurs','Tournament · 8 fighters')
+ $('endurance').textContent=L('Survie · +15 PV','Survival · +15 HP')
  wheelGuide.translate()
  $('levelLabel').hidden=!solo
  $('levelLabel').firstChild.textContent=L('Difficulté','Difficulty')
@@ -148,7 +151,36 @@ function controls(){
   $('pads').append(pad)
  }
 }
+let series=null
+function seriesStart(mode){
+ solo=true;nightmare=null
+ const pool=rosterIds.filter(id=>id!==selection[0]&&id!==selection[1])
+ for(let i=pool.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1))
+  ;[pool[i],pool[j]]=[pool[j],pool[i]]
+ }
+ series={mode,field:[...selection,...pool.slice(0,6)],streak:0,health:100,finished:false}
+ startRound(true)
+}
+function seriesResult(w){
+ if(w===1){series.finished=true;return}
+ if(w!==0)return
+ series.streak++
+ if(series.mode==='cup'){
+  const winners=[selection[0]]
+  for(let i=2;i<series.field.length;i+=2)winners.push(series.field[i+Math.floor(Math.random()*2)])
+  series.field=winners
+  if(winners.length===1){series.finished=true;window.arcadeAward?.('cup')}
+ }else{
+  series.health=Math.min(100,Math.ceil(fighters[0].hp)+15)
+  if(series.streak>=5)window.arcadeAward?.('survival')
+  try{localStorage.debatBest=Math.max(series.streak,Number(localStorage.debatBest)||0)}catch{}
+ }
+}
+$('cup').onclick=()=>seriesStart('cup')
+$('endurance').onclick=()=>seriesStart('survival')
 function begin(reset,train=false){
+ if(reset)series=null
  if(reset){
   nightmare=solo&&!train?nemesis(selection[0]):null
   if(nightmare){story(false);return}
@@ -177,6 +209,7 @@ function startRound(reset,train=false){
   fighters[0].x=215
   intro=.85
  }
+ if(series)fighters[0].hp=series.health
  if(train){intro=0;fighters[0].x=215;fighters[1].x=265}
  controls();use($('ring'),960,464);c.scale(2,2);paint();$('ring').focus({preventScroll:true});window.scrollTo(0,0)
 }
@@ -188,6 +221,8 @@ function stop(state,w=-1){
  down.clear()
  document.querySelectorAll('.pad .active').forEach(b=>b.classList.remove('active'))
  if(w>=0&&!nightmare)wins[w]++
+ if(series&&state==='over')seriesResult(w)
+ if(state==='over'&&w===0&&solo&&!nightmare&&!practicing)window.arcadeAward?.('duel')
  $('intermission').retranslate=()=>roundResult(state,w)
  roundResult(state,w)
  if(state==='over'&&(w===0||!solo))victoryTone()
@@ -209,6 +244,21 @@ function roundResult(state,w){
   help.replaceChildren(guideText(description))
  }
  $('next').textContent=state==='pause'?L('Reprendre','Resume'):state==='over'?L('Revanche','Rematch'):L('Manche suivante','Next round')
+ if(series){
+  const cup=series.mode==='cup'
+  $('result').textContent=(cup?L('Tournoi','Tournament'):L('Survie','Survival'))+' · '+series.streak+L(' victoire(s)',' wins')
+  if(state==='over'){
+   $('next').textContent=series.finished?L('Recommencer','Start over'):L('Adversaire suivant','Next opponent')
+   if(cup){
+    $('tally').textContent=series.field.map(i=>names[i]).join(' · ')
+    if(w===0&&series.finished)$('winner').textContent=names[selection[0]]+L(' remporte le tournoi !',' wins the tournament!')
+   }else{
+    let best=series.streak
+    try{best=Number(localStorage.debatBest)||best}catch{}
+    $('tally').textContent=L('Record ','Best ')+best+(w===0?' · '+series.health+' HP':'')
+   }
+  }
+ }
  if(state==='over'&&w>=0){
   podium($('intermission'),selection[w],selection[1-w],venueId())
   if(contenders)$('winner').textContent=cast[selection[w]][0]+L(' gagne la présidentielle !',' wins the presidency!')
@@ -216,9 +266,18 @@ function roundResult(state,w){
 }
 $('next').onclick=()=>{
  if(phase==='pause'){$('intermission').close();phase='fight';$('ring').focus()}
- else begin(phase==='over')
+ else if(series&&phase==='over'){
+  if(series.finished)return seriesStart(series.mode)
+  if(series.mode==='cup')selection[1]=series.field[1]
+  else{
+   const pool=rosterIds.filter(id=>!selection.includes(id))
+   selection[1]=pool[Math.floor(Math.random()*pool.length)]
+  }
+  startRound(true)
+ }else begin(phase==='over')
 }
 $('exit').onclick=()=>{
+ series=null
  if(contenders){location.assign('./');return}
  training.mode(false)
  $('intermission').close();phase='select';$('match').hidden=true;$('setup').hidden=false;selecting=0;translateGame()
@@ -288,7 +347,7 @@ window.onkeydown=e=>{
  const code=keyCode(e)
  if(phase==='comic')return
  if(phase==='select'&&(contenders||e.target.closest?.('.practiceMenu,select')))return
- if(phase==='select'&&e.target===$('showCombos'))return
+ if(phase==='select'&&(e.target===$('showCombos')||e.target.closest?.('#seriesModes')))return
  if(phase==='select')return navigate(e,code)
  if(code==='KeyP'||(code==='Escape'&&phase==='fight')){
   e.preventDefault()
@@ -788,7 +847,7 @@ function startKO(){
 function finishRound(){
  const [a,b]=fighters
  const w=a.hp===b.hp?-1:a.hp>b.hp?0:1
- stop(w>=0&&wins[w]===1?'over':'round',w)
+ stop(w>=0&&(series||wins[w]===1)?'over':'round',w)
 }
 function textAt(str,x,y,size,color,align='center'){
  c.fillStyle=color;c.font='bold '+size+'px monospace';c.textAlign=align;c.fillText(str,x,y)

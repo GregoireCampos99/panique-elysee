@@ -186,6 +186,44 @@ function answer(state,option,use=false,attack=null){
  else if(s.turn===8)countFirst(s)
  return s
 }
+// A different faction is in the spotlight for each seeded campaign.
+function handleScandal(state,action){
+ if(state.phase!=='first'||![2,5].includes(state.turn)||state.incident===state.turn||!['audit','defend','dismiss'].includes(action))throw Error('Incident fermé')
+ const s=copyRace(state),f=s.spotlight[s.turn],me=s.player
+ const core=s.votes[me].map((v,i)=>v/data.weights[i])
+ const home=core.indexOf(Math.max(...core))
+ const previous=sum(s.votes[me])
+ if(action==='audit'){
+  shift(s,me,f,5,-4,.38)
+  shift(s,me,(f+3)%6,-3,3,.3)
+ }else if(action==='defend'){
+  shift(s,me,home,4,-2,.35)
+  shift(s,me,f,-5,5,.4)
+ }else{
+  for(let i=0;i<6;i++)shift(s,me,i,-1,1,.14)
+ }
+ s.incident=s.turn
+ s.incidents=[...(s.incidents||[]),{turn:s.turn,action,change:sum(s.votes[me])-previous}]
+ return s
+}
+function allianceOffers(s){
+ if(s.phase!=='between'||!s.finalists.includes(s.player)||s.deal)return []
+ return ranking(s.votes).filter(({id})=>!s.finalists.includes(id)&&s.endorsements[id]!==s.player&&sum(s.votes[id])>.01).slice(0,3).map(({id})=>{
+  const appeal=s.votes[id].map((v,f)=>v/data.weights[f])
+  const bloc=appeal.indexOf(Math.max(...appeal))
+  return {id,bloc,cost:(bloc+3)%6}
+ })
+}
+function negotiate(state,id){
+ const offer=allianceOffers(state).find(o=>o.id===id)
+ if(!offer)throw Error('Offre indisponible')
+ const s=copyRace(state)
+ s.endorsements[id]=s.player
+ s.deal=offer
+ shift(s,s.player,offer.bloc,4,-3)
+ shift(s,s.player,offer.cost,-6,5)
+ return s
+}
 function proceed(state,pick){
  if(state.phase!=='between')throw Error('Scrutin fermé')
  const s=copyRace(state)
@@ -243,4 +281,4 @@ function campaignStats(s,labels=data){
    best(labels.demographics.slice(2),shares.slice(2))]
  }
 }
-if(typeof module!=='undefined')module.exports={campaignStats,attackChance,efficiency,splitVotes,startRace,ranking,answer,proceed,transfer,change,sum}
+if(typeof module!=='undefined')module.exports={handleScandal,allianceOffers,negotiate,campaignStats,attackChance,efficiency,splitVotes,startRace,ranking,answer,proceed,transfer,change,sum}

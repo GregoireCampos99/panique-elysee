@@ -56,7 +56,7 @@ function finalRound(){
 function launchFinal(fight){
  if(!marathon||state.phase!=='between'||!qualified())return
  const ids=[player(),state.finalists.find(i=>i!==player())]
- window.top.location.href=new URL('arcade/',location.href).href+(fight?'fight.html?controls=dock1&v=40':'play.html?game=course&controls=hold&v=40')+'&lang='+L('fr','en')+'#final='+ids.join(',')
+ window.top.location.href=new URL('arcade/',location.href).href+(fight?'fight.html?controls=dock1&v=48':'play.html?game=course&controls=hold&v=48')+'&lang='+L('fr','en')+'#final='+ids.join(',')
 }
 function roster(){
  return `<section class="roster"><div class="label">${L('Présidentielle 2027 · 27 candidats','2027 election · 27 candidates')}</div>
@@ -147,7 +147,28 @@ function previous(){
  const e=textEvents()[item.event],msg=e[5]?e[5]+' · '+e[6][item.option]:L("Tour précédent · ","Last turn · ")+e[0]
  return `<div class="previous">${msg} <button class="link" data-do="journal">${L("Journal","Campaign log")}</button></div>`
 }
+function incidentPanel(){
+ const f=state.spotlight[state.turn]
+ const story=state.turn===2?L('Double facturation du meeting','Rally billed twice'):L('Un mémo interne contredit votre programme','A leaked memo contradicts your platform')
+ const copy=state.turn===2?L('Deux factures, une seule salle. La presse attend vos comptes avant le prochain meeting.','Two invoices, one hall. Reporters want the accounts before your next rally.'):L('Une note propose de reporter votre mesure phare après les élections. Votre porte-parole en confirme la date.','A memo proposes delaying your flagship policy until after the election. Your spokesperson confirms the date.')
+ return '<div class="label">'+L('Scandale fictif · ','Fictional scandal · ')+textFactions()[f]+'</div><h1>'+story+'</h1><p>'+copy+'</p><div class="answers">'+[
+ ['audit',L('Ouvrir les archives','Open the records'),textFactions()[f]+' ↑ · '+textFactions()[(f+3)%6]+' ↓'],
+ ['defend',L('Défendre votre équipe','Defend your team'),L('Bastion','Core voters')+' ↑ · '+textFactions()[f]+' ↓'],
+ ['dismiss',L('Attendre que la polémique passe','Wait it out'),L('Léger recul général','Small nationwide loss')]
+ ].map(([action,label,hint])=>'<button data-incident="'+action+'">'+label+'<small>'+hint+'</small></button>').join('')+'</div>'
+}
+function alliancePanel(){
+ if(target||marathon||!qualified())return ''
+ if(state.deal)return '<p>'+L('Accord signé avec ','Deal signed with ')+names[state.deal.id]+'</p>'
+ const offers=allianceOffers(state)
+ if(!offers.length)return ''
+ return '<h2>'+L('Négocier un ralliement','Negotiate an endorsement')+'</h2><p>'+L('Un seul accord possible. Passez au débat pour décliner.','One deal only. Continue to the debate to decline.')+'</p><div class="answers">'+offers.map(({id,bloc,cost})=>{
+  const gain=transfer(negotiate(state,id)).shares[state.finalists.indexOf(player())]-transfer(state).shares[state.finalists.indexOf(player())]
+  return '<button data-ally="'+id+'">'+names[id]+' · '+(gain>0?'+':'')+gain.toFixed(2)+' pts<small>'+L('Concession à ','Concession to ')+textFactions()[bloc]+' ↑ · '+textFactions()[cost]+' ↓</small></button>'
+ }).join('')+'</div>'
+}
 function meeting(){
+ if(!target&&state.phase==='first'&&[2,5].includes(state.turn)&&state.incident!==state.turn)return incidentPanel()
  const t=state.turn,e=textEvents()[state.schedule[t]],i=player(),debate=state.phase==='debate'
  const place=ranking(state.votes).findIndex(r=>r.id===i)+1
  const status=debate?L('Face à ','Against ')+names[state.finalists.find(id=>id!==i)]:L('Classement ','Rank ')+rankLabel(place)+' / 27'
@@ -157,6 +178,7 @@ function meeting(){
  <h1>${e[5]?`<span class="eventPlace">${e[5]}</span> `:''}${e[0]}</h1><p>${e[1]}</p>
  <div class="answers">${state.order[t].map((id,k)=>`<button data-answer="${id}" aria-pressed="${response===id}"><b>${'ABC'[k]}</b>${e[2+id][0]}</button>`).join('')}</div>
  ${expert?`<div class="blind">★ EXPERT · ${L('Effets masqués','Faction previews off')}</div>`:`<div id="effects">${preview(response)}</div>`}
+ ${state.incident===t?'<p>'+L('Scandale · variation nationale ','Scandal · national change ')+sign(+state.incidents.at(-1).change.toFixed(2))+' pts</p>':''}
  ${riskControls()}<div class="actions"><button data-do="power" aria-pressed="${armed}" ${state.used.includes(i)?'disabled':''}>★ ${powerName(i)}${state.used.includes(i)?L(' · utilisé',' · used'):armed?L(' · activé',' · active'):`<span class="usage">${L(' · 1 usage',' · one use')}</span>`}</button>
  <button class="primary" data-do="next" ${response===null?'disabled':''}>${debate?L("Dépouiller","Count votes"):smearTarget===null?L("Répondre","Confirm answer"):L("Répondre et attaquer","Answer & attack")} →</button></div>
  <div class="turnLinks">
@@ -267,7 +289,7 @@ function runoff(){
  <p>${done?r.winner===me?L("Les cartons sont prêts. Les promesses restent sur le trottoir.","The boxes are packed. The promises are still on the pavement."):L("Vous annoncez votre retrait définitif. Jusqu’à lundi.","You announce your permanent retirement from politics. Until Monday."):qualified()?L("Dernier débat en vue. Les voix du premier tour sont acquises, les reports restent à convaincre.","One debate left. Your first-round voters are staying. Everyone else is up for grabs."):L("Vous êtes éliminé. Vos électeurs écouteront votre consigne. Certains en feront même quelque chose.","You’re out. Your voters will listen to your endorsement. A few might even follow it.")}</p>
  <div class="duel">${[a,b].map((id,k)=>`<div>${photo(id)}<b>${names[id]}</b><strong>${pct(r.shares[k])}</strong><small>${L("Premier tour · ","First round · ")}${pct(score(id))}</small></div>`).join('')}</div>
  <p class="note">${done?L("Suffrages exprimés","Share of valid votes"):L("Projection avant décision","Projection before your decision")} · ${L("Abstention parmi les votants du premier tour","Abstention among first-round voters")} ${pct(r.totals[2])}</p>
- <div class="actions">${done?L("<button data-do=\"restart\">Changer de candidat</button><button class=\"primary\" data-do=\"start\">Rejouer</button>","<button data-do=\"restart\">Change candidate</button><button class=\"primary\" data-do=\"start\">Play again</button>"):qualified()?L("<button class=\"primary\" data-do=\"debate\">Dernier débat →</button>","<button class=\"primary\" data-do=\"debate\">Final debate →</button>"):[a,b].map(id=>`<button data-back="${id}">${L("Soutenir ","Back ")}${names[id]}</button>`).join('')+L("<button data-back=\"-1\">Vote libre</button>","<button data-back=\"-1\">No endorsement</button>")}</div>
+ ${alliancePanel()}<div class="actions">${done?L("<button data-do=\"restart\">Changer de candidat</button><button class=\"primary\" data-do=\"start\">Rejouer</button>","<button data-do=\"restart\">Change candidate</button><button class=\"primary\" data-do=\"start\">Play again</button>"):qualified()?L("<button class=\"primary\" data-do=\"debate\">Dernier débat →</button>","<button class=\"primary\" data-do=\"debate\">Final debate →</button>"):[a,b].map(id=>`<button data-back="${id}">${L("Soutenir ","Back ")}${names[id]}</button>`).join('')+L("<button data-back=\"-1\">Vote libre</button>","<button data-back=\"-1\">No endorsement</button>")}</div>
  ${done?resultCard(scoreSheet(state,r,seed,expert))+feedbackForm():''}
  ${groupResults(r,a,b)}
  <h2>${L("Reports de voix","Vote transfers")}</h2><p class="note">${L("La colonne « 1er tour » donne le score national du candidat. Les trois dernières colonnes répartissent ses électeurs entre les deux finalistes et l’abstention.","Round 1 shows each candidate’s national share. The last three columns show how their voters split between the two finalists and abstention.")}</p>
@@ -330,6 +352,7 @@ function show(title,html,wide=false){
  dialog.scrollTop=0
 }
 function step(s){
+ if(s.finalists.includes(s.player))window.arcadeAward?.('ballot')
  beep(s.phase==="first"?490:880,.14)
  if(s.phase==='done'&&state.phase!=='done'){
   if(transfer(s).winner===s.player)victoryTone()
@@ -450,6 +473,8 @@ document.addEventListener('click',e=>{
  if(d.power!==undefined)lastPanel=()=>show(names[+d.power],ability(+d.power))
  else if(d.person!==undefined&&!lobby)lastPanel=()=>show(L("Profil électoral","Voter profile"),profile(+d.person))
  else if(['source','rules','restart','ability','matrix','journal'].includes(d.do))lastPanel=commands[d.do]
+ if('incident' in d){step(handleScandal(state,d.incident));return}
+ if('ally' in d){step(negotiate(state,+d.ally));return}
  if('power' in d){
   tip.hidden=true
   show(names[+d.power],ability(+d.power))

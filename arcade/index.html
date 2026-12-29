@@ -9,14 +9,19 @@
 .novel-cover{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));aspect-ratio:2.65;overflow:hidden}
 .novel-cover img{width:100%;height:100%;min-height:0;object-fit:cover;object-position:center 26%}
 @media(max-width:600px){.novel-cover{height:100%;grid-template-columns:1fr}.novel-cover img:not(:first-child){display:none}}
-@media(min-width:1000px){#cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#awards{background:#20213b;padding:16px;border-radius:12px;margin:20px 0;border:1px solid var(--edge)}
+#awards summary{cursor:pointer;color:var(--gold);font-weight:bold}
+#medals{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-top:14px}
+#medals span{display:block;font-size:13px;color:#cccce2;margin-top:4px}
+#medals .won{color:var(--gold)}
+#cards article{min-width:0}
 </style><nav class="wrap"><a class="brand" href="./"><svg viewBox="0 0 32 26"><path fill="#ffcb55" d="M1 11h30v15H1zM0 7h32v4H0z"/><path fill="#171733" d="M7 8h18v2H7zM13 14h6v7h-6z"/><path fill="#ff6068" d="M8 1h15v7H8z"/><path fill="#697aff" d="M8 1h6v7H8z"/><path fill="white" d="M14 1h5v7h-5z"/></svg><span>République <b>Arcade</b></span></a><div class="row"><a href="#library">Games</a><button id="language" style="padding:6px 11px">FR</button></div></nav>
 <section class="hero"><canvas id="banner"></canvas><div class="shade"></div><div class="wrap">
 <h1>Play your way<br>to <em>power.</em></h1>
-<div class="row"><a class="btn gold" href="play.html?game=panique&amp;campaign=1&amp;v=40">▶ &nbsp; Campaign mode</a><a class="btn" href="#library">All games ↓</a></div></div></section>
+<div class="row"><a class="btn gold" href="play.html?game=panique&amp;campaign=1&amp;v=48">▶ &nbsp; Campaign mode</a><a class="btn" href="#library">All games ↓</a></div></div></section>
 <main class="wrap" id="library"><div class="line"><h2>Game library</h2><select id="filter" aria-label="Filter games"><option value="">All genres</option><option value="Simulation">Simulation</option><option value="Platformer">Platformer</option><option value="Fighting">Fighting</option><option value="Visual novel">Visual novel</option></select></div>
-<div class="grid" id="cards"></div>
+<details id="awards" open><summary id="awardTitle"></summary><div id="medals"></div></details><div class="grid" id="cards"></div>
 <footer class="line"><span>Analytics by Plausible</span><a href="#">Back to top ↑</a></footer></main>
 <dialog id="trailerDialog" aria-labelledby="trailerTitle"><h2 id="trailerTitle"></h2><video controls playsinline preload="metadata"></video><p class="trailerNote"></p><button class="btn closeTrailer"></button></dialog>
-<script src="locale.js?v=8"></script><script src="../chirac.js?v=2"></script><script src="art.js?v=36"></script><script src="library.js?v=47"></script></html>
+<script src="locale.js?v=8"></script><script src="../chirac.js?v=2"></script><script src="art.js?v=36"></script><script src="progress.js?v=48"></script><script src="library.js?v=48"></script></html>
 
