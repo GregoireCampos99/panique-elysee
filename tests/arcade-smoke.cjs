@@ -93,6 +93,14 @@ for(let stage=3;stage<=6;stage++){
  if(stage===5)assert(g('traps.length===4&&mobs.length===2'))
  if(stage<6){
   g('p.x=arena+10;p.y=arenaFloor;p.vy=0;p.ground=true;tick(1/120)')
+  assert(g('enemy.seen&&enemy.hp===4&&level==='+stage))
+  g('active=true;enemy.timer=0;tick(1/120);draw()')
+  assert(g('shots.length>0'))
+  for(let hit=0;hit<4;hit++){
+   g('shots=[];enemy.v=0;enemy.shield=0;p.x=enemy.x+24;p.y=arenaFloor-41;p.vy=200;p.vx=0;p.ground=false;tick(1/120)')
+   assert.equal(g('enemy.hp'),3-hit)
+  }
+  g('enemy.hit=0;tick(1/120)')
   assert.equal(g('level'),stage+1)
  }else{
   g('resetTest(1,arena+10,arenaFloor);tick(1/120);active=true;enemy.hp=4;enemy.v=0;p.x=enemy.x;p.y=arenaFloor-41;p.vy=200;p.ground=false;tick(1/120)')
@@ -190,9 +198,9 @@ assert(f('series.finished&&series.streak===1'))
 console.log('Tournament advancement, survival recovery and elimination OK')
 // Both languages use the same fresh URLs while retaining parameters.
 const library=fs.readFileSync('arcade/library.js','utf8'),race=fs.readFileSync('race.js','utf8')
-assert(library.includes("fight.html?controls=dock1")&&library.includes("v=53&lang='+L('fr','en')"))
-assert(race.includes("game=course&controls=hold&v=53")&&race.includes("'#final='+ids.join(',')"))
-assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=53'))
+assert(library.includes("fight.html?controls=dock1")&&library.includes("v=54&lang='+L('fr','en')"))
+assert(race.includes("game=course&controls=hold&v=54")&&race.includes("'#final='+ids.join(',')"))
+assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=54'))
 console.log('French and English release links OK')
 
 const {readNovel}=require('../arcade/novel-story.js')

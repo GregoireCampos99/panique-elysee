@@ -10,7 +10,10 @@ for(const english of [false,true]){
   textGroups:()=>engine.demographics,textFactions:()=>engine.factions,
   document:{addEventListener:(type,fn)=>{if(type==='click')click=fn}}})
  vm.runInContext(fs.readFileSync('regions.js','utf8')+'\n'+profile,ctx)
+ state.ratings[1][0]=[14.884850846591434,88.307064409]
  const before=ctx.profile(1)
+ assert(before.includes('class="green">15</b><b class="red">88</b>'))
+ assert(!before.includes('14.88485'))
  for(const [i] of state.votes.entries()){
   const html=ctx.profile(i).split('class="geo-table"')[1]
   const scores=[...html.matchAll(/<b>([\d.]+)<\/b>/g)].map(m=>Number(m[1]))

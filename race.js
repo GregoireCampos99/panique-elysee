@@ -27,7 +27,7 @@ function ability(i){
 function profile(i,previewOnly=false){
  const groups=breakdown()
  const geo=regionalProfile(state.votes[i].map((v,f)=>100*v/weights[f]),score(i),pct)
- const factionsPanel=`<div class="profile"><b>Faction</b><b>Vote</b><b>Appr.</b><b>${L("Haine","Hatred")}</b>${textFactions().map((name,f)=>`<span>${name}</span><b>${pct(100*state.votes[i][f]/weights[f])}</b><b class="green">${state.ratings[i][f][0]}</b><b class="red">${state.ratings[i][f][1]}</b>`).join('')}</div>`
+ const factionsPanel=`<div class="profile"><b>Faction</b><b>Vote</b><b>Appr.</b><b>${L("Haine","Hatred")}</b>${textFactions().map((name,f)=>`<span>${name}</span><b>${pct(100*state.votes[i][f]/weights[f])}</b><b class="green">${Math.round(state.ratings[i][f][0])}</b><b class="red">${Math.round(state.ratings[i][f][1])}</b>`).join('')}</div>`
  const demoPanel=`<div class="demographics">${textGroups().map((name,g)=>`<small>${name}<br><b>${pct(groups.share(i,g))}</b></small>`).join('')}</div>`
  const title=`<h3>${names[i]} · ${pct(score(i))}</h3>`
  if(previewOnly)return title+factionsPanel+demoPanel+geo.highlights+ability(i)
@@ -63,7 +63,7 @@ function finalRound(){
 function launchFinal(fight){
  if(!marathon||state.phase!=='between'||!qualified())return
  const ids=[player(),state.finalists.find(i=>i!==player())]
- window.top.location.href=new URL('arcade/',location.href).href+(fight?'fight.html?controls=dock1&v=53':'play.html?game=course&controls=hold&v=53')+'&lang='+L('fr','en')+'#final='+ids.join(',')
+ window.top.location.href=new URL('arcade/',location.href).href+(fight?'fight.html?controls=dock1&v=54':'play.html?game=course&controls=hold&v=54')+'&lang='+L('fr','en')+'#final='+ids.join(',')
 }
 function roster(){
  return `<section class="roster"><div class="label">${L('Présidentielle 2027 · 27 candidats','2027 election · 27 candidates')}</div>
@@ -171,7 +171,7 @@ function alliancePanel(){
  if(!offers.length)return ''
  return '<h2>'+L('Négocier un ralliement','Negotiate an endorsement')+'</h2><p>'+L('Un seul accord possible. Passez au débat pour décliner.','One deal only. Continue to the debate to decline.')+'</p><div class="answers">'+offers.map(({id,bloc,cost})=>{
   const gain=transfer(negotiate(state,id)).shares[state.finalists.indexOf(player())]-transfer(state).shares[state.finalists.indexOf(player())]
-  return '<button data-ally="'+id+'">'+names[id]+' · '+(gain>0?'+':'')+gain.toFixed(2)+' pts<small>'+L('Concession à ','Concession to ')+textFactions()[bloc]+' ↑ · '+textFactions()[cost]+' ↓</small></button>'
+  return '<button data-ally="'+id+'">'+names[id]+' · '+(gain>0?'+':'')+gain.toFixed(2).replace('.',L(',','.'))+' pts<small>'+L('Concession à ','Concession to ')+textFactions()[bloc]+' ↑ · '+textFactions()[cost]+' ↓</small></button>'
  }).join('')+'</div>'
 }
 function visitPanel(){
@@ -179,7 +179,7 @@ function visitPanel(){
  const budget=state.budget??5
  if(state.visitTurn===state.turn){
   const v=state.visit
-  return `<p>${v.action===4?'France':regionMix[v.region][0]} · +${v.gain.toFixed(2)} pt · ${budget}/5</p>`
+  return `<p>${v.action===4?'France':regionMix[v.region][0]} · +${v.gain.toFixed(2).replace('.',L(',','.'))} pt · ${budget}/5</p>`
  }
  if(!budget)return ''
  return `<details class="visit"><summary>${L('Déplacement','Campaign stop')} · ${budget}/5</summary>

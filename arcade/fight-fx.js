@@ -317,7 +317,48 @@ function drawKOParty(hudHeight,floorTop){
 
 // One impact, exaggerated as a comic-book freeze and knockback rather than
 // a second damaging attack. The motion trails follow the actual hit direction.
+// Break the studio floor at landing. This is scenery, never an extra hit.
+function wreckStage(scene){
+ const age=scene.age-koLand
+ if(age<0||nightmare||practicing)return
+ const quiet=reducedMotion.matches
+ for(const impact of scene.impacts){
+  const x=fighters[1-impact.by].koX
+  if(!Number.isFinite(x))continue
+  const slam=impact.type==='grab',blast=impact.n===2
+  const radius=slam?61:blast?86:impact.n?48:33
+  const accent=blast?'#ff4a70':slam?'#63eaff':'#ffae44'
+  const t=quiet?1:Math.min(1,age/.6)
+  const spread=radius*Math.min(1,t*5)
+  c.save()
+  c.globalAlpha=Math.min(1,Math.max(0,(koDuration-scene.age)*3))
+  for(let j=-4;j<=4;j++){
+   const w=spread*(1-j*j/23)
+   box(x-w,ground+j,w*2,2,j===-4?accent:ink)
+  }
+  for(const dir of [-1,1]){
+   for(let i=0;i<8;i++){
+    const dx=dir*spread*(.65+i*.14)
+    box(x+dx,ground-3+(i%3)*2,spread*.16,2,ink)
+   }
+  }
+  if(!quiet&&t<1){
+   const count=blast?34:slam?26:16
+   for(let i=0;i<count;i++){
+    const dir=i%2?1:-1,reach=radius*(.25+rand(i+19)*1.4)
+    const dx=dir*reach*t+(slam?0:impact.dir*28*t)
+    const dy=(slam?99:blast?78:49)*4*t*(1-t)*(.3+.7*rand(i+5))
+    c.save();c.translate(x+dx,ground-dy);c.rotate(dir*t*(4+i%7))
+    box(-4,-3,8,6,ink);box(-3,-2,6,3,i%3?accent:cream)
+    c.restore()
+   }
+   if(blast)for(let j=0;j<3;j++)box(x-spread,ground-14-j*12,spread*2*(1-t),3,accent)
+  }
+  c.restore()
+ }
+}
 function drawFatalityImpact(){
+ wreckStage(koScene)
  const t=koScene.age
  if(t<.38){
   const f=1-t/.38

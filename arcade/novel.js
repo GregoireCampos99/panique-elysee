@@ -51,7 +51,7 @@ function novelName(scene){
 }
 
 function novelText(scene){
- if(scene.outlet)return L(...novelMediaQuestions[scene.outlet])
+ if(scene.outlet)return L(...scene.text)
  return L(...(novelCast[save.candidate][scene.profileLine]??scene.text))
 }
 
@@ -72,7 +72,7 @@ function renderPollLeaderboard(state){
  const rows=novelBreakdown(state.campaign,novelPolls(state.campaign,state.route,false,state.nomination))
  const runoff=state.campaign.runoff
  const firstRound=runoff?.qualified?novelBreakdown({...state.campaign,ratings:runoff.ratings},runoff.firstRound):null
- const ended=!state.scene.next&&!state.scene.choices||state.id==='voteNight'||state.id==='portfolio'
+ const ended=!state.scene.next&&!state.scene.choices||state.id==='voteNight'||state.id==='portfolio'||state.id==='portfolioReserved'
  const active=state.route==='president'?novelIndependent:save.candidate
  const pct=n=>new Intl.NumberFormat(L('fr-FR','en-GB'),{style:'percent',minimumFractionDigits:1,maximumFractionDigits:1}).format(n/100)
  const number=n=>new Intl.NumberFormat(L('fr-FR','en-GB'),{maximumFractionDigits:1,signDisplay:'exceptZero'}).format(n)
@@ -187,7 +187,9 @@ function renderRaceDashboard(state){
   :state.nomination===false
    ?L('Candidature refusée · moins de 500 parrainages à la clôture.','Ballot entry refused · fewer than 500 endorsements at the deadline.')
    :L('Il faut au moins 500 parrainages à la clôture. Les sondages sont des estimations de la simulation.','At least 500 endorsements are required by the deadline. Polls are estimates within the simulation.')
- if(state.campaign.runoff){
+ if(state.campaign.runoff?.qualified&&['portfolio','portfolioReserved','industry','parliament','president','adviser','backbench','teamLost'].includes(state.id)){
+  findNovel('raceNote').textContent=L('Résultat définitif du second tour.','Final runoff result.')
+ }else if(state.campaign.runoff){
   findNovel('raceNote').append(state.campaign.runoff.qualified?L(' Vous êtes au second tour. Le soutien de campagne influence les reports de voix.',' You qualified for the runoff. Campaign support influences vote transfers.'):L(' Élimination au premier tour.',' Eliminated in the first round.'))
  }else if(state.nomination!==false){
   findNovel('raceNote').append(L(' Terminez dans les deux premiers pour atteindre le second tour.',' Finish in the top two to qualify for the runoff.'))

@@ -9,7 +9,7 @@ if(simulation){
   url.searchParams.set('lang',e.data.arcadeLanguage)
   history.replaceState(null,'',url)
  })
- frame.title='Panique à l’Élysée !';frame.src='../?v=53&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
+ frame.title='Panique à l’Élysée !';frame.src='../?v=54&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
 }else document.querySelector('main').hidden=false
 
 let hero=0,rival=1,picking=false,active=false,paused=false,keys={},p,enemy,blocks,votes,mobs,shots,checkpoint,checkpointY,cam,clock,points,particles
@@ -406,6 +406,54 @@ function drawHazards(){
 
 const W=400,H=208,floor=179,maxHearts=5
 let camY=0
+// The selected rival owns the final arena. Earlier guards use distinct projectile patterns.
+const guards=[
+ null,null,
+ ['Le Paratonnerre','The Lightning Rod','Montez sur la terrasse. Évitez les éclairs verticaux.','Reach the upper terrace. Dodge the falling bolts.','#7bdfff'],
+ ['Le Contrôleur','The Ticket Inspector','Sautez au-dessus des tickets qui arrivent par deux.','Jump over pairs of tickets.','#60e5c8'],
+ ['Le Perchoir','The Speaker’s Chair','Les dossiers rebondissent. Passez en dessous ou sautez.','Files bounce. Run beneath them or jump.','#ff8690'],
+ ['La Sono','The Sound System','La sono alterne tirs rasants et chutes de matériel.','Watch for alternating low blasts and falling equipment.','#ffca59']
+]
+function guardTitle(){
+ return level===6?cast[rival][0]:L(...(guards[level]||lieutenantOf(rival)).slice(0,2))
+}
+function briefGuard(){
+ speech.retranslate=briefGuard
+ gestures.reset();active=false;keys={};p.buffer=0
+ speaker.hidden=guide.hidden=true
+ speakerName.textContent=guardTitle()
+ speechLabel.textContent=L('Boss du niveau ','Stage boss ')+level
+ lineText.textContent=L(...guards[level].slice(2,4))
+ speechTip.textContent=L('Quatre sauts sur la cible, bouclier baissé.','Stomp four times while the shield is down.')
+ proceed.textContent=L('Au combat ▶','Fight ▶')
+ speech.showModal();proceed.focus()
+}
+function guardShot(e){
+ const dir=Math.sign(p.x-e.x)||-1
+ const shot=(x,y,v,vy=0)=>shots.push({x,y,v,vy,lieutenant:true,guard:level})
+ e.volley=(e.volley||0)+1
+ e.timer=[0,1.7,1.65,1.9,1.7,1.35][level]
+ if(level===2||level===5&&e.volley%2===0)shot(p.x,arenaFloor-135,0,113)
+ else if(level===4)shot(e.x,arenaFloor-12,dir*95,-128)
+ else{
+  shot(e.x,arenaFloor-10,dir*(level===5?154:125))
+  if(level===3)shot(e.x-dir*27,arenaFloor-10,dir*125)
+ }
+}
+function drawGuard(){
+ const color=guards[level][4]
+ box(-17,-38,34,38,ink);box(-14,-35,28,31,color)
+ if(level===2){
+  box(-3,-49,6,15,cream)
+  for(let i=0;i<12;i++)box(2-i%6*2,-33+2*i,7,3,ink)
+ }else if(level===3){
+  box(-12,-31,24,10,ink);box(-8,-28,16,3,cream);box(-9,-18,18,4,ink)
+  box(-6,-16,12,12,cream);box(-4,-12,8,2,ink)
+ }else if(level===4){
+  box(-22,-26,44,7,ink);box(-6,-16,12,11,cream)
+  box(6,-43,2,16,ink);disc(6,-43,4,cream)
+ }else for(const y of [-28,-13]){disc(0,y,7,ink);disc(0,y,3,cream)}
+}
 function makeLevelBoss(){
  const hp=level===1?3:level===6?5:4
  return {x:arena+260,y:arenaFloor,hp,maxHp:hp,hit:0,seen:false,shield:0,timer:1.15,v:-56}
@@ -752,18 +800,20 @@ function tick(dt){
   const hop=m.variant==='hopper'?25*Math.max(0,Math.sin(clock*3+m.a))**2:0
   if(m.variant==='shooter'&&Math.abs(m.x-p.x)<180&&clock>m.nextShot){m.nextShot=clock+2.1;patrolShots.push({x:m.x,y:m.deck-10,v:(Math.sign(p.x-m.x)||1)*92,life:1.35})}
   m.y=(m.deck??floor)-Math.max(float,hop)
-  if(Math.abs(m.x-p.x)<12&&p.y>m.y-14&&p.y<m.y+19){
-   if(p.vy>0&&prev<=m.y-10){m.dead=true;p.vy=-193;burst(m.x,m.y,cream)}
+  const stomping=p.vy>0&&prev<=m.y-8
+  if(Math.abs(m.x-p.x)<(stomping?17:12)&&p.y>m.y-14&&p.y<m.y+19){
+   if(stomping){m.dead=true;p.vy=-193;burst(m.x,m.y,cream)}
    else hurt()
   }
  }
  if(!active)return
  let e=enemy
- if(level>=3&&level<=5&&p.x>=arena&&p.ground){advanceCourse();return}
+
  if(!e.seen&&p.x>=arena&&p.ground&&(p.y===arenaEntry||p.y===arenaFloor)){
   checkpoint=arena+25;checkpointY=arenaEntry;patrolShots=[];
   e.seen=true;cam=arena
   if(level===1)showLevelBriefing()
+  else if(level<6)briefGuard()
   else speak(rival,true)
   return
  }
@@ -775,11 +825,8 @@ function tick(dt){
    if(!active)return
   }else e.x+=e.v*dt
   if(e.x<arena+92||e.x>arena+360){e.v*=-1;e.x=Math.max(arena+92,Math.min(arena+360,e.x))}
-  if(level===1&&e.timer<=0){
-   e.timer=1.7
-   shots.push({x:e.x,y:arenaFloor-10,v:(Math.sign(p.x-e.x)||-1)*125,vy:0,lieutenant:true})
-  }
-  if((level===2||level===6)&&!e.last&&e.timer<=0){
+  if(level<6&&e.timer<=0)guardShot(e)
+  if(level===6&&!e.last&&e.timer<=0){
    const [interval,speed,lift]=[
     [1.65,96,0],[2.1,78,-115],[1.35,0,96],[1.9,109,0],
     [1.45,86,0],[2,93,-115],[1.6,0,122],[1.95,134,0],[1.25,79,0],[1.5,114,0],[1.34,0,110]
@@ -787,15 +834,16 @@ function tick(dt){
    e.timer=(level===6&&e.hp<=3 ? .8 : 1)*interval*(.92-.105*(4-e.hp))
    shots.push({x:speed?e.x:p.x,y:speed?arenaFloor-12:arenaFloor-150,v:(Math.sign(p.x-e.x)||-1)*speed,vy:lift})
   }
-  if(!e.last&&e.shield<=0&&Math.abs(e.x-p.x)<19&&p.y>=arenaFloor-40&&p.y<=arenaFloor+10){
-   if(p.vy>0&&prev<=arenaFloor-34){
+  const stomp=p.vy>0&&prev<=arenaFloor-30
+  if(!e.last&&e.shield<=0&&Math.abs(e.x-p.x)<(stomp?26:19)&&p.y>=arenaFloor-40&&p.y<=arenaFloor+10){
+   if(stomp){
     p.vy=-220;e.shield=1.04
     e.v=(e.x<arena+230?1:-1)*(90+10*(4-e.hp))
     e.timer=.85
     burst(e.x,arenaFloor-40,cast[rival][3])
     e.hp--
     e.hit=e.hp===0?.42:.28
-    if(level===2&&e.hp===1||level===6&&[3,1].includes(e.hp))lastStand(e)
+    if(level===6&&[3,1].includes(e.hp))lastStand(e)
     if(e.hp===0){shots=[];return}
    }else hurt()
   }
@@ -803,7 +851,7 @@ function tick(dt){
  shots=shots.filter(s=>s.x>arena-80&&s.x<levelLength&&s.y<arenaFloor+12)
  for(let s of shots){
   s.x+=s.v*dt;s.y+=s.vy*dt
-  if(!s.lieutenant&&(rival===1||rival===5)){s.vy+=300*dt;if(s.y>arenaFloor-7)s.vy=-121}
+  if(s.guard===4||!s.lieutenant&&(rival===1||rival===5)){s.vy+=300*dt;if(s.y>arenaFloor-7)s.vy=-121}
   if(Math.abs(p.x-s.x)<9&&Math.abs(p.y-11-s.y)<13)hurt()
   if(!active)return
  }
@@ -853,8 +901,9 @@ function drawLevelBoss(e){
  if(e.hp===0)c.globalAlpha=.15+.85*impact
  else if(e.last&&!impact)c.globalAlpha=.45
  if(impact>.66&&!reduced)c.filter='brightness(1.65)'
- if(level===2||level===6)sprite(rival,0,0,2,1,-1,true)
- else paintLieutenant(rival)
+ if(level===6)sprite(rival,0,0,2,1,-1,true)
+ else if(level===1)paintLieutenant(rival)
+ else drawGuard()
  c.restore()
  if(impact>0){
   const y=arenaFloor-40-(1-impact)*17
@@ -864,7 +913,7 @@ function drawLevelBoss(e){
   }
   c.save();c.font='bold 11px monospace';c.textAlign='center';c.fillStyle=cream
   c.fillText('-1',e.x,y-8);c.restore()
- }else if(level===1&&e.hp&&e.timer<.32){
+ }else if(level<6&&e.hp&&e.timer<.32){
   box(e.x-1,arenaFloor-49,3,8,'#ffcc54')
   box(e.x-1,arenaFloor-39,3,3,cream)
  }
@@ -965,10 +1014,11 @@ function draw(){
   const expansion=enemy.hit>0?5*(1-enemy.hit/.28):5
   c.strokeStyle='#ffdf71';c.lineWidth=2;c.beginPath();c.arc(enemy.x,arenaFloor-24,25+expansion,0,Math.PI*2);c.stroke()
  }
- if(level<3||level===6)drawLevelBoss(enemy)
+ drawLevelBoss(enemy)
  for(const s of shots){
   disc(s.x,s.y,7,ink)
-  if(s.lieutenant&&rival===1){disc(s.x,s.y,5,cream);disc(s.x-1,s.y-1,2,'#fff')}
+  if(s.guard>1){box(s.x-5,s.y-4,10,8,guards[s.guard][4]);box(s.x-3,s.y-2,6,2,ink)}
+  else if(s.lieutenant&&rival===1){disc(s.x,s.y,5,cream);disc(s.x-1,s.y-1,2,'#fff')}
   else rivalIcon(s.x,s.y,.77)
  }
  for(let f of particles)box(f.x,f.y,2,2,f.k)
@@ -985,7 +1035,7 @@ function draw(){
  if(enemy.last){const warn=enemy.last.time<0;box(0,0,W,24,ink);c.fillStyle=warn?'#ffcf51':cream;c.font='bold 12px monospace';c.textAlign='center';c.fillText(L(...lastMoves[rival]),W/2,15,W-12);box(0,21,W*(warn?-enemy.last.time/warningTime:1-enemy.last.time/attackTime),3,cast[rival][3])}
  score.textContent=practicing?L('Essai ','Practice ')+points+'/3':'♥'.repeat(Math.max(0,p.hp))+' · '+points+' · ★ '+collected+'/12'
  area.textContent=practicing?'':level+'/6 · '+(enemy.seen
-  ?(level===1?L(...lieutenantOf(rival).slice(0,2)):cast[rival][0])+' '+ '◆'.repeat(enemy.hp)
+  ?guardTitle()+' '+ '◆'.repeat(enemy.hp)
   :extraStages[level]?L(...extraStages[level].name):level===1?L('Vers le poste de garde','To the guard post'):L('Palais de nuit · Vers le sommet','Palace at night · To the summit'))
  const progress=document.getElementById('progress')
  progress.max=6*levelLength

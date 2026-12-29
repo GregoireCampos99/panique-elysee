@@ -1,4 +1,8 @@
-paris(banner)
+const cards=document.getElementById('cards'),filter=document.getElementById('filter')
+function coverArt(draw){
+ try{draw()}catch(error){console.warn('Arcade artwork unavailable',error)}
+}
+coverArt(()=>paris(document.getElementById('banner')))
 let trailerGame=null
 const games=[
  {id:'panique',title:'Panique à l’Élysée !',genre:'Simulation',description:['Menez votre candidat au second tour.','Lead your candidate to the runoff.']},
@@ -7,7 +11,7 @@ const games=[
  {id:'novel',title:'Le Poste',genre:'Visual novel',description:['Rejoignez une campagne et visez un ministère ou la présidence.','Join a campaign and aim for the cabinet or the presidency.']}
 ]
 function renderCards(){
- cards.replaceChildren()
+ const batch=document.createDocumentFragment()
  for(const game of games){
   if(filter.value&&filter.value!==game.genre)continue
   const {title,description,genre,id}=game
@@ -15,7 +19,7 @@ function renderCards(){
   card.innerHTML='<a><canvas></canvas></a><div class="copy"><small></small><h3></h3><p></p><div class="line"><a class="btn gold"></a></div></div>'
   const [cover,play]=card.querySelectorAll('a')
   for(const link of [cover,play]){
-   link.href=id==='novel'?'novel.html?v=53&lang='+L('fr','en'):(id==='fight'?'fight.html?controls=dock1':'play.html?game='+id+'&controls=jump1')+'&v=53&lang='+L('fr','en')
+   link.href=id==='novel'?'novel.html?v=54&lang='+L('fr','en'):(id==='fight'?'fight.html?controls=dock1':'play.html?game='+id+'&controls=jump1')+'&v=54&lang='+L('fr','en')
    link.setAttribute('aria-label',L('Jouer à ','Play ')+title)
 
   }
@@ -30,6 +34,7 @@ function renderCards(){
   card.querySelector('small').textContent=filter.querySelector(`option[value="${genre}"]`)?.textContent??genre
   card.querySelector('h3').textContent=title
   card.querySelector('p').textContent=L(...description)
+  coverArt(()=>{
   const pic=cover.firstChild
   if(id==='fight'){
    use(pic,288,108);world(288,108,7,0,0)
@@ -56,8 +61,10 @@ function renderCards(){
    sprite(0,55,90,2,1);sprite(3,243,39,1.5,0,-1,true)
    for(let i=0;i<5;i++){let y=39-Math.sin(i*.78)*15;disc(96+i*19,y,5,'#d9772b');disc(96+i*19,y-1,4,'#ffe785');box(95+i*19,y-4,2,5,'#f8ae34')}
   }
-  cards.append(card)
+  })
+  batch.append(card)
  }
+ cards.replaceChildren(batch)
 }
 filter.onchange=renderCards
 
@@ -95,14 +102,24 @@ function displayAwards(){
  }))
  document.getElementById('awardTitle').textContent=L('Médailles sur cet appareil','Medals on this device')+' · '+count+'/'+awards.length
 }
-window.addEventListener('pageshow',displayAwards)
+function restoreLibrary(){
+ filter.value=''
+ renderCards()
+ displayAwards()
+ window.showDaily?.()
+}
+window.addEventListener('pageshow',()=>{
+ // Safari can restore form values after pageshow, even on a fresh navigation.
+ requestAnimationFrame(restoreLibrary)
+})
+window.addEventListener('hashchange',()=>{if(location.hash==='#library')restoreLibrary()})
 function translateLibrary(){
- window.showDaily()
+ window.showDaily?.()
  displayAwards()
  const put=(q,fr,en)=>document.querySelector(q).textContent=L(fr,en)
  put('nav .row a','Jeux','Games')
  document.querySelector('h1').innerHTML=L('À vous de<br><em>jouer !</em>','Play your way<br>to <em>power.</em>')
- document.querySelector('.hero .gold').href='play.html?game=panique&campaign=1&v=53&lang='+L('fr','en')
+ document.querySelector('.hero .gold').href='play.html?game=panique&campaign=1&v=54&lang='+L('fr','en')
  put('.hero .gold','▶  Mode campagne','▶  Campaign mode')
  put('.hero .btn:last-child','Tous les jeux ↓','All games ↓')
  put('#library h2','Les jeux','Game library')
@@ -117,5 +134,18 @@ function translateLibrary(){
  renderCards()
  if(trailerGame){trailerDialog.querySelector('.closeTrailer').textContent=L('Fermer','Close');trailerDialog.querySelector('.trailerNote').textContent=L('Aperçu du jeu · sans son','Game preview · French · no audio')}
 }
+filter.value=''
 locale()
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ const hero=document.querySelector('.hero')
+ for(let i=0;i<42;i++){
+  const pixel=document.createElement('i'),angle=i*2.4,r=54+i%7*34
+  pixel.setAttribute('aria-hidden','true')
+  pixel.style.cssText='position:absolute;left:72%;top:50%;pointer-events:none;width:7px;height:7px;background:'+['#ffd252','#ff5772','#fff4cd','#68efff'][i%4]
+  hero.append(pixel)
+  if(!pixel.animate){pixel.remove();continue}
+  const burst=pixel.animate([{transform:'scale(1.8)'},{transform:'translate('+Math.cos(angle)*r+'px,'+(Math.sin(angle)*r+35)+'px) rotate(270deg)',opacity:0}],{duration:520+i%7*55,easing:'cubic-bezier(.15,.7,.4,1)'})
+  burst.onfinish=burst.oncancel=()=>pixel.remove()
+ }
+}
 

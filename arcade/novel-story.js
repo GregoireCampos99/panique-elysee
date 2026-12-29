@@ -13,7 +13,7 @@ const novelOpening={
  },
  briefing:{
   place:['Siège de campagne','Campaign headquarters'],speaker:'candidate',
-  text:['Bienvenue dans mon équipe. Vous aurez un badge, un téléphone et le droit de dire « nous » sans savoir qui a décidé. Pour votre premier jour, la maire de Saint-Agrafe veut notre soutien pour son usine de trombones. La presse arrive dans dix minutes.','Welcome to the team. You get a badge, a phone and permission to say “we” without knowing who decided. First assignment. The mayor of Saint-Agrafe wants our support for her paperclip factory. The press will be here in ten minutes.'],
+  text:["La presse arrive dans dix minutes. Que promettez-vous aux salariés de l’usine de Saint-Agrafe ?", "The press arrives in ten minutes. What will you promise the workers at Saint-Agrafe?"],
   choices:[
    {id:'promise',label:['Promettre le maintien de chaque emploi','Promise to protect every job'],next:'promise',approach:'speed',trust:2},
    {id:'negotiate',label:['Négocier un plan de transition public','Negotiate a public transition plan'],next:'negotiate',approach:'compromise',trust:1,base:1},
@@ -25,7 +25,7 @@ const novelOpening={
  refuse:{place:['Devant l’usine','Outside the factory'],speaker:'mayor',text:['Pas de promesse, donc. Pour une fois, je vais pouvoir citer quelqu’un sans prendre de capture d’écran. Je vous rappellerai.','No promise, then. For once I can quote someone without taking a screenshot. I’ll be in touch.'],next:'leak'},
  leak:{
   place:['Bureau de presse','Press office'],speaker:'narrator',
-  text:['Un tableau interne circule. Quelqu’un a intitulé la dernière colonne « emplois qu’on sauve uniquement sur PowerPoint ». Votre journaliste préférée veut une réponse, de préférence avant que son concurrent ne la trouve.','An internal spreadsheet has leaked. Someone titled the final column “jobs we only save in PowerPoint.” Your favourite reporter wants an answer, preferably before her rival finds one.'],
+  text:["Notre tableau des emplois « sauvés sur PowerPoint » a fuité. Comment réagir avant le journal ?", "Our list of jobs “saved on PowerPoint” leaked. How do we respond before the news?"],
   choices:[
    {id:'audit',label:['Publier les chiffres avec une méthode de vérification','Publish the figures with a way to verify them'],next:'crisis',approach:'figures',trust:1,base:1,result:['La presse vérifie les chiffres. Votre estimation tient, même sans la dernière colonne.','Reporters check the figures. Your estimate holds up without the final column.']},
    {id:'message',label:['Préparer une seule réponse pour toute l’équipe','Prepare one answer for the whole team'],next:'crisis',approach:'discipline',trust:2,result:['Les porte-parole reprennent la même phrase. Une chaîne se plaint que le deuxième invité n’ait rien ajouté.','The spokespeople stick to the same line. One channel complains that its second guest added nothing.']},
@@ -34,7 +34,7 @@ const novelOpening={
  },
  crisis:{
   place:['Loge du débat','Debate green room'],speaker:'candidate',
-  text:['L’usine vient d’annoncer l’arrêt de sa principale ligne. Le débat commence dans quatre minutes. Mon conseiller propose de parler d’une « pause dans la production de continuité ». Vous avez mieux ?','The factory just announced it’s shutting down its main line. The debate starts in four minutes. My adviser suggests calling it “a pause in the production of continuity”. Can you do better?'],
+  text:["L’usine arrête sa principale ligne. Le débat commence dans quatre minutes. Que dois-je dire ?", "The factory is shutting down its main line. I’m on air in four minutes. What should I say?"],
   choices:[
    {id:'loyal',label:['Prendre la responsabilité au nom de la campagne','Take responsibility on behalf of the campaign'],next:'loyal',approach:'credit',trust:2},
    {id:'publish',label:['Présenter votre propre plan, chiffres à l’appui','Present your own plan with the figures to back it up'],next:'publish',approach:'figures',base:2},
@@ -46,7 +46,7 @@ const novelOpening={
  duck:{place:['Après le débat','After the debate'],speaker:'narrator',text:['Le rapport préliminaire compte soixante pages. Sa première recommandation est de définir le périmètre de la définition. Personne ne vous rappelle.','The preliminary report runs to sixty pages. Its first recommendation is to define the scope of the definition. Nobody calls back.'],next:'deal'},
  deal:{
   place:['Dernier train pour Saint-Agrafe','Last train to Saint-Agrafe'],speaker:'mayor',
-  text:['Le conseil municipal hésite à vous recevoir. Le propriétaire veut entrer par la porte de devant et le syndicat veut savoir qui lui a donné la clé. La salle des fêtes ferme à vingt-deux heures. Quel accord mettez-vous sur la table ?','The council is hesitating over whether to see you. The owner wants to use the front door and the union wants to know who gave him the key. Town hall closes at ten. What deal do you bring to the table?'],
+  text:["La direction et le syndicat refusent de se parler. Qui peut débloquer les négociations ce soir ?", "Management and the union won’t talk. Who can break the deadlock tonight?"],
   choices:[
    {id:'broker',label:['Faire signer un accord commun avant la fermeture','Get both sides to sign a deal before closing'],next:'rehearsal',approach:'compromise',trust:2,base:1,result:['Les deux signatures sont sur la même page. Le gardien accepte de vous laisser éteindre.','Both signatures make it onto one page. The caretaker lets you turn out the lights.']},
    {id:'assembly',label:['Laisser les salariés soumettre leur plan au vote','Let the workers put their plan to a vote'],next:'rehearsal',approach:'workers',base:2,result:['L’assemblée envoie une délégation au congrès. Elle demande des chaises qui ne soient pas derrière la caméra.','The assembly sends a delegation to the convention. They ask for seats that aren’t behind the camera.']},
