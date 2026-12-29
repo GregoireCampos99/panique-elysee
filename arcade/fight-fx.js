@@ -72,7 +72,7 @@ function superLane(a,t){
  }
  if([8,12].includes(a.id)&&!cast[a.id].badge){
   c.save();c.translate(a.x,a.y-52)
-  box(-65,-24,130,20,ink);hudType(a.id===12?L('LE MONDE IL EST MÉCHANT','THE WORLD IS MEAN'):L('LA RÉPUBLIQUE, C’EST MOI !','I AM THE REPUBLIC!'),0,-10,10,cream,'center',124)
+  box(-65,-24,130,20,ink);hudType(a.id===12?L('GARDE LA MANCHE !','HOLD THE SLEEVE!'):L('LA RÉPUBLIQUE, C’EST MOI !','I AM THE REPUBLIC!'),0,-10,10,cream,'center',124)
   c.restore();return
  }
  c.save();c.translate(a.x,ground-12);c.scale(dir,1)
@@ -110,7 +110,7 @@ function drawSuperShot(o){
   c.restore()
   const bx=Math.max(78,Math.min(402,o.owner.x)),by=Math.max(68,o.owner.y-82)
   box(bx-77,by-13,154,24,ink);box(bx-75,by-11,150,20,o.speech?'#d9bdff':'#ffce58')
-  hudType(o.shout?L('LA RÉPUBLIQUE, C’EST MOI !','I AM THE REPUBLIC!'):o.age<.25?L('LE MONDE IL EST MÉCHANT','THE WORLD IS MEAN'):L('C’EST PAS NOTRE GUERRE','IT’S NOT OUR WAR'),bx,by+3,10,ink,'center',145)
+  hudType(o.shout?L('LA RÉPUBLIQUE, C’EST MOI !','I AM THE REPUBLIC!'):o.age<.25?L('GARDE LA MANCHE !','HOLD THE SLEEVE!'):L('ET ON PIVOTE !','NOW PIVOT!'),bx,by+3,10,ink,'center',145)
   return
  }
  for(let j=0;j<5;j++){
@@ -228,6 +228,7 @@ function blast(fx,t){
 }
 function drawBursts(front){
  for(const fx of bursts){
+  if(front&&fx.kind==='prop')drawBonusProp(fx)
   if(fx.kind==='stampede'&&!front)finishArt(fx,fx.age/fx.life)
   if(fx.kind==='sweep'&&front){
    const t=fx.age/fx.life
@@ -356,32 +357,56 @@ function drawFatalityImpact(){
  }
 }
 const fatalityLines=[
- ['Ça, c’est du concret !','Now that is concrete!'],
- ['Ha ha ha ! Et sans pépin !','Ha ha ha! Not a single pip!'],
- ['Le caramel a pris !','The caramel has set!'],
- ['Nettoyage terminé !','Cleaning complete!'],
- ['Et il me reste huit vies.','And I still have eight lives.'],
- ['Le débat est clos.','The debate is over.'],
- ['Immunité confirmée.','Immunity confirmed.'],
- ['Ça fera la une demain !','Tomorrow’s front page!'],
- ['Motion adoptée !','Motion carried!'],
- ['Dernier rappel !','Final encore!'],
- ['La dernière note, c’est pour moi.','The final note is mine.'],
- ['Merci, au revoir !','Thank you, goodbye!'],
- ['Le monde il est méchant !','The world is mean!'],
- ['Un dernier café ?','One last coffee?']
+ ["J’assume. Surtout la victoire.", "I take full credit. For winning."],
+ ["Une pomme pour la route ?", "Apple for the road?"],
+ ["Le changement, c’était la garde.", "Time for a change of guard."],
+ ["J’ai même fait les plinthes.", "Even scrubbed the skirting boards."],
+ ["Mes chats ont voté à pattes levées.", "A unanimous show of paws."],
+ ["Je corrige ta copie en rouge.", "I’ll mark your paper in red."],
+ ["La séance est levée.", "This session is adjourned."],
+ ["Coupez ! On garde cette prise.", "Cut! That’s the take."],
+ ["Qui est contre ? Personne debout.", "Opposed? Nobody standing."],
+ ["Et ça, c’était la balance !", "That was just the soundcheck!"],
+ ["Sans même reprendre mon souffle.", "All in one breath."],
+ ["La rose avait des épines.", "That rose had thorns."],
+ ["On se salue avant de sortir.", "We bow before we leave."],
+ ["Adopté avant la pause café.", "Passed before the coffee break."]
 ]
 const defeatedLines=[
- ['Je vais consulter…','I’ll consult…'],['Mes pommes…','My apples…'],
- ['J’ai perdu la languette.','I lost the pull tab.'],['Il reste une tache…','There’s still a stain…'],
- ['Mes chats vont protester.','My cats will protest.'],['Je demande un droit de réponse.','I demand a right of reply.'],
- ['Je vais écrire une lettre.','I’ll write a letter.'],['Coupez les caméras !','Cut the cameras!'],
- ['Je dépose un recours !','I’m filing an appeal!'],['Plus de son…','No more sound…'],
- ['On baisse le rideau.','Lower the curtain.'],['Je demande un recomptage.','I demand a recount.'],
- ['Le monde il est méchant…','The world is mean…'],['Trop d’expresso…','Too much espresso…']
+ ["Je dissous le jury.", "I’m dissolving the jury."],
+ ["Où sont mes lunettes ?", "Where are my glasses?"],
+ ["J’avais pourtant mis le casque.", "I even wore my helmet."],
+ ["Qui a baissé mon estrade ?", "Who lowered my podium?"],
+ ["Je recompte. Il me reste une vie.", "Wait. One life left."],
+ ["C’était hors programme.", "That wasn’t on the syllabus."],
+ ["Je rédige une protestation.", "I’ll draft a formal protest."],
+ ["On peut couper au montage ?", "Can we edit that out?"],
+ ["Mon micro marche encore ?", "Is my mic still on?"],
+ ["Débranchez l’ampli…", "Unplug the amp…"],
+ ["C’était un peu trop haut.", "A little out of my range."],
+ ["Je veux consulter la salle.", "Let’s ask the audience."],
+ ["J’ai salué un peu trop tôt.", "I bowed too soon."],
+ ["Je demande une nuit de plus.", "One more all-nighter?"]
 ]
 function fatalityText(a,lines,fallback){
  return !a||a.target||cast[a.id]?.badge?L(...fallback):L(...lines[a.id])
+}
+// Winner first. Keep the two lines short enough to read together on the KO card.
+const duelReplies={
+ '0:1':[['J’ai retenu votre leçon.','I learnt from you.'],['Pas celle sur la dissolution.','Not the snap election bit.']],
+ '1:0':[['Un conseil, petit ?','A tip, young man?'],['Surtout pas sur les élections.','No election tips, please.']],
+ '0:8':[['Alors, qui gouverne ?','So who’s in charge?'],['Pose la question à la rue.','Ask the streets.']],
+ '8:0':[['Tu entends le peuple ?','Hear the people now?'],['Surtout des acouphènes.','Mostly a ringing sound.']],
+ '3:6':[['Un dernier mot, Dominique ?','One last word, Dominique?'],['Il me faut vingt minutes.','I’ll need twenty minutes.']],
+ '6:3':[['Je demande le silence.','I call for silence.'],['Profites-en, ça va pas durer.','Enjoy it while it lasts.']],
+ '4:5':[['J’ai récupéré tes voix.','I got your votes.'],['Même celle du GPS ?','Even my satnav’s voice?']],
+ '5:4':[['Retour à la case départ.','Back to square one.'],['Le chat a mangé les dés.','The cat ate the dice.']],
+ '7:2':[['La Palme du meilleur second rôle !','Best supporting actor!'],['Je préfère le premier tour.','I prefer the first round.']],
+ '2:7':[['J’ai eu le dernier mot.','I got the last word.'],['Attends le montage.','Wait for the edit.']],
+ '13:8':[['On vote à Strasbourg ?','Shall we vote in Strasbourg?'],['À main levée. Aide-moi.','Show of hands. Help me up.']],
+ '8:13':[['Retour à Bruxelles !','Back to Brussels!'],['Tu valides donc le traité ?','So you ratify the treaty?']],
+ '12:3':[['J’ai gardé ta manche.','I kept your sleeve.'],['C’était du sur-mesure !','That was bespoke!']],
+ '3:12':[['Alors, cette prise ?','How was my grip?'],['Sur la cravate, ça compte pas.','The tie doesn’t count.']]
 }
 function drawFatalityDialogue(hudHeight,floorTop){
  const t=koScene.age,winner=koScene.winner<0?null:fighters[koScene.winner]
@@ -400,7 +425,46 @@ function drawFatalityDialogue(hudHeight,floorTop){
  // labels identify the speaker even when the fighters are on opposite sides.
  box(50,y,380,53,'#141127f4');box(50,y,380,2,sides[winner.i])
  hudType(fighterName(winner).toUpperCase()+L(' GAGNE !',' WINS!'),240,y+15,14,'#ffdf76')
- const line=winner.id===12&&koScene.impacts.some(h=>h.type==='grab')?L('Ippon ! Le débat est terminé.','Ippon! Debate over!'):fatalityText(winner,fatalityLines,['Le débat est terminé !','Debate over!'])
+ const pair=!cast[winner.id].badge&&!cast[loser.id].badge&&duelReplies[winner.id+':'+loser.id]
+ const line=pair?L(...pair[0]):winner.id===12&&koScene.impacts.some(h=>h.type==='grab')?L('Ippon ! Le débat est terminé.','Ippon! Debate over!'):fatalityText(winner,fatalityLines,['Le débat est terminé !','Debate over!'])
  hudType(fighterName(winner)+' : « '+line+' »',240,y+31,11,'#fff8e8','center',368)
- hudType(fighterName(loser)+' : « '+fatalityText(loser,defeatedLines,['Je demande un recomptage…','I demand a recount…'])+' »',240,y+46,11,'#d8cfe5','center',368)
+ hudType(fighterName(loser)+' : « '+(pair?L(...pair[1]):fatalityText(loser,defeatedLines,['Je demande un recomptage…','I demand a recount…']))+' »',240,y+46,11,'#d8cfe5','center',368)
+}
+
+// Pixel props only. Each bonus is cosmetic here; hit() already applied the damage.
+// Arrows, apple, flan, spray, paw, book, veto, clapper, ballot,
+// guitar, microphone, rose, medal and EU stars, in kit order.
+const propTiles=[
+ ['#65dbff','0000100/1111110/0000100/0010000/0111111/0010000'],
+ ['#ff564a','0001200/0110110/1111111/1211111/1111111/0110110'],
+ ['#ffbd48','0111110/0222220/0222220/0222220/2222222/1111111'],
+ ['#60cfff','0011000/0011100/0111110/1121111/1121111/0111110'],
+ ['#ffaba9','0010100/1010101/1000001/0001000/0011100/0111110'],
+ ['#eab569','1100011/1211121/1211121/1211121/1101011/0011100'],
+ ['#ff6b60','0111110/1222221/1211121/1221221/1122211/0111110'],
+ ['#b2a0ff','0000122/0012200/1220000/2121212/1111111/1222211/1111111'],
+ ['#ff7652','0022200/0022200/1111111/1000001/1222221/1111111'],
+ ['#ff9644','0000011/0000110/0011100/0111000/1101100/1121100/0111000'],
+ ['#8deaff','0011100/0121210/0111110/0011100/0011000/0110000/1100000'],
+ ['#ff779d','0110110/1121211/0111110/0011100/0001022/0221100/0001000'],
+ ['#ffd458','2100012/0210120/0011100/0111110/0122210/0111110/0011100'],
+ ['#ffdb53','0001000/0100010/0000000/1002001/0000000/0100010/0001000']
+]
+function drawBonusProp(fx){
+ const [color,tile]=propTiles[fx.id],t=fx.age/fx.life
+ const u=reducedMotion.matches?0:t
+ c.save()
+ c.translate(Math.max(32,Math.min(448,fx.x)),Math.max(70,fx.y-24-24*Math.sin(u*Math.PI)))
+ c.globalAlpha= Math.min(1,(1-t)*5)
+ c.save()
+ c.rotate(.28*Math.sin(2*Math.PI*u))
+ const size=2+Math.sin(u*Math.PI)
+ c.scale(size,size)
+ tile.split('/').forEach((row,y)=>{
+  for(let x=0;x<row.length;x++)if(row[x]!=='0')box(x-4,y-3,1,1,row[x]==='1'?color:'#fff9d8')
+ })
+ c.restore()
+ box(10,-7,20,14,'#131126')
+ hudType('+'+fx.bonus,20,4,11,color)
+ c.restore()
 }

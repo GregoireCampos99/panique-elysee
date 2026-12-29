@@ -24,7 +24,7 @@ names.push('Hallyday','Dion','Royal','Riner','Glucksmann')
 kits.push([['Accord','Chord',68,7,.115,7],['Solo','Solo',82,17,.34,12],['Mur du son','Sound wall']],
  [['Vibrato','Vibrato',73,6,.11,5],['Crescendo','Crescendo',88,16,.36,9],['Note de cristal','Crystal note']],
  [['Épine','Thorn',70,7,.115,6],['Poing à la rose','Rose punch',81,16,.35,13],['Désirs d’avenir','Hopes for the future']],
- [['Prise','Grip',62,8,.11,10],['Fauchage','Reap',71,19,.37,18],['Le monde il est méchant','The world is mean']],
+ [['Prise','Grip',62,8,.11,10],['Fauchage','Reap',71,19,.37,18],['Tapis tournant','Mat spin']],
  [['Expresso','Espresso',73,6,.12,6],['Amendement','Amendment',88,15,.34,11],['Vague européenne','European wave']])
 applyBallots()
 if(contenders)for(const i of contenders)if(i>=9)names[i]=cast[i][0].split(' ').at(-1)
@@ -90,6 +90,35 @@ function translateGame(){
   if($('intermission').open)$('intermission').retranslate()
  }
 }
+// Check the hit before chain, guard and move state are consumed. No random procs.
+const debateTraits=[
+ ['En même temps · alternez rapide et lourd','Both sides · alternate quick and heavy',2,(a,b,n)=>elapsed-a.lastHit<.72&&a.chain.endsWith(String(1-n))],
+ ['Verger · lourd au corps à corps','Orchard · point-blank heavy',3,(a,b,n,d)=>n===1&&d<47],
+ ['Courbe inversée · rapide en retard au score','Turnaround · quick while behind',1,(a,b,n)=>!n&&a.hp<b.hp],
+ ['Haute pression · lourd à distance','High pressure · long-range heavy',3,(a,b,n,d)=>n===1&&d>=78],
+ ['Neuf vies · attaque en saut','Nine lives · airborne attack',2,a=>a.y<ground-4],
+ ['Interruption · rapide pendant la préparation adverse','Interruption · quick during enemy windup',2,(a,b,n)=>!n&&b.move&&!b.move.sent],
+ ['Veto · interceptez un saut','Veto · intercept a jump',3,(a,b)=>b.y<ground-5&&b.vy<0],
+ ['Palme · troisième coup du combo','Palme · third hit in a combo',3,a=>a.hits===2&&elapsed-a.lastHit<.72],
+ ['Motion · lourd contre la garde','Motion · heavy into guard',2,(a,b,n)=>n===1&&b.guard],
+ ['Rappel · deuxième lourd consécutif','Encore · consecutive heavy combo',3,(a,b,n)=>n===1&&a.chain.endsWith('1')&&elapsed-a.lastHit<.72],
+ ['Crescendo · double rapide','Crescendo · double quick combo',1,(a,b,n)=>!n&&a.chain.endsWith('0')&&elapsed-a.lastHit<.72],
+ ['Rose · riposte après une garde','Rose · counter after blocking',2,a=>elapsed-a.blockedAt<.8],
+ ['Tatami · prise après deux rapides','Tatami · grab after two quicks',3,(a,b,n,d,o)=>o.type==='grab'&&a.chain.endsWith('00')],
+ ['Amendement · rapide à distance','Amendment · long-range quick',2,(a,b,n,d)=>!n&&d>=57]
+]
+function traitHint(id){
+ if(cast[id].badge)return ''
+ const [fr,en,bonus]=debateTraits[id]
+ return L(fr,en)+' (+'+bonus+' '+L('dégâts','damage')+')'
+}
+function traitDamage(a,b,o){
+ if(a.target||b.target||o.n>1||cast[a.id].badge||b.guard!==(a.id===8))return 0
+ const [,,bonus,trigger]=debateTraits[a.id]
+ if(!trigger(a,b,o.n,Math.abs(a.x-b.x),o))return 0
+ bursts.push({kind:'prop',id:a.id,x:b.x,y:b.y-38,age:0,life:.55,bonus})
+ return bonus
+}
 function moves(i){
  return kits[selection[i]].map((m,n)=>'<span class="move"><i>'+labels()[n]+'</i>'+L(...m)+'</span>').join('')
 }
@@ -99,7 +128,7 @@ function choose(){
  for(let i=0;i<2;i++){
   const card=$(i?'red':'blue'),id=selection[i]
   card.classList.toggle('current',selecting===i)
-  card.innerHTML='<canvas></canvas><small>'+sideName(i)+'</small><strong>'+cast[id][0]+'</strong>'+moves(i)+'<span class="hint">'+'Combo · '+signature(id).launch+'</span>'
+  card.innerHTML='<canvas></canvas><small>'+sideName(i)+'</small><strong>'+cast[id][0]+'</strong>'+moves(i)+'<span class="hint">'+'Combo · '+signature(id).launch+'</span><span class="hint">'+traitHint(id)+'</span>'
   card.onclick=()=>{selecting=i;choose()}
   use(card.firstChild,152,88);world(152,88,$('venue').value===''?id:venueId(),0,0);sprite(id,76,81,id===12?2.35:id===8?2.25:2.65,0,i?-1:1)
  }
@@ -239,7 +268,7 @@ function roundResult(state,w){
   const description=(solo?[fighters[0]]:fighters).map(a=>{
    const [launch,finish,dash,sweep]=moveGuide(a.f,touch,a.i)
    const style=signature(a.id)
-   return style.launch+' · '+launch+' / '+dash+'\n'+style.finish+' · '+finish+' / '+sweep
+   return traitHint(a.id)+'\n'+style.launch+' · '+launch+' / '+dash+'\n'+style.finish+' · '+finish+' / '+sweep
   }).join('\n')+'\n'+L('Le Super nécessite une jauge pleine.','Super requires a full meter.')
   help.replaceChildren(guideText(description))
  }
@@ -669,7 +698,9 @@ function hit(o,b){
  // Each connecting strike or projectile takes one segment from the nightmare target.
  const fixed=b.target
  const link=!blocked&&o.move?.link
- let power=o.damage,launched=false
+ const bonus=traitDamage(a,b,o)
+ if(blocked)b.blockedAt=elapsed
+ let power=o.damage+(blocked?0:bonus),launched=false
  if(!blocked){
   const follow=elapsed-a.lastHit<.72||o.move?.linkedAt===a.lastHit
   a.hits=follow?a.hits+1:1
@@ -708,7 +739,7 @@ function hit(o,b){
  }
  if(solo&&a.i===1)power=Math.round(power*levels[difficulty].damage)
  if(o.n===2)superImpact(b,a,blocked)
- const damage=fixed?1:blocked?Math.max(1,Math.floor(power*.15)):power
+ const damage=fixed?1:blocked?Math.max(1,Math.floor(power*.15))+bonus:power
  if(b.hp>0&&b.hp<=damage&&!practicing){
   const dir=Math.sign(b.x-a.x)||a.f
   b.finalImpact={by:a.i,n:o.n,type:o.type||(a.immune>0?'spin':'strike'),x:b.x,y:b.y-25,dir,blocked}
@@ -1007,7 +1038,7 @@ function paint(){
    if(a.immune>0){const spin=reducedMotion.matches?1:Math.cos((3-a.immune)*14);c.scale(spin*.81,1);sprite(a.id,0,0,2.2,stride,a.f)}
    else{c.scale(.81,1);sprite(a.id,0,0,2.2,stride,a.f,false,rinerPose(a,fighters[1-a.i]))}
    c.restore()}
-  if(a.talk>0&&!koScene){const bx=Math.max(82,Math.min(398,x));const by=Math.max(65,y-100);box(bx-81,by-13,162,22,ink);box(bx-79,by-11,158,18,'#d9bdff');hudType(a.talk>1?L('LE MONDE IL EST MÉCHANT','THE WORLD IS MEAN'):L('C’EST PAS NOTRE GUERRE','IT’S NOT OUR WAR'),bx,by+1,10,ink,'center',152)}
+  if(a.talk>0&&!koScene){const bx=Math.max(82,Math.min(398,x));const by=Math.max(65,y-100);box(bx-81,by-13,162,22,ink);box(bx-79,by-11,158,18,'#d9bdff');hudType(a.talk>1?L('GARDE LA MANCHE !','HOLD THE SLEEVE!'):L('ET ON PIVOTE !','NOW PIVOT!'),bx,by+1,10,ink,'center',152)}
   if(a.confused>0){for(let j=0;j<3;j++)twinkle(x+20*Math.cos(elapsed*6+j*2.1),y-55+5*Math.sin(elapsed*6+j*2.1),4,'#e8c6ff');hudType(L('CONFUS','DAZED'),x,y-65,10,'#d9a2ff')}
   if(a.immune>0){for(let j=0;j<5;j++)box(x-34+Math.sin(elapsed*18+j)*17,y-45+j*8,67,2,'#ffd75d88');hudType(a.immune.toFixed(1)+'s',x,y-61,11,'#ffe471')}
   c.filter='none'

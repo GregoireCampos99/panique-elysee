@@ -14,7 +14,7 @@ const signatures=[
  ['Allumage','Ignition','Feu de scène','Stage inferno','flame',1020,238],
  ['Note aiguë','High note','Cœur de glace','Frozen heart','ice',1060,230],
  ['Bravitude','Bravitude','Vague rose','Pink wave','rose',1005,235],
- ['Ippon','Ippon','Le monde il est méchant','The world is mean','medal',979,264],
+ ['Ippon','Ippon','Tapis tournant','Mat spin','medal',979,264],
  ['Eurocratie','Eurocracy','Nuit à Bruxelles','Brussels all-nighter','stars',1040,225]
 ]
 // Campaign-only candidates share two roster slots. Key their artwork, titles

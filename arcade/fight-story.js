@@ -3,15 +3,15 @@
 // and a personal jab with a comeback. Mix the two profiles for each matchup.
 const scripts=[
  [
-  ['Vous vouliez du concret ?','You wanted something concrete?'],
-  ['Je vais vous montrer le projet. De très près.','Let me show you the project. Up close.'],
+  ["J’ai promis de traverser la rue.", "I promised to cross the street."],
+  ["Trois cabinets de conseil cherchent le passage piéton.", "Three consultancies are looking for the crossing."],
   ['J’ai dissous pour y voir plus clair.','I called a snap election for clarity.'],
   ['Ta dissolution a surtout rendu ta majorité invisible.','Your snap election made your majority disappear.'],
   ['Après ta dissolution, tu vois une majorité, toi ?','See a majority after that snap election?'],
   ['Avec ces lunettes, je vois une majorité. For sure !','Through these shades, I see a majority. For sure!']
  ],[
-  ["À bas la fracture sociale !", "Down with the social divide!"],
-  ["Balladur avait les sondages. Moi, les Guignols. Ha ha ha !", "Balladur had the polls. I had the puppets. Ha ha ha!"],
+  ["J’ai fait le tour du Salon de l’agriculture.", "I toured the agricultural fair."],
+  ["Deux fois. La première, c’était pour dire bonjour.", "Twice. The first lap was just to say hello."],
   ["J’ai créé des emplois à la mairie !", "I created jobs at City Hall!"],
   ["Fictifs. Ta condamnation, elle, était bien réelle.", "Phantom jobs. Your conviction was real enough."],
   ["Et les frais de bouche ?", "And those meal expenses?"],
@@ -86,12 +86,12 @@ const scripts=[
   ["Ton parti a oublié de participer.", "Your party forgot to participate."],
   ["Et ton poste d’ambassadrice des pôles chez Macron ?", "And that polar ambassador job under Macron?"],
   ["Après l’accueil du PS, le Groenland, c’était les tropiques.", "After the party’s welcome, Greenland felt tropical."] ],[
-  ["Le monde il est méchant.", "The world is mean."],
-  ["C’est pas notre guerre. Mon projet ? Euh…", "It’s not our war. My platform? Um…"],
-  ["Mon programme ? Je vous répondrai après l’ippon.", "My platform? I’ll answer after the ippon."],
-  ["Ton programme a perdu par forfait !", "Your platform lost by forfeit!"],
-  ["Dans les rumeurs de campagne : cadeaux du Maroc, locations de voitures soi-disant irrégulières… Ton fisc a plus de questions que ton programme !", "The campaign rumour mill: Moroccan gifts, supposedly irregular car rentals… The tax office has more questions than your platform!"],
-  ["Le monde il est méchant… C’est pas notre guerre !", "The world is mean… It’s not our war!"] ],[
+  ["Le débat, c’est comme le judo.", "A debate is like judo."],
+  ["On salue, on se serre la main… et là, je garde la manche.", "Bow, shake hands… then I hang on to the sleeve."],
+  ["Mon programme tient en deux prises.", "My platform takes two moves."],
+  ["Tu comptes aussi nous faire tomber le déficit ?", "Could you take the deficit down too?"],
+  ["Tu négocies toujours comme ça ?", "Do you always negotiate like that?"],
+  ["Non. Là, je t’ai laissé choisir le tapis.", "No. This time I let you pick the mat."] ],[
   ["J’ai commandé un café à Bruxelles.", "I ordered coffee in Brussels."],
   ["Vingt-sept cuillères. Toujours pas de café.", "Twenty-seven spoons. Still no coffee."],
   ["Sur l’Europe, j’ai mis tout le monde d’accord !", "Everyone agrees with me on Europe!"],
@@ -151,7 +151,9 @@ function storyLines(hero,boss,finale){
   [1,['Au téléphone ? Tu avais oublié de raccrocher, j’ai entendu la suite.','On the phone? You forgot to hang up. I heard the rest.']],
   [0,['C’est pour ça que je communique par communiqué.','That’s why I stick to press releases.']]]
  if(boss===12)return [[1,wake],[1,b[2]],[0,b[3]],[0,b[4]],[1,b[5]]]
- if(hero===12)return [[1,wake],[1,a[4]],[0,a[5]],[1,a[3]],[0,a[1]]]
+ if(hero===12)return [[1,wake],[0,a[2]],[1,a[3]],
+  [0,['Oui. Mais il faut que le budget arrête de glisser.','Yes. If the budget stops slipping away.']],
+  [1,['On commence par lui retirer la ceinture ?','Shall we start by tightening its belt?']]]
  if(hero===0)return [[1,wake],[1,b[2]],[0,b[3]],[1,dissolutionJab(boss,a[4])],[0,a[5]]]
  if(boss===0)return [[1,wake],[1,b[2]],[0,dissolutionJab(hero,b[3])],[1,a[4]],[0,a[5]]]
  // In these duels the rivals remember the same episode very differently.

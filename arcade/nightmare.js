@@ -14,7 +14,7 @@ const nightmares=[
  ['fire','Extincteur','Extinguisher','Qui a invité un extincteur à mon concert ?','Who let a fire extinguisher into my concert?'],
  ['ice','Iceberg','Iceberg','Pas encore cet iceberg au premier rang…','That iceberg is back in the front row…'],
  ['umbrella','François Hollande','François Hollande','François, tu m’as déjà quittée en 2007. Tu peux au moins me laisser le parapluie !','François, you already left me in 2007. At least leave me the umbrella!'],
- ['program','Mon programme','My platform','Mon programme ? Je ne sais pas ce qu’il y a dedans !','My platform? I have no idea what is in it!'],
+ ['program','Mon programme','My platform','Mon programme ! Qui lui a donné une ceinture noire ?','My platform! Who gave it a black belt?'],
  ['mute','Micro coupé','Muted mic','Mon temps de parole est écoulé ? Je traduisais juste bonjour !','Time’s up? I was still translating hello!']
 ]
 // Extra ballot mascots use their campaign ID, not the two shared finale slots.

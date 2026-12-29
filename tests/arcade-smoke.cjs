@@ -105,6 +105,32 @@ f('solo=false;selection.splice(0,2,12,2);startRound(true,true);phase="pause";')
 console.log('super widths',f('superWidths'))
 assert.equal(new Set(f('superWidths')).size,14)
 function combat(a,b,expr){return f(`selection.splice(0,2,${a},${b});startRound(true,false);intro=0;phase="pause";fighters[0].x=190;fighters[1].x=245;fighters[0].f=1;fighters[1].f=-1;decision=99;${expr}`)}
+// A matching hit earns exactly one prop. A Super never earns a passive bonus.
+const setups=[
+ 'a.chain="0";a.lastHit=0;o.n=1','b.x=a.x+40;o.n=1','a.hp=80',
+ 'b.x=a.x+80;o.n=1','a.y-=30','b.move={sent:false}',
+ 'b.y-=20;b.vy=-120','a.hits=2;a.lastHit=0','b.guard=true;o.n=1',
+ 'o.n=1;a.chain="1";a.lastHit=0','a.chain="0";a.lastHit=0',
+ 'a.blockedAt=0','o.type="grab";o.n=1;a.chain="00"','b.x=a.x+60'
+]
+for(const [id,setup] of setups.entries()){
+ const ok=combat(id,id?0:1,`(()=>{
+  const [a,b]=fighters,o={n:0,owner:a,damage:10}
+  if(traitDamage(a,b,o)!==0)return false
+  ${setup}
+  if(traitDamage(a,b,{...o,n:2})!==0)return false
+  hit(o,b)
+  const props=bursts.filter(fx=>fx.kind==='prop')
+  if(props.length!==1||props[0].bonus!==debateTraits[a.id][2])return false
+  for(const t of [0,.25,.5]){props[0].age=t;drawBursts(true)}
+  return true
+ })()`)
+ assert(ok,'trait '+id)
+}
+assert(f(`scripts.every((lines,i)=>lines.length===6&&scripts.every((_,j)=>
+ [true,false].every(end=>storyLines(i,j,end).every(([side,pair])=>pair?.length===2&&pair.every(x=>typeof x==='string'&&x.length)))))`))
+assert(f(`Object.values(duelReplies).every(pair=>pair.length===2&&pair.every(line=>line.length===2&&line.every(s=>s.length<=36)))`))
+console.log('All 14 traits, prop frames and bilingual dialogue pairs OK')
 combat(0,2,'fighters[1].guard=true;hit({owner:fighters[0],damage:12,n:0},fighters[1]);paint()')
 assert(f('bursts.length===1 && bursts[0].kind==="guard" && sparks.length===0'))
 combat(0,2,'fighters[0].chain="00";fighters[0].lastHit=0;hit({owner:fighters[0],damage:12,n:1},fighters[1]);paint()')
@@ -166,7 +192,7 @@ console.log('Tournament advancement, survival recovery and elimination OK')
 const library=fs.readFileSync('arcade/library.js','utf8'),race=fs.readFileSync('race.js','utf8')
 assert(library.includes("fight.html?controls=dock1")&&library.includes("v=51&lang='+L('fr','en')"))
 assert(race.includes("game=course&controls=hold&v=48")&&race.includes("'#final='+ids.join(',')"))
-assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=51'))
+assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=52'))
 console.log('French and English release links OK')
 
 const {readNovel}=require('../arcade/novel-story.js')
