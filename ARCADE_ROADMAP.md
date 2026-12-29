@@ -167,3 +167,20 @@ Publish all four games under Élysée Arcade and keep Panique à l’Élysée as
 5. Once the new domain works, disable GitHub Pages, make the repository private and verify a fresh deployment. Check the public site while signed out for remaining personal links.
 
 This reduces public exposure. Existing forks, downloaded copies and previously shared links may still identify the original account.
+
+### Website options and budget
+
+The arcade already runs as a static website. All options reuse the games and videos. Difficulty estimates assume one person familiar with GitHub and exclude DNS propagation.
+
+| Route | Hosting cost | Setup difficulty | What changes |
+| --- | --- | --- | --- |
+| Keep GitHub Pages, add a custom domain | €0 on the existing public repo | Easy, 30–60 min | Configure DNS and HTTPS. The source and account remain discoverable. A custom domain alone does little for privacy. |
+| Cloudflare Pages with private Git integration | €0 on Free within limits | Moderate, 1–2 hours | Grant access to this repo only and deploy from main. Best fit for frequent releases. Cloudflare can see the connected account. |
+| Cloudflare Pages Direct Upload | €0 on Free within limits | Easy, 30–60 min | Upload a clean static export without Git history. No GitHub connection needed. Repeat each release or automate with a deployment token. |
+| Netlify Free | €0 within 300 credits/month | Easy, 30–60 min | Upload an export or connect the repo. Production deploys and traffic consume credits. The hard cap can interrupt service, especially when videos are popular. |
+
+**Domain budget.** A provider subdomain costs nothing. For a custom .fr, [OVHcloud France](https://www.ovhcloud.com/fr/domains/tld/fr/) lists €5.99 including French VAT for registration and €9.35 per year for renewal. With free hosting that is €24.69 over three years at unchanged prices. Check availability, eligibility, tax and renewal terms before buying. Paid storage, email and optional services are excluded.
+
+**Recommendation.** Start with a neutral Cloudflare project name and private Git integration for automatic releases. Choose Direct Upload instead if keeping GitHub disconnected matters more. Decide before creating the project because switching deployment methods can require a new project. Publish only runtime files, excluding tests, documentation and Git metadata. The largest current asset is about 258 KiB, below the 25 MiB Pages limit. Recheck future videos.
+
+Provider references — [GitHub Pages plans](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages), [Cloudflare limits](https://developers.cloudflare.com/pages/platform/limits/), [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/), [Netlify credits](https://docs.netlify.com/manage/billing/billing-for-credit-based-plans/credit-based-pricing-plans/).

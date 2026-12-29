@@ -166,7 +166,7 @@ console.log('Tournament advancement, survival recovery and elimination OK')
 const library=fs.readFileSync('arcade/library.js','utf8'),race=fs.readFileSync('race.js','utf8')
 assert(library.includes("fight.html?controls=dock1")&&library.includes("v=48&lang='+L('fr','en')"))
 assert(race.includes("game=course&controls=hold&v=48")&&race.includes("'#final='+ids.join(',')"))
-assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=48'))
+assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=49'))
 console.log('French and English release links OK')
 
 const {readNovel}=require('../arcade/novel-story.js')

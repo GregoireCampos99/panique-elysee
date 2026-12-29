@@ -31,10 +31,11 @@ function profile(i){
 function polls(){
  const rows=ranking(state.votes)
  const groups=breakdown()
- const value=i=>filter<0?score(i):filter<6?state.votes[i][filter]*100/weights[filter]:groups.share(i,filter-6)
+ const regions=regionalVotes(state.votes),region=regions[filter-100]
+ const value=i=>region?100*region.first[i]/region.total:filter<0?score(i):filter<6?state.votes[i][filter]*100/weights[filter]:groups.share(i,filter-6)
  if(filter!==-1)rows.sort((a,b)=>value(b.id)-value(a.id))
  return `<aside>${!lobby&&['first','debate'].includes(state.phase)?`<button data-do="backToTurn">↑ ${L('Retour','Back')}</button>`:''}<h2>${state.finalists.length?L("Premier tour","First round"):L("Intentions de vote","Voting intentions")}</h2>
- <select id="filter" aria-label="${L('Électorat','Voters')}"><option value="-1">${L("France entière","Nationwide")}</option><optgroup label="${L("Sexe et âge · simulation","Gender and age · simulated")}">${textGroups().map((n,g)=>`<option value="${6+g}" ${filter===6+g?'selected':''}>${n}</option>`).join('')}</optgroup><optgroup label="Factions">${textFactions().map((n,i)=>`<option value="${i}" ${filter===i?'selected':''}>${n} · ${weights[i]}${L(" % du vote","% of voters")}</option>`).join('')}</optgroup></select>
+ <select id="filter" aria-label="${L('Électorat','Voters')}"><option value="-1">${L("France entière","Nationwide")}</option><optgroup label="${L('Régions simulées','Simulated regions')}">${regions.map(({name},i)=>`<option value="${100+i}" ${filter===100+i?'selected':''}>${name}</option>`).join('')}</optgroup><optgroup label="${L("Sexe et âge · simulation","Gender and age · simulated")}">${textGroups().map((n,g)=>`<option value="${6+g}" ${filter===6+g?'selected':''}>${n}</option>`).join('')}</optgroup><optgroup label="Factions">${textFactions().map((n,i)=>`<option value="${i}" ${filter===i?'selected':''}>${n} · ${weights[i]}${L(" % du vote","% of voters")}</option>`).join('')}</optgroup></select>
  <small class="hoverHelp">${L("Survolez un nom pour voir les factions.","Hover over a name to see factions.")}</small>
  <div class="list">${rows.map(({id},i)=>`<button data-person="${id}" class="row ${id===player()?'mine':''}" style="--fill:${value(id)}%"><span>${i+1}</span>${photo(id)}<b>${names[id]}</b><strong>${pct(value(id))}</strong></button>`).join('')}</div>
  <button class="link" data-do="matrix">${L("Détail par sexe, âge et faction →","View gender, age and faction breakdown →")}</button></aside>`
@@ -49,6 +50,7 @@ function finalRound(){
  return `<div class="label">${L('Campagne · Finale','Campaign · Final')}</div>
  <h1>${L('Vous êtes au second tour !','You made the runoff!')}</h1>
  <div class="duel">${[player(),other].map(i=>`<div>${photo(i)}<b>${names[i]}</b><strong>${pct(score(i))}</strong></div>`).join('')}</div>
+ ${regionResults()}
  <h2>${L('Comment entrer à l’Élysée ?','How will you take the Élysée?')}</h2>
  <div class="actions"><button class="primary" data-do="sneak">La Course →<small>${L('Sautez de toit en toit','Jump from rooftop to rooftop')}</small></button>
  <button class="primary" data-do="fight">Débat K.-O. →<small>${L('Affrontez votre rival en duel','Fight your rival one-on-one')}</small></button></div>`
@@ -291,10 +293,26 @@ function runoff(){
  <p class="note">${done?L("Suffrages exprimés","Share of valid votes"):L("Projection avant décision","Projection before your decision")} · ${L("Abstention parmi les votants du premier tour","Abstention among first-round voters")} ${pct(r.totals[2])}</p>
  ${alliancePanel()}<div class="actions">${done?L("<button data-do=\"restart\">Changer de candidat</button><button class=\"primary\" data-do=\"start\">Rejouer</button>","<button data-do=\"restart\">Change candidate</button><button class=\"primary\" data-do=\"start\">Play again</button>"):qualified()?L("<button class=\"primary\" data-do=\"debate\">Dernier débat →</button>","<button class=\"primary\" data-do=\"debate\">Final debate →</button>"):[a,b].map(id=>`<button data-back="${id}">${L("Soutenir ","Back ")}${names[id]}</button>`).join('')+L("<button data-back=\"-1\">Vote libre</button>","<button data-back=\"-1\">No endorsement</button>")}</div>
  ${done?resultCard(scoreSheet(state,r,seed,expert))+feedbackForm():''}
+ ${regionResults(r)}
  ${groupResults(r,a,b)}
  <h2>${L("Reports de voix","Vote transfers")}</h2><p class="note">${L("La colonne « 1er tour » donne le score national du candidat. Les trois dernières colonnes répartissent ses électeurs entre les deux finalistes et l’abstention.","Round 1 shows each candidate’s national share. The last three columns show how their voters split between the two finalists and abstention.")}</p>
  <div class="scroll"><table><thead><tr><th>${L("Candidat","Candidate")}</th><th>${L("1er tour","Round 1")}</th><th>${L("Consigne","Endorsement")}</th><th>${names[a]}</th><th>${names[b]}</th><th>Abst.</th></tr></thead><tbody>
  ${ranking(state.votes).map(({id})=>transferRow(names[id],r.flows[id],`<td><b>${pct(score(id))}</b></td><td>${[a,b].includes(id)?L("Finaliste","Finalist"):names[state.endorsements[id]]||L("Libre","No endorsement")}</td>`)).join('')}</tbody></table></div>${previous()}`
+}
+function regionResults(r){
+ const rows=regionalVotes(state.votes,r)
+ const runoffLabel=state.phase==='done'?L('Second tour','Runoff'):L('Projection','Projection')
+ return `<details><summary>${L('Vote par région · 18 régions','Regional vote · 18 regions')}</summary>
+ <p class="note">${L('Simulation fictive selon les factions. Sélectionnez une région dans le classement pour voir tous les scores du premier tour.','Fictional simulation based on faction mix. Select a region in the leaderboard for all first-round scores.')}</p>
+ <div class="scroll"><table><thead><tr><th>${L('Région','Region')}</th><th>${L('En tête · 1er tour','Round 1 leader')}</th>
+ ${r?state.finalists.map(id=>`<th>${runoffLabel}<br>${names[id]}</th>`).join('')+'<th>Abst.</th>':''}</tr></thead><tbody>
+ ${rows.map(({name,first,final,total})=>{
+  const top=Math.max(...first)
+  const leaders=names.filter((_,i)=>top-first[i]<1e-9)
+  return `<tr><th>${name}</th><td>${leaders.join(' / ')} · ${pct(100*top/total)}</td>${final?
+   final.slice(0,2).map((v,i)=>`<td>${v>final[1-i]+1e-9?'✓ ':''}${pct(100*v/(final[0]+final[1]))}</td>`).join('')+
+   `<td>${pct(100*final[2]/total)}</td>`:''}</tr>`
+ }).join('')}</tbody></table></div></details>`
 }
 function groupResults(r,a,b){
  return `<details open><summary>${L("Reports par sexe, âge et faction","Transfers by gender, age and faction")}</summary>

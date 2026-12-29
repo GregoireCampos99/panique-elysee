@@ -14,6 +14,12 @@ for(const action of ['audit','defend','dismiss']){
   }
   s=answer(s,0)
  }
+ const r=transfer(s),regions=require("../election").regionalVotes(s.votes,r)
+ assert.equal(new Set(regions.map(x=>x.name)).size,18)
+ const close=(x,y)=>assert(Math.abs(x-y)<1e-8)
+ regions.forEach(x=>close(sum(x.final),x.total))
+ s.votes.forEach((row,i)=>close(sum(regions.map(x=>x.first[i])),sum(row)))
+ r.totals.forEach((v,i)=>close(sum(regions.map(x=>x.final[i])),v))
  s.player=s.finalists[0]
  for(const offer of allianceOffers(s)){
   const next=negotiate(s,offer.id)
