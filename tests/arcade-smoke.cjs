@@ -23,7 +23,13 @@ function context(fight){
  return {ctx,run,paint}
 }
 const {run:g}=context(false)
+assert.equal(g('courseWidth(1954,540)'),753)
+assert.equal(g('courseWidth(640,360)'),400)
+assert.equal(g('courseWidth(0,0)'),400)
 console.log('course',g(`use(stage,W,H);p={x:25,y:179,dir:1,hp:3,extra:1,ground:true,grace:.1,buffer:0,shield:0,vx:0,vy:0};clock=cam=0;checkpoint=25;checkpointY=floor;points=0;shots=[];particles=[];buildRoute();enemy=makeLevelBoss();draw();({floor,arenaFloor,platforms:blocks.length,heights:[...new Set(blocks.map(b=>b[1]))],prizes:prizes.length,traps:traps.length,flags})`))
+assert(g('viewWidth=753;draw();stage.width===753 && W===400 && H===208'))
+assert(g('viewWidth=W;draw();stage.width===400'))
+
 assert(g('arenaFloor<floor && prizes.length===2 && blocks.length>=13 && springs.length===2'))
 assert(g('traps.every(t=>blocks.some(([x,y,w])=>t.y===y&&t.x>x&&t.x+t.width<=x+w))'))
 // A runner above the descent can see both their sprite and the lower roof.
@@ -221,9 +227,9 @@ assert(f('series.finished&&series.streak===1'))
 console.log('Tournament advancement, survival recovery and elimination OK')
 // Both languages use the same fresh URLs while retaining parameters.
 const library=fs.readFileSync('arcade/library.js','utf8'),race=fs.readFileSync('race.js','utf8')
-assert(library.includes("fight.html?controls=dock1")&&library.includes("v=58&lang='+L('fr','en')"))
-assert(race.includes("game=course&controls=hold&v=58")&&race.includes("'#final='+ids.join(',')"))
-assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=58'))
+assert(library.includes("fight.html?controls=dock1")&&library.includes("v=60&lang='+L('fr','en')"))
+assert(race.includes("game=course&controls=hold&v=60")&&race.includes("'#final='+ids.join(',')"))
+assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=60'))
 console.log('French and English release links OK')
 
 const {readNovel}=require('../arcade/novel-story.js')

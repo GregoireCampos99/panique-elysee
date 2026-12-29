@@ -9,7 +9,7 @@ if(simulation){
   url.searchParams.set('lang',e.data.arcadeLanguage)
   history.replaceState(null,'',url)
  })
- frame.title='Panique à l’Élysée !';frame.src='../?v=58&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
+ frame.title='Panique à l’Élysée !';frame.src='../?v=60&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
 }else document.querySelector('main').hidden=false
 
 let hero=0,rival=1,picking=false,active=false,paused=false,keys={},p,enemy,blocks,votes,mobs,shots,checkpoint,checkpointY,cam,clock,points,particles
@@ -221,11 +221,11 @@ function buildExtraStage(stage){
   const [x,y,w]=blocks[i];prizes.push({x:x+w/2,y:y-49})
  }
 }
-function stageBackdrop(){
+function stageBackdrop(width){
  const stage=extraStages[level]
  if(!stage)return
- box(0,0,W,H,'#12142d9c')
- for(let i=0;i<8;i++){
+ box(0,0,width,H,'#12142d9c')
+ for(let i=0;i<width/68+2;i++){
   const x=i*68-Math.floor(cam*.3)%68
   if(level===3){
    box(x,24,65,169,'#25394b');box(x+4,38,57,4,stage.color);box(x+14,50,36,17,ink)
@@ -353,9 +353,9 @@ function trapHeight(t){
  if(t.type===4)return wave>.35?27:0
  return t.type===0?13:t.type===1?Math.round(32*Math.max(0,wave)):wave>0?24:0
 }
-function drawHazards(){
+function drawHazards(pad=0){
  for(const f of ferries){
-  if(f.right<cam||f.edge>cam+W)continue
+  if(f.right<cam-pad||f.edge>cam+W+pad)continue
   box(f.edge,f.baseY+7,f.right-f.edge,2,'#b2a5a7')
   box(f.mid+f.w/2,f.baseY-f.vertical,1,f.vertical*2+12,'#ddc785')
   if(level===3){
@@ -562,6 +562,7 @@ function burst(x,y,k){
 }
 function hurt(fall=false){
  if(p.shield>0&&!fall)return
+ beep(fall?175:255,.2)
  if(--p.hp<=0){end('Campaign over');return}
  p.shield=hero===4?2.1:1.08;p.vy=-125;p.vx=-p.dir*115
  if(fall){
@@ -802,7 +803,7 @@ function tick(dt){
   m.y=(m.deck??floor)-Math.max(float,hop)
   const stomping=p.vy>0&&prev<=m.y-8
   if(Math.abs(m.x-p.x)<(stomping?17:12)&&p.y>m.y-14&&p.y<m.y+19){
-   if(stomping){m.dead=true;p.vy=-193;burst(m.x,m.y,cream)}
+   if(stomping){beep(420,.13);m.dead=true;p.vy=-193;burst(m.x,m.y,cream)}
    else hurt()
   }
  }
@@ -841,6 +842,7 @@ function tick(dt){
     e.v=(e.x<arena+230?1:-1)*(90+10*(4-e.hp))
     e.timer=.85
     burst(e.x,arenaFloor-40,cast[rival][3])
+    beep(e.hp===1?1320:320,.22)
     e.hp--
     e.hit=e.hp===0?.42:.28
     if(level===6&&[3,1].includes(e.hp))lastStand(e)
@@ -945,19 +947,26 @@ function surfaceBelowRunner(){
  for(const w of walls)consider(w.x,w.top,w.w)
  return surface
 }
+// Keep physics and the boss arena at 400 units. Extend the scenery on both sides.
+let viewWidth=W
+function courseWidth(width,height){
+ return height>0?Math.max(W,Math.min(1024,Math.round(H*width/height))):W
+}
 function draw(){
- world(W,H,rival,cam,clock)
- stageBackdrop()
+ const pad=Math.floor((viewWidth-W)/2)
+ if(stage.width!==viewWidth)use(stage,viewWidth,H)
+ world(viewWidth,H,rival,cam,clock)
+ stageBackdrop(viewWidth)
  if(level===2){
-  box(0,0,W,H,'#090826a8')
+  box(0,0,viewWidth,H,'#090826a8')
   for(let i=0;i<5;i++){
-   const x=((i*101-cam*.3)%W+W)%W
+   const x=((i*101-cam*.3)%viewWidth+viewWidth)%viewWidth
    const beam=c.createLinearGradient(x,35,x,160)
    beam.addColorStop(0,'#b8a3ff00');beam.addColorStop(1,'#b8a3ff38')
    c.fillStyle=beam;c.beginPath();c.moveTo(x,32);c.lineTo(x-39,178);c.lineTo(x+44,178);c.fill()
   }
  }
- c.save();c.translate(-Math.round(cam),Math.round(camY))
+ c.save();c.translate(pad-Math.round(cam),Math.round(camY))
  if(level===2||level===6){
   palace(arena+140,arenaFloor,rival)
  }else{
@@ -989,7 +998,7 @@ function draw(){
   }
   platform(x,y,w,rooftop?12:14,rival)
  }
- drawHazards()
+ drawHazards(pad)
  drawWalls()
  for(const s of springs)springArt(s.x,s.y,s.w,s.kick)
  routeHint()
@@ -1032,7 +1041,9 @@ function draw(){
  }
  if(!(p.shield>0&&Math.floor(clock*12)%2))sprite(hero,p.x,p.y,1,!p.ground?1:Math.abs(p.vx)>5?Math.round(Math.sin(clock*18)):0,p.dir)
  c.restore()
+ c.save();c.translate(pad,0)
  if(enemy.last){const warn=enemy.last.time<0;box(0,0,W,24,ink);c.fillStyle=warn?'#ffcf51':cream;c.font='bold 12px monospace';c.textAlign='center';c.fillText(L(...lastMoves[rival]),W/2,15,W-12);box(0,21,W*(warn?-enemy.last.time/warningTime:1-enemy.last.time/attackTime),3,cast[rival][3])}
+ c.restore()
  score.textContent=practicing?L('Essai ','Practice ')+points+'/3':'♥'.repeat(Math.max(0,p.hp))+' · '+points+' · ★ '+collected+'/12'
  area.textContent=practicing?'':level+'/6 · '+(enemy.seen
   ?guardTitle()+' '+ '◆'.repeat(enemy.hp)
@@ -1065,3 +1076,10 @@ if(!simulation){
  if(contenders||window.arcadeDaily)change.textContent='Arcade'
  requestAnimationFrame(frame)}
 
+
+// Observe the untransformed layout box, including changes from mobile browser bars.
+if(!simulation && typeof ResizeObserver!=='undefined'){
+ new ResizeObserver(([{contentRect:{width,height}}])=>{
+  viewWidth=document.body.classList.contains('gestures')?courseWidth(width,height):W
+ }).observe(stage)
+}
