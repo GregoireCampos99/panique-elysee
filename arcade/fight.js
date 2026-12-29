@@ -41,7 +41,7 @@ const levels=[
  {names:['Normal','Normal'],delay:1,read:.68,damage:1,chain:.38},
  {names:['Difficile','Hard'],delay:.68,read:.92,damage:1.1,chain:.88}
 ]
-let difficulty=1
+let difficulty=0
 try{
  const saved=Number(localStorage.debatLevel)
  if(levels[saved])difficulty=saved

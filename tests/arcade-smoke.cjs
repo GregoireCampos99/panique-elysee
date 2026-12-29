@@ -112,6 +112,8 @@ const {run:f}=context(true)
 f('solo=false;selection.splice(0,2,12,2);startRound(true,true);phase="pause";')
 console.log('super widths',f('superWidths'))
 assert.equal(new Set(f('superWidths')).size,14)
+assert.strictEqual(f("difficulty"),0)
+for(const value of [1,2,0]) assert.strictEqual(f(`$("level").value=${value};$("level").onchange();difficulty`),value)
 function combat(a,b,expr){return f(`selection.splice(0,2,${a},${b});startRound(true,false);intro=0;phase="pause";fighters[0].x=190;fighters[1].x=245;fighters[0].f=1;fighters[1].f=-1;decision=99;${expr}`)}
 // A matching hit earns exactly one prop. A Super never earns a passive bonus.
 const setups=[
@@ -219,9 +221,9 @@ assert(f('series.finished&&series.streak===1'))
 console.log('Tournament advancement, survival recovery and elimination OK')
 // Both languages use the same fresh URLs while retaining parameters.
 const library=fs.readFileSync('arcade/library.js','utf8'),race=fs.readFileSync('race.js','utf8')
-assert(library.includes("fight.html?controls=dock1")&&library.includes("v=57&lang='+L('fr','en')"))
-assert(race.includes("game=course&controls=hold&v=57")&&race.includes("'#final='+ids.join(',')"))
-assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=57'))
+assert(library.includes("fight.html?controls=dock1")&&library.includes("v=58&lang='+L('fr','en')"))
+assert(race.includes("game=course&controls=hold&v=58")&&race.includes("'#final='+ids.join(',')"))
+assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=58'))
 console.log('French and English release links OK')
 
 const {readNovel}=require('../arcade/novel-story.js')
