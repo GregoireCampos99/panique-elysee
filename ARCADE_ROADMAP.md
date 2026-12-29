@@ -153,3 +153,17 @@ Deferred outside this release: Grand Campaign integration and Matignon, 100 jour
 3. Eight-fighter knockout tournament with simulated side matches and survival with 15 HP recovery. Both use single-round bouts.
 4. Two fictional scandals during regular play and optional runoff endorsement deals with visible electoral trade-offs. Seeded challenges retain their original rules.
 5. La Course now has six stages and 12 trophies. The Métro, National Assembly, demonstration and palace follow the tower duel.
+
+## Next step — Give Élysée Arcade its own domain
+
+**Status** Proposed · **Review** Pending
+
+Publish all four games under Élysée Arcade and keep Panique à l’Élysée as the original game’s title. The goal is to keep the personal GitHub username out of player-facing links and previews.
+
+1. Check availability of `elysee-arcade.fr` and `panique-elysee.fr`. Use a dedicated contact email and registration privacy where available.
+2. Remove personal GitHub URLs from `index.html`, `en.html` and `race.js`. Use the new domain for shared games and social preview images.
+3. Stage the games and existing videos on Cloudflare Pages. Automate deployments from `main` with private repository access, or use Direct Upload to keep GitHub disconnected.
+4. Test both languages on desktop and mobile. Verify controls, videos, shared challenges and previews. Warn players before switching domains that browser-local saves and medals will stay on the old origin.
+5. Once the new domain works, disable GitHub Pages, make the repository private and verify a fresh deployment. Check the public site while signed out for remaining personal links.
+
+This reduces public exposure. Existing forks, downloaded copies and previously shared links may still identify the original account.
