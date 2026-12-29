@@ -8,7 +8,8 @@ let save=null
 try{
  const stored=JSON.parse(localStorage.getItem(novelStorage))
  if(Number.isInteger(stored?.candidate)&&novelCast[stored.candidate]&&Array.isArray(stored.path)){
-  while(!readNovel(stored.path,novelCast[stored.candidate],stored.candidate))stored.path.pop()
+  stored.legacy=stored.legacy??true
+  while(!readNovel(stored.path,novelCast[stored.candidate],stored.candidate,stored.legacy))stored.path.pop()
   save=stored
  }
  if(!save){
@@ -16,14 +17,14 @@ try{
   const previous=JSON.parse(previousRoad??localStorage.getItem('arcadeNovel.v2')??localStorage.getItem('arcadeNovel.v1'))
   if(Number.isInteger(previous?.candidate)&&novelCast[previous.candidate]){
    const path=previousRoad&&Array.isArray(previous.path)?previous.path.slice():[]
-   while(!readNovel(path,novelCast[previous.candidate],previous.candidate))path.pop()
-   save={candidate:previous.candidate,path}
+   while(!readNovel(path,novelCast[previous.candidate],previous.candidate,true))path.pop()
+   save={candidate:previous.candidate,path,legacy:true}
   }
  }
 }catch{}
 
 function pickNovel(candidate){
- save={candidate,path:[]}
+ save={candidate,path:[],legacy:false}
  showNovel(true)
 }
 
@@ -194,6 +195,12 @@ function novelEffects(entry){
  tags.className='impact-tags'
  const effects=[[entry.trustChange,L('Confiance','Trust')],[entry.baseChange,L('Soutiens','Support')]]
  if(entry.independent)effects.shift()
+ if(entry.choice.advice){
+  const {ines,paul,signatures}=entry.choice.advice
+  if(ines)effects.push([ines,'Inès'])
+  if(paul)effects.push([paul,'Paul'])
+  if(signatures)effects.push([signatures,L('Parrainages','Endorsements')])
+ }
  for(const [delta,label] of effects){
   const tag=document.createElement('span')
   if(delta)tag.className=delta>0?'up':'down'
@@ -204,6 +211,18 @@ function novelEffects(entry){
 }
 
 function renderCampaignState(state,profile){
+ const staff=findNovel('staff')
+ staff.hidden=!state.team
+ if(state.team){
+  const status=n=>n<0?L('En conflit','Hostile'):n>0?L('Allié','Allied'):L('Neutre','Neutral')
+  staff.replaceChildren(...[['Inès Vidal',L('Presse','Press'),state.team.ines],['Paul Mercier',L('Élus locaux','Local officials'),state.team.paul]].map(([name,role,n])=>{
+   const item=document.createElement('div'),title=document.createElement('strong'),line=document.createElement('span')
+   title.textContent=name
+   line.textContent=role+' · '+status(n)+' ('+(n>0?'+':'')+n+')'
+   item.append(title,line)
+   return item
+  }))
+ }
  const meters=findNovel('meters')
  const scores=[
   ['trust',L('Confiance du candidat','Candidate trust'),L('Objectif ministère','Cabinet target'),state.trust,state.goals.trust],
@@ -230,7 +249,7 @@ function renderCampaignState(state,profile){
     :L(`Soutiens réunis au 1er mars : ${support}. Vous les emportez si vous vous présentez.`,`Support collected by March 1: ${support}. You carry it into your own bid if you run.`)
   impact.append(tally)
  }
- const last=state.history.findLast(entry=>entry.choice?.approach||entry.choice?.id==='duck')
+ const last=state.history.findLast(entry=>entry.choice?.advice||entry.choice?.approach||entry.choice?.id==='duck')
  if(last){
   const title=document.createElement('p'),effect=document.createElement('p')
   title.textContent=L('Dernière décision · ','Latest decision · ')+L(...last.choice.label)
@@ -281,7 +300,7 @@ function renderCampaignState(state,profile){
 }
 
 function renderNovelLog(){
- const entries=readNovel(save.path,novelCast[save.candidate],save.candidate).history.map(entry=>{
+ const entries=readNovel(save.path,novelCast[save.candidate],save.candidate,save.legacy).history.map(entry=>{
   const {id,choice}=entry
   const scene=novelStory[id],item=document.createElement('li')
   const name=document.createElement('strong'),line=document.createElement('div')
@@ -292,7 +311,7 @@ function renderNovelLog(){
    const answer=document.createElement('small')
    answer.textContent=L('Votre choix · ','Your choice · ')+L(...choice.label)
    item.append(answer)
-   if(choice.approach||choice.id==='duck')item.append(novelEffects(entry))
+   if(choice.advice||choice.approach||choice.id==='duck')item.append(novelEffects(entry))
    if(entry.coverage){
     const report=document.createElement('div')
     report.textContent=mediaReport(entry)
@@ -328,7 +347,7 @@ function showNovel(focus=false){
   }
   return
  }
- const profile=novelCast[save.candidate],state=readNovel(save.path,profile,save.candidate)
+ const profile=novelCast[save.candidate],state=readNovel(save.path,profile,save.candidate,save.legacy)
  const {scene,history}=state
  findNovel('campaignDate').textContent=novelDate(state.id,scene)
  findNovel('place').textContent=L(...scene.place)
@@ -338,6 +357,16 @@ function showNovel(focus=false){
  speaker.textContent=novelName(scene)
  findNovel('place').hidden=Boolean(scene.outlet)||findNovel('place').textContent===speaker.textContent
  findNovel('dialogue').textContent=novelText(scene)
+ if(scene.adviser&&state.team){
+  const {ines,paul}=state.team
+  findNovel('dialogue').append(L(' Relations avant votre choix : ',' Standing before your choice: ')+ 'Inès '+ines+' · Paul '+paul)
+ }
+ if(state.team&&!scene.next&&!scene.choices){
+  const {ines,paul}=state.team
+  const press=ines<0?L('Inès prépare un livre. Le titre de travail est votre prénom.','Inès is writing a book. The working title is your first name.'):ines>0?L('Inès vous réserve la première interview du matin.','Inès saves you the first interview of the morning.'):L('Inès rend son badge à l’accueil.','Inès leaves her badge at reception.')
+  const towns=paul<0?L('Paul a changé le code de la permanence.','Paul has changed the campaign office door code.'):paul>0?L('Paul vous a gardé une chaise au prochain dîner des maires.','Paul has saved you a seat at the next mayors’ dinner.'):L('Paul repart avec son carnet rouge.','Paul leaves with his red address book.')
+  findNovel('dialogue').append(document.createElement('br'),document.createElement('br'),press+' '+towns)
+ }
  const outletLine=findNovel('outletLine')
  outletLine.hidden=!scene.outlet
  if(scene.outlet)outletLine.textContent=L('Ligne éditoriale : ','Editorial stance: ')+L(...novelMedia[scene.outlet][1])

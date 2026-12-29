@@ -96,7 +96,14 @@ novelStory.teamLost={...novelStory.backbench,date:[4,24],title:['La campagne s�
 
 novelStory.firstRoundLost={...novelStory.backbench,date:[4,10],title:['Élimination au premier tour','First-round elimination'],text:['La campagne ne figure pas parmi les deux premières. La maire vous appelle avant la fin du dépouillement : le dossier de l’usine existe toujours, même si les affiches vont disparaître.','Your campaign finishes outside the top two. The mayor calls before the count is over: the factory file still exists, even if the posters are coming down.']}
 novelStory.president={...novelStory.president,text:['Les soutiens réunis depuis janvier ont tenu jusqu’au vote. Vous remportez le second tour. Votre premier appel est pour Saint-Agrafe. La maire décroche avant la première sonnerie. « Vous avez toujours mon numéro. J’espère que vous avez gardé le dossier. »','The support you built since January held through the vote. You win the runoff. Your first call is to Saint-Agrafe. The mayor picks up before the first ring. “You still have my number. I hope you kept the file.”']}
-function readNovel(path,profile,candidate=0){
+const adviserStory=typeof module==='undefined'?novelAdvisers:require('./novel-advisers.js')
+Object.assign(novelStory,adviserStory.scenes)
+novelStory.portfolioReserved={...novelStory.portfolio,date:[4,24],text:[
+ 'Paul a gardé votre accord écrit. Il prend l’Industrie. Il reste les Relations avec le Parlement. « Vous vouliez des signatures, dit-il. En voilà huit cent douze, sur autant d’amendements. »',
+ 'Paul kept your written agreement. Industry is his. Parliamentary Relations is still open. “You wanted signatures,” he says. “Here are eight hundred and twelve, each on a different amendment.”'
+],choices:novelStory.portfolio.choices.filter(c=>c.id==='parliament')}
+function readNovel(path,profile,candidate=0,legacy=false){
+ const team=legacy?null:{ines:0,paul:0}
  let id='interview',trust=0,base=0,route=null,marchSupport=null,nomination=null
  const history=[],approval=[35,35,35,35,35,35]
  // Candidate-specific difficulty offsets counteract the differing number
@@ -119,7 +126,7 @@ function readNovel(path,profile,candidate=0){
   const scene=novelStory[id]
   if(scene.next&&step==='continue'){
    history.push({id})
-   id=scene.next
+   id=team?adviserStory.branch(scene.next,team,route):scene.next
    advanceDate()
    continue
   }
@@ -146,6 +153,15 @@ function readNovel(path,profile,candidate=0){
    return change
   })
   const entry={id,choice,trustChange,baseChange,reaction,coverage,factionChanges,independent,callback}
+  if(choice.advice){
+   const {ines,paul,signatures}=choice.advice
+   team.ines+=ines
+   team.paul+=paul
+   const runner=independent?campaign.personal:campaign.team
+   runner.endorsements+=signatures
+   runner.strength=Math.max(.3,runner.strength+.55*(independent?baseChange:trustChange)+.2*baseChange)
+   electionForNovel.syncNovelPolls(campaign,route,nomination)
+  }
   history.push(entry)
   electionForNovel.updateNovelElection(campaign,entry,route,nomination)
   trust+=trustChange
@@ -166,10 +182,11 @@ function readNovel(path,profile,candidate=0){
    const leading=rows[0].id===runner
    const viableBid=leading
    id=route==='minister'?(leading?(trust>=goals.trust?'portfolio':'adviser'):'teamLost'):(viableBid?'president':'backbench')
-  }else id=choice.next
+   if(id==='portfolio'&&history.some(e=>e.choice?.id==='withdraw'))id='portfolioReserved'
+  }else id=team&&!scene.adviser?adviserStory.branch(choice.next,team,route):choice.next
   advanceDate()
  }
- return {id,scene:novelStory[id],history,trust,base,route,marchSupport,approval,goals,campaign,nomination,previousDatePolls}
+ return {id,scene:novelStory[id],history,trust,base,route,marchSupport,approval,goals,campaign,nomination,previousDatePolls,team}
 }
 
 if(typeof module!=='undefined')module.exports={readNovel}

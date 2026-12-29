@@ -134,7 +134,7 @@ console.log('all combat tests OK')
 const library=fs.readFileSync('arcade/library.js','utf8'),race=fs.readFileSync('race.js','utf8')
 assert(library.includes("fight.html?controls=dock1")&&library.includes("v=40&lang='+L('fr','en')"))
 assert(race.includes("game=course&controls=hold&v=40")&&race.includes("'#final='+ids.join(',')"))
-assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=46'))
+assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=47'))
 console.log('French and English release links OK')
 
 const {readNovel}=require('../arcade/novel-story.js')
@@ -172,7 +172,7 @@ for(const [key,profile] of Object.entries(novelCast)){
     assert(Number.isFinite(state.marchSupport))
     const runner=route==='president'?state.campaign.personal:state.campaign.team
     assert.equal(state.nomination,runner.endorsements>=500)
-    assert(path.length>=30&&path.length<=45,'Full campaign length')
+    assert(path.length>=30&&path.length<=49,'Full campaign length')
     if(state.campaign.runoff){
      assert.equal(state.campaign.runoff.finalists.length,2)
      const winners=['industry','parliament','president','adviser']
@@ -195,6 +195,7 @@ for(const [key,profile] of Object.entries(novelCast)){
     assert.equal(next.campaign.team.strength,state.campaign.team.strength)
     assert.equal(next.marchSupport,state.base)
    }else if(id==='portfolio')path.push(cabinet)
+   else if(id==='portfolioReserved')path.push('parliament')
    else if(scene.next)path.push('continue')
    else{
     // Compare both parts of an interview when selecting a media invitation.

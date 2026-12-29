@@ -73,3 +73,6 @@ h1{margin:0;font-size:clamp(26px,6vw,43px);line-height:1.15}
 .poll-faction-grid :nth-child(4n+1){text-align:left}
 .poll-demographics{display:grid;grid-template-columns:1fr 1fr;gap:5px;border-top:1px solid var(--edge);margin-top:8px;padding-top:8px}
 .poll-round-label{margin:0 0 6px;color:#cccce2;font-weight:700}
+#staff:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:14px}
+#staff div{border-left:2px solid #9297ce;padding-left:10px}
+#staff span{display:block;font-size:13px;color:#cccce2;margin-top:3px}

@@ -27,7 +27,7 @@ const document={getElementById:getNode,createElement:tag=>new Node(tag),addEvent
 const stored=new Map(),localStorage={getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)}
 const ctx=vm.createContext({console,document,localStorage,Intl,Date,Math,locale:()=>vm.runInContext('translateGame()',ctx),L:(a,b)=>ctx.english?b:a,english:true})
 const run=code=>vm.runInContext(code,ctx)
-for(const file of ['engine.js','arcade/novel-cast.js','arcade/novel-media.js','arcade/novel-road.js','arcade/novel-election.js','arcade/novel-story.js','arcade/novel.js'])vm.runInContext(fs.readFileSync(file,'utf8'),ctx,{filename:file})
+for(const file of ['engine.js','arcade/novel-cast.js','arcade/novel-media.js','arcade/novel-road.js','arcade/novel-election.js','arcade/novel-advisers.js','arcade/novel-story.js','arcade/novel.js'])vm.runInContext(fs.readFileSync(file,'utf8'),ctx,{filename:file})
 for(const [route,english] of [['minister',true],['president',false]]){
  ctx.english=english
  run('pickNovel(0);translateGame()')
@@ -53,7 +53,7 @@ for(const [route,english] of [['minister',true],['president',false]]){
  assert(tip.hidden)
  // Play a complete campaign, including media choices and the March route split.
  let steps=0,seenRunoff=false
- while(steps++<48){
+ while(steps++<52){
   const state=run('readNovel(save.path,novelCast[save.candidate],save.candidate)')
   if(!state.scene.next&&!state.scene.choices)break
   ctx.testRoute=route
@@ -76,7 +76,7 @@ for(const [route,english] of [['minister',true],['president',false]]){
    assert.equal(eliminated.children[1].children[0].className,'poll-round-label')
   }
  }
- assert(steps<48&&seenRunoff)
+ assert(steps<52&&seenRunoff)
  const end=run('readNovel(save.path,novelCast[save.candidate],save.candidate)').id
  assert(['industry','parliament','president'].includes(end))
  assert.equal(JSON.parse(stored.get('arcadeNovel.v4')).path.length,run('save.path.length'))
