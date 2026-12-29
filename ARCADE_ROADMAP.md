@@ -1,0 +1,147 @@
+# République Arcade — Game lineup assessment and roadmap
+
+29 December 2026 · [Reviewed revision](https://github.com/GregoireCampos99/panique-elysee/tree/1f0da0a2df352364dfb4e956760fbf6ee41c085d)
+
+This assessment draws on the source code and Le Poste campaign simulations. It does not include a fresh visual playthrough. The scores reflect subjective potential. The roadmap lists proposals, and the effort estimates are relative.
+
+**Recommendation** — Give players more reasons to return to the four existing games before building a fifth. Start with the decisions in Le Poste, then connect the arcade through shared achievements and an optional Grand Campaign. Keep every game independently playable.
+
+## 1. Lineup at a glance
+
+| Game | Strength | Main opportunity | Potential |
+| --- | --- | --- | --- |
+| Panique à l’Élysée ! | Strategic depth | More varied campaigns | 9/10 |
+| La Course à l’Élysée ! | Accessible platforming | More varied levels | 8/10 |
+| Débat K.-O. ! | Personality and humour | Long-term progression | 9/10 |
+| Le Poste | Narrative immersion | Less predictable winning strategies | 9/10 |
+
+## 2. Panique à l’Élysée !
+
+Keep the election simulator as the flagship. Make the same candidate face different strategic problems across successive campaigns.
+
+- **Televised debate.** Expand the pre-election debate so players choose whom to challenge, which topics to raise and when to defend themselves. Give opponents a chance to respond.
+- **Political scandals.** Introduce investigations, embarrassing interviews, revelations and internal party disputes. Let the player's handling of a scandal shape its consequences.
+- **Campaign finances.** Divide a limited budget between advertising, rallies, investigations and staff.
+- **Dynamic alliances.** Negotiate endorsements in exchange for ministries or policy concessions. Carry those commitments into later decisions.
+- **Opponent strategy.** Have rivals target their closest competitors, defend their electoral bases and react to the player's decisions.
+- **Regional map.** Show voting intentions and strongholds across France. Let players see where their campaign gained or lost ground.
+- **Historical scenarios.** Explore alternative outcomes for the elections of 1981, 1995, 2002, 2012 and 2017.
+
+## 3. La Course à l’Élysée !
+
+Expand the current two-level route into a six-level platformer. Retain the pixel art and reserve neon arrows for genuinely ambiguous junctions.
+
+| Level | Setting | Main mechanics |
+| --- | --- | --- |
+| 1 | Parisian rooftops | Introductory jumps and enemies |
+| 2 | Paris at night | Wall jumps, trampolines and vertical climbs |
+| 3 | Paris Métro | Moving trains, closing doors and electrical hazards |
+| 4 | Assemblée nationale | Collapsing benches, flying documents and security guards |
+| 5 | Demonstrations | Barricades, smoke and moving crowds |
+| 6 | Élysée Palace | A multi-stage final boss |
+
+Give each character a distinctive movement ability. Hide alternate routes and collectible campaign scandals throughout the levels. Add a speedrun mode with personal bests and ghost runs, plus optional challenges such as finishing without taking damage. Tailor each boss's arena and attack patterns to the encounter.
+
+## 4. Débat K.-O. !
+
+Build on the game's humour and short matches with formats that reward replay.
+
+| Mode | Format |
+| --- | --- |
+| Tournament | Eight or sixteen candidates in a knockout bracket |
+| Survival | Consecutive opponents with limited health recovery |
+| Coalition | Two-character teams with mid-fight substitutions |
+| Daily challenge | A shared matchup with special rules |
+| Rivalries | Pair-specific dialogue and match conditions |
+
+Start Rivalries with Hollande versus Sarkozy, Macron versus Mélenchon, Le Pen versus Zemmour, Chirac versus Balladur and Villepin versus Sarkozy.
+
+Further differentiate fighting styles with counters and perfect blocks. Add destructible stage elements, character-specific victory lines and unlockable costumes. Show damage, accuracy, combos and special attacks in the post-fight report.
+
+## 5. Le Poste
+
+### What the simulations revealed
+
+The [balance test](tests/novel-balance.cjs) covered 2,340 campaigns across 18 playable characters. Run it from the repository root with `node tests/novel-balance.cjs 60`.
+
+| Simulated strategy | Cabinet appointment | Presidential victory |
+| --- | ---: | ---: |
+| Random choices | 382/1,080 (35.4%) | 144/1,080 (13.3%) |
+| Maximize trust or personal support | 18/18 (100%) | 18/18 (100%) |
+| Adaptive strategy with occasional random choices | 72/72 (100%) | 72/72 (100%) |
+
+Random outcomes fall within the proposed ranges of 25–40% for a cabinet post and 10–20% for the presidency. Both scripted strategies won every tested campaign. The scripts can inspect the immediate effects of choices, so these figures cannot predict human win rates. They do suggest that maximizing one score works too reliably.
+
+**First design priority** — Make the best choice depend on previous commitments, personal relationships and the player's intended career. For example, a popular adviser could attract endorsements for an independent bid while making a suspicious candidate reluctant to offer a ministry. Give players enough dialogue cues to anticipate that risk.
+
+### Character and story changes
+
+- **Hidden traits.** Let players gradually discover each candidate's loyalty, ambition, temperament, integrity, paranoia and sensitivity to media pressure.
+- **Competing advisers.** Add two or three fictional colleagues per campaign. They can compete for a ministry, leak information, claim credit, offer secret alliances or betray the player before an election.
+- **Relationships.** Track ties with the candidate, journalists, mayors, trade unions, business leaders, other parties and campaign colleagues. Use them to unlock dialogue options and change later events.
+- **Delayed consequences.** Bring January commitments back during April interviews. Let players explain a reversal, honour a costly promise or lose credibility.
+- **More endings.** Aim for 15–20 outcomes. Possibilities include president, prime minister, finance minister, interior minister, justice minister, government spokesperson, presidential adviser, opposition leader, betrayal by the candidate, dismissal after a scandal, forced resignation, retirement or becoming the subject of an investigative bestseller.
+
+### Presentation and polling
+
+Break up longer passages with fictional newspaper front pages, television interviews, incoming phone messages, confidential documents and illustrated locations. Reveal election-night results progressively. Add a historical polling chart and a date selector so players can revisit earlier leaderboards and compare trajectories.
+
+### How to judge the next balance pass
+
+Repeat the seeded simulations by character and route. Track ballot qualification, runoff qualification and final outcomes separately. Check whether a strategy that reacts to relationships and past promises outperforms a strategy that always maximizes one score. Follow with human playtests to see whether players understand why they won or lost.
+
+## 6. Grand Campaign
+
+The existing campaign connects the election simulator to a choice of arcade finales. Add Le Poste as an optional opening chapter.
+
+1. **Le Poste** — Build a political career and decide whose candidacy to back.
+2. **Panique à l’Élysée !** — Contest the election and reach the runoff.
+3. **La Course à l’Élysée ! or Débat K.-O. !** — Reach the palace or defeat the opposing finalist.
+4. **Presidency** — Show a summary of the decisions and achievements that shaped the run.
+
+| Earlier achievement or setback | Possible effect in the next game |
+| --- | --- |
+| Strong relationships with mayors | Additional endorsements |
+| High media popularity | A modest opening polling boost |
+| First place in the election | A small advantage in the arcade finale |
+| Successful political alliance | Assistance during a boss encounter |
+| Major scandal | An additional campaign obstacle |
+
+Keep benefits modest so the finale remains competitive. Preserve standalone play and let players resume between chapters.
+
+## 7. République Arcade homepage and progression
+
+- Use a two-by-two desktop grid. The current three-column layout leaves Le Poste alone on the second row.
+- Create a player profile with victories, favourite candidates and personal records.
+- Award medals for achievements across the four games.
+- Add a candidate encyclopedia with biographies, abilities, statistics and unlocked content.
+- Offer shared daily challenges and score comparisons using optional pseudonyms.
+- Provide multiple save slots and explicit restart controls.
+- Check portrait and landscape layouts on phones and tablets, including touch access to information shown on hover.
+
+## 8. Fifth-game concept — Matignon, 100 jours
+
+A management simulator covering the first 100 days after winning the presidency. Each reform creates winners and losers. Players negotiate compromises, reshuffle the government, consider dissolving Parliament and face possible motions of no confidence.
+
+| Indicator | Player objective |
+| --- | --- |
+| Popularity | Maintain public support |
+| Public finances | Control the deficit |
+| Parliament | Secure legislative majorities |
+| Social stability | Manage demonstrations and strikes |
+| International relations | Handle diplomatic crises |
+| Government cohesion | Prevent resignations and betrayals |
+
+This could extend the Grand Campaign from an adviser's first assignment through the first months in government.
+
+## 9. Recommended development order
+
+| Priority | Enhancement | Effort | Expected impact |
+| ---: | --- | --- | --- |
+| 1 | Le Poste branching storylines and rival advisers | High | Very high |
+| 2 | Arcade homepage redesign and shared achievements | Medium | Very high |
+| 3 | Débat K.-O. tournament and survival modes | Medium | High |
+| 4 | Panique à l’Élysée scandals and dynamic alliances | Medium | High |
+| 5 | Four additional platforming levels | High | High |
+| 6 | Grand Campaign integration | High | Very high |
+| 7 | Matignon, 100 jours | Very high | Very high |
