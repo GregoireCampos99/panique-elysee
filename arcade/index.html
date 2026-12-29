@@ -8,7 +8,7 @@
 <style>
 .novel-cover{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));aspect-ratio:2.65;overflow:hidden}
 .novel-cover img{width:100%;height:100%;min-height:0;object-fit:cover;object-position:center 26%}
-@media(max-width:600px){.novel-cover{height:100%;grid-template-columns:1fr}.novel-cover img:not(:first-child){display:none}}
+@media(max-width:600px){.novel-cover{position:relative;width:100%;height:100%;aspect-ratio:auto;grid-template-columns:minmax(0,1fr)}.novel-cover img{position:absolute;inset:0}.novel-cover img:not(:first-child){display:none}}
 #awards{background:#20213b;padding:16px;border-radius:12px;margin:20px 0;border:1px solid var(--edge)}
 #awards summary{cursor:pointer;color:var(--gold);font-weight:bold}
 #medals{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-top:14px}
