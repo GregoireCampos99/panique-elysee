@@ -2,6 +2,14 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  const homepage = new URL(location.href)
+  if (window === window.top && homepage.hostname === 'elyseesarcade.com' && homepage.pathname === '/' &&
+      !homepage.searchParams.has('campaign') && !homepage.searchParams.has('v') && !/^#r[12]-/.test(homepage.hash)) {
+    homepage.pathname = '/arcade/'
+    location.replace(homepage.href)
+  }
+</script>
 <meta name="game-url" content="https://gregoirecampos99.github.io/panique-elysee/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Panique à l’Élysée ! · Pouvez-vous faire mieux ?">
