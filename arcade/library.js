@@ -8,18 +8,22 @@ const games=[
  {id:'panique',title:'Panique à l’Élysée !',genre:'Simulation',description:['Menez votre candidat au second tour.','Lead your candidate to the runoff.']},
  {id:'course',title:'La Course à l’Élysée !',genre:'Platformer',description:['Rebondissez de toit en toit jusqu’au palais.','Bounce from rooftop to rooftop up to the palace.']},
  {id:'fight',title:'Débat K.-O. !',genre:'Fighting',description:['Sortez du cauchemar ou défiez un ami.','Escape a nightmare or challenge a friend.']},
- {id:'novel',title:'Le Poste',genre:'Visual novel',description:['Rejoignez une campagne et visez un ministère ou la présidence.','Join a campaign and aim for the cabinet or the presidency.']}
+ {id:'novel',title:'Le Poste',genre:'Visual novel',description:['Rejoignez une campagne et visez un ministère ou la présidence.','Join a campaign and aim for the cabinet or the presidency.']},
+ {id:'sweep',titles:['À la conquête de la carte','Sweep the Map'],genre:'Strategy',url:'ballot.html?game=sweep&v=62',description:['Un budget, deux tours : remportez la majorité des points électoraux.','One budget, two rounds. Win a majority of electoral points.']},
+ {id:'trivia',titles:['Quiz des élections','Election Trivia'],genre:'Trivia',url:'ballot.html?game=trivia&v=62',description:['Trois vies pour répondre au plus de questions possible.','Three lives. Answer as many election questions as you can.']}
 ]
 function renderCards(){
  const batch=document.createDocumentFragment()
  for(const game of games){
   if(filter.value&&filter.value!==game.genre)continue
-  const {title,description,genre,id}=game
+  const {description,genre,id}=game
+  const title=game.titles?L(...game.titles):game.title
+  const launch=game.url??(id==='novel'?'novel.html?v=61':(id==='fight'?'fight.html?controls=dock1':'play.html?game='+id+'&controls=jump1')+'&v=61')
   const card=document.createElement('article')
   card.innerHTML='<a><canvas></canvas></a><div class="copy"><small></small><h3></h3><p></p><div class="line"><a class="btn gold"></a></div></div>'
   const [cover,play]=card.querySelectorAll('a')
   for(const link of [cover,play]){
-   link.href=id==='novel'?'novel.html?v=61&lang='+L('fr','en'):(id==='fight'?'fight.html?controls=dock1':'play.html?game='+id+'&controls=jump1')+'&v=61&lang='+L('fr','en')
+   link.href=launch+'&lang='+L('fr','en')
    link.setAttribute('aria-label',L('Jouer à ','Play ')+title)
 
   }
@@ -43,6 +47,24 @@ function renderCards(){
    sprite(4,69,98,3.4);sprite(8,216,98,2.65,1,-1)
    c.font='italic 1000 37px Arial';c.fillStyle=ink;c.fillText('VS',116,72);c.fillStyle=cream;c.fillText('VS',116,68)
   }else if(id==='panique')paris(pic,true)
+  else if(id==='sweep'||id==='trivia'){
+   use(pic,288,108)
+   box(0,0,288,108,'#171b34')
+   for(let x=0;x<288;x+=12)box(x,0,1,108,'#2d3050')
+   for(let y=0;y<108;y+=12)box(0,y,288,1,'#2d3050')
+   if(id==='sweep'){
+    const tiles=[[3,0],[2,1],[3,1],[4,1],[0,2],[1,2],[2,2],[3,2],[4,2],[1,3],[2,3],[3,3],[2,4],[3,4],[5,4]]
+    tiles.forEach(([x,y],i)=>box(61+x*27,9+y*19,23,15,i%3?'#45ad99':'#da6287'))
+    box(61+3*27,9+2*19,23,15,'#ffcb55')
+   }else{
+    for(let i=0;i<3;i++){
+     const x=76+i*58,y=43
+     box(x+3,y-8,14,9,'#ff688d');box(x+23,y-8,14,9,'#ff688d')
+     box(x,y,40,12,'#ff688d');box(x+5,y+12,30,6,'#ff688d')
+     box(x+11,y+18,18,6,'#ff688d');box(x+17,y+24,6,5,'#ff688d')
+    }
+   }
+  }
   else if(id==='novel'){
    const portraits=document.createElement('div')
    portraits.className='novel-cover'
@@ -131,6 +153,8 @@ function translateLibrary(){
  filter.options[2].textContent=L('Plateforme','Platformer')
  filter.options[3].textContent=L('Combat','Fighting')
  filter.options[4].textContent=L('Roman visuel','Visual novel')
+ filter.options[5].textContent=L('Stratégie','Strategy')
+ filter.options[6].textContent=L('Quiz','Trivia')
  renderCards()
  if(trailerGame){trailerDialog.querySelector('.closeTrailer').textContent=L('Fermer','Close');trailerDialog.querySelector('.trailerNote').textContent=L('Aperçu du jeu · sans son','Game preview · French · no audio')}
 }
