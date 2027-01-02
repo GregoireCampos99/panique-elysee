@@ -42,7 +42,7 @@ function regionalProfile(shares,national,format){
   return {name,value:regionSum(mass.map((x,i)=>x*shares[i]))/regionSum(mass)}
  }).sort((a,b)=>b.value-a.value)
  const delta=new Intl.NumberFormat(L('fr-FR','en-GB'),{maximumFractionDigits:1,signDisplay:'exceptZero'})
- const line=({name,value})=>`<div class="geo-line"><span>${name}</span><b>${format(value)}</b><span>${delta.format(value-national)} pt</span></div>`
+ const line=({name,value})=>`<div class="geo-line" style="--region-share:${value}%"><span>${name}</span><b>${format(value)}</b><span>${delta.format(value-national)} pt</span></div>`
  const highlights=rows[0].value-rows[17].value<1e-8
   ?L('Score identique partout','Same share in every region')
   :`<div><strong>${L('Bastions','Strongholds')}</strong>${rows.slice(0,3).map(line).join('')}</div>

@@ -16,10 +16,10 @@ else{
  const draw=dailyDraw(params.get('daily')||'')
  const script=document.currentScript
  const current=Number(script.dataset.game)
- const title=d=>L(['Gagner la présidentielle','Terminer les six niveaux','Gagner le duel en mode normal','Remporter la présidence en solo'],['Win the election','Clear all six stages','Win the duel on Normal','Win the presidency independently'])[d.game]
+ const title=d=>L(['Gagner la présidentielle','Terminer les quatre niveaux','Gagner le duel en mode normal','Remporter la présidence en solo'],['Win the election','Clear all four stages','Win the duel on Normal','Win the presidency independently'])[d.game]
  function link(d){
   const url=new URL(['../index.html','play.html?game=course&controls=jump1','fight.html?controls=dock1','novel.html'][d.game],script.src)
-  url.searchParams.set('daily',d.date);url.searchParams.set('lang',L('fr','en'));url.searchParams.set('v','61')
+  url.searchParams.set('daily',d.date);url.searchParams.set('lang',L('fr','en'));url.searchParams.set('v',d.game<2?'74':'61')
   return url.href
  }
  window.showDaily=()=>{

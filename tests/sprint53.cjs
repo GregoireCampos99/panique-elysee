@@ -47,6 +47,7 @@ for(let offset=0;offset<4;offset++){
  nodes[0].children[1].onclick({stopPropagation(){}})
  const url=new URL(copied.split('\n').pop())
  assert.equal(url.searchParams.get('daily'),date)
+ assert.equal(url.searchParams.get('v'),game<2?'74':'61')
  assert.equal(url.pathname,'/repo/'+['index.html','arcade/play.html','arcade/fight.html','arcade/novel.html'][game])
 }
 console.log('All four result copy actions and seeded replays OK')

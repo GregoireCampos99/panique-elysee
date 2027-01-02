@@ -18,7 +18,7 @@ function context(fight){
   for(const name of ['nightmare.js','fight-story.js','fight-combos.js','fight-moves.js','fight-fx.js','fight-launchers.js','fight-hud.js','finishers.js'])load(name)
   load('fight.js',s=>s.split('const gestures=touchControls')[0])
  }else{
-  load('course-prizes.js');load('lieutenants.js');load('game.js',s=>s.split('const gestures=!simulation')[0])
+  load('course-prizes.js');load('game.js',s=>s.split('const gestures=!simulation')[0])
  }
  return {ctx,run,paint}
 }
@@ -87,33 +87,33 @@ for (const hero of [0,1,2,3,6,8]){
 g(`enemy.seen=true;enemy.shield=0;enemy.v=0;p.x=enemy.x;p.y=arenaFloor-41;p.vy=200;p.vx=0;p.ground=false;keys={};tick(1/120)`)
 assert(g('enemy.hp===3'))
 console.log('spring, wall climb, elevated boss entry and stomp OK')
-for(let stage=3;stage<=6;stage++){
+assert(g('courseLevels===4&&coursePrizes===8&&rival===0'))
+for(let stage=1;stage<=4;stage++){
  g(`level=${stage};buildRoute();resetTest(1,25,floor);buildRoute();draw()`)
- assert(g('prizes.length===2&&flags.length===2&&blocks.at(-1)[0]===arena'))
- if(stage===3)assert(g('ferries.length===2&&traps.every(t=>t.type===2)'))
- if(stage===4){
-  assert(g('blocks.filter(b=>b.bench).length===4'))
-  g('p.x=148;p.y=148;tick(1/120);clock+=.8;tick(1/120)')
-  assert(g('!p.ground&&p.y>148'))
+ assert(g('prizes.length===2&&flags.length>=2&&blocks.some(block=>block[0]===arena)'),`Stage ${stage} route and collectibles`)
+ if(stage===3)assert(g('traps.length===4&&mobs.length===2&&guardTitle().includes("sérénité")'))
+ if(stage===4)assert(g('springs.length===2&&guardTitle()==="Emmanuel Macron"'))
+ g('p.x=arena+10;p.y=arenaEntry;p.vy=0;p.ground=true;tick(1/120)')
+ const hp=[0,3,4,4,5][stage]
+ assert(g('enemy.seen&&enemy.hp==='+hp+'&&level==='+stage))
+ g('active=true;enemy.timer=1;updateCourseBoss(enemy,1/120)')
+ if(stage===1)assert(g('enemy.y<arenaFloor&&enemy.v!==0'))
+ if(stage===2)assert(g('enemy.v===0&&enemy.y===arenaFloor'))
+ if(stage===3)assert(g('enemy.v<0'))
+ g('enemy.timer=0;updateCourseBoss(enemy,1/120);draw()')
+ if(stage===4)assert(g('enemy.dash>0'))
+ else assert(g('shots.some(s=>s.guard===level)'))
+ for(let hit=0;hit<hp;hit++){
+  g('shots=[];enemy.last=null;enemy.dash=0;enemy.shield=0;enemy.timer=3;p.x=enemy.x;p.y=enemy.y-enemy.height-1;p.vy=200;p.vx=0;p.ground=false;tick(1/120)')
+  assert.equal(g('enemy.hp'),hp-hit-1)
+  if(stage===4&&(hit===1||hit===3))assert.equal(g('enemy.last.pattern'),hit===1?0:1)
  }
- if(stage===5)assert(g('traps.length===4&&mobs.length===2'))
- if(stage<6){
-  g('p.x=arena+10;p.y=arenaFloor;p.vy=0;p.ground=true;tick(1/120)')
-  assert(g('enemy.seen&&enemy.hp===4&&level==='+stage))
-  g('active=true;enemy.timer=0;tick(1/120);draw()')
-  assert(g('shots.length>0'))
-  for(let hit=0;hit<4;hit++){
-   g('shots=[];enemy.v=0;enemy.shield=0;p.x=enemy.x+24;p.y=arenaFloor-41;p.vy=200;p.vx=0;p.ground=false;tick(1/120)')
-   assert.equal(g('enemy.hp'),3-hit)
-  }
+ if(stage<4){
   g('enemy.hit=0;tick(1/120)')
   assert.equal(g('level'),stage+1)
- }else{
-  g('resetTest(1,arena+10,arenaFloor);tick(1/120);active=true;enemy.hp=4;enemy.v=0;p.x=enemy.x;p.y=arenaFloor-41;p.vy=200;p.ground=false;tick(1/120)')
-  assert(g('enemy.hp===3&&enemy.last&&enemy.maxHp===5'))
- }
+ }else g('enemy.hit=0;tick(1/120);if(active)throw Error("Four-stage run did not finish")')
 }
-console.log('Metro, Assembly, demonstration, palace transitions and special attack OK')
+console.log('Four routes, distinct guard movement, LBD projectile and Macron’s two special attacks OK')
 const {run:f}=context(true)
 for(const [w,h] of [[1954,540],[844,390],[1024,768],[667,375],[0,0]])assert.equal(f(`arenaWidth(${w},${h})`),h?Math.max(480,Math.round(232*w/h)):480)
 f('solo=false;selection.splice(0,2,12,2);startRound(true,true);phase="pause";')
@@ -228,10 +228,14 @@ assert(f('series.finished&&series.streak===1'))
 console.log('Tournament advancement, survival recovery and elimination OK')
 // Both languages use the same fresh URLs while retaining parameters.
 const library=fs.readFileSync('arcade/library.js','utf8'),race=fs.readFileSync('race.js','utf8')
-assert(library.includes("fight.html?controls=dock1")&&library.includes("v=61&lang='+L('fr','en')"))
-assert(race.includes("game=course&controls=hold&v=61")&&race.includes("'#final='+ids.join(',')"))
+assert(library.includes('fight.html?controls=dock1')&&library.includes("launch+'&lang='+L('fr','en')"))
+assert(library.includes('play.html?game=panique&controls=jump1&v=74'))
+assert(library.includes('play.html?game=panique&campaign=1&v=74'))
+assert(library.includes('play.html?game=course&controls=jump1&v=74'))
+assert(race.includes("game=course&controls=hold&v=74")&&race.includes("'#final='+ids.join(',')"))
 assert(library.includes('ballot.html?game=sweep&v=62')&&library.includes('ballot.html?game=trivia&v=62'))
-assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=62'))
+assert(library.includes('career.html?v=75'))
+assert(fs.readFileSync('arcade/index.html','utf8').includes('library.js?v=75'))
 console.log('French and English release links OK')
 
 const {readNovel}=require('../arcade/novel-story.js')

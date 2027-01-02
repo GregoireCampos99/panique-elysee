@@ -28,7 +28,10 @@ function profile(i,previewOnly=false){
  const groups=breakdown()
  const geo=regionalProfile(state.votes[i].map((v,f)=>100*v/weights[f]),score(i),pct)
  const factionsPanel=`<div class="profile"><b>Faction</b><b>Vote</b><b>Appr.</b><b>${L("Haine","Hatred")}</b>${textFactions().map((name,f)=>`<span>${name}</span><b>${pct(100*state.votes[i][f]/weights[f])}</b><b class="green">${Math.round(state.ratings[i][f][0])}</b><b class="red">${Math.round(state.ratings[i][f][1])}</b>`).join('')}</div>`
- const demoPanel=`<div class="demographics">${textGroups().map((name,g)=>`<small>${name}<br><b>${pct(groups.share(i,g))}</b></small>`).join('')}</div>`
+ const demoPanel=`<div class="demographics">${textGroups().map((name,g)=>{
+  const value=groups.share(i,g)
+  return `<small>${name}<br><b>${pct(value)}</b><span class="vote-chart-track demo-meter" aria-hidden="true"><span style="--share:${value}%"></span></span></small>`
+ }).join('')}</div>`
  const title=`<h3>${names[i]} · ${pct(score(i))}</h3>`
  if(previewOnly)return title+factionsPanel+demoPanel+geo.highlights+ability(i)
  return title+`<div class="voter-tabs" data-view="0"><div class="profile-switch">${profileSwitch()}</div>${factionsPanel}${demoPanel}${geo.highlights}${geo.table}</div>`+ability(i)
@@ -46,8 +49,21 @@ function polls(){
  <button class="link" data-do="matrix">${L("Détail par sexe, âge et faction →","View gender, age and faction breakdown →")}</button></aside>`
 }
 function matrix(){
+ return `<label for="matrix-audience">${L('Électorat','Voters')}</label>
+ <select id="matrix-audience"><option value="0">${L('France entière','Nationwide')}</option>
+ ${[...textGroups(),...textFactions()].map((name,index)=>`<option value="${index+1}">${name}</option>`).join('')}</select>
+ <div id="matrix-chart" class="vote-chart">${matrixBars(0)}</div>`
+}
+function matrixBars(audience){
  const groups=breakdown()
- return `<div class="scroll"><table><thead><tr><th>${L("Candidat","Candidate")}</th><th>France</th>${[...textGroups(),...textFactions()].map(f=>'<th>'+f+'</th>').join('')}</tr></thead><tbody>${ranking(state.votes).map(({id})=>`<tr><th>${names[id]}</th><td>${pct(score(id))}</td>${textGroups().map((_,g)=>`<td>${pct(groups.share(id,g))}</td>`).join('')}${textFactions().map((_,f)=>`<td>${pct(100*state.votes[id][f]/weights[f])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+ const groupCount=textGroups().length
+ const rows=ranking(state.votes).map(({id})=>{
+  const faction=audience-groupCount-1
+  const value=audience===0?score(id):faction<0?groups.share(id,audience-1):100*state.votes[id][faction]/weights[faction]
+  return {id,value}
+ }).sort((a,b)=>b.value-a.value)
+ return rows.map(({id,value})=>`<div class="vote-chart-row"><div class="vote-chart-line"><span>${names[id]}</span><b>${pct(value)}</b></div>
+ <div class="vote-chart-track" aria-hidden="true"><span style="--share:${value}%"></span></div></div>`).join('')
 }
 const marathon=new URLSearchParams(location.search).has('campaign')
 function finalRound(){
@@ -57,13 +73,13 @@ function finalRound(){
  <div class="duel">${[player(),other].map(i=>`<div>${photo(i)}<b>${names[i]}</b><strong>${pct(score(i))}</strong></div>`).join('')}</div>
  ${regionResults()}
  <h2>${L('Comment entrer à l’Élysée ?','How will you take the Élysée?')}</h2>
- <div class="actions"><button class="primary" data-do="sneak">La Course →<small>${L('Sautez de toit en toit','Jump from rooftop to rooftop')}</small></button>
+ <div class="actions"><button class="primary" data-do="sneak">La Course →<small>${L('Quatre niveaux jusqu’au duel contre Macron','Four stages to a showdown with Macron')}</small></button>
  <button class="primary" data-do="fight">Débat K.-O. →<small>${L('Affrontez votre rival en duel','Fight your rival one-on-one')}</small></button></div>`
 }
 function launchFinal(fight){
  if(!marathon||state.phase!=='between'||!qualified())return
  const ids=[player(),state.finalists.find(i=>i!==player())]
- window.top.location.href=new URL('arcade/',location.href).href+(fight?'fight.html?controls=dock1&v=61':'play.html?game=course&controls=hold&v=61')+'&lang='+L('fr','en')+'#final='+ids.join(',')
+ window.top.location.href=new URL('arcade/',location.href).href+(fight?'fight.html?controls=dock1&v=61':'play.html?game=course&controls=hold&v=74')+'&lang='+L('fr','en')+'#final='+ids.join(',')
 }
 function roster(){
  return `<section class="roster"><div class="label">${L('Présidentielle 2027 · 27 candidats','2027 election · 27 candidates')}</div>
@@ -131,7 +147,8 @@ function riskControls(){
 }
 function impactValue(value,diff,invert){
  const good=invert?diff<0:diff>0
- return `<span class="number">${Math.round(value)} <b class="${diff===0?'flat':good?'positive':'negative'}">${diff?symbol(diff>0?'up':'down')+Math.abs(diff):'—'}</b></span>`
+ return `<span class="impact-meter vote-chart"><span class="number">${Math.round(value)} <b class="${diff===0?'flat':good?'positive':'negative'}">${diff?symbol(diff>0?'up':'down')+Math.abs(diff):'—'}</b></span>
+ <span class="vote-chart-track" aria-hidden="true"><span class="${invert?'rival':''}" style="--share:${value}%"></span></span></span>`
 }
 function preview(i){
  if(expert)return ''
@@ -316,33 +333,48 @@ function runoff(){
  ${done?resultCard(scoreSheet(state,r,seed,expert))+feedbackForm():''}
  ${regionResults(r)}
  ${groupResults(r,a,b)}
- <h2>${L("Reports de voix","Vote transfers")}</h2><p class="note">${L("La colonne « 1er tour » donne le score national du candidat. Les trois dernières colonnes répartissent ses électeurs entre les deux finalistes et l’abstention.","Round 1 shows each candidate’s national share. The last three columns show how their voters split between the two finalists and abstention.")}</p>
- <div class="scroll"><table><thead><tr><th>${L("Candidat","Candidate")}</th><th>${L("1er tour","Round 1")}</th><th>${L("Consigne","Endorsement")}</th><th>${names[a]}</th><th>${names[b]}</th><th>Abst.</th></tr></thead><tbody>
- ${ranking(state.votes).map(({id})=>transferRow(names[id],r.flows[id],`<td><b>${pct(score(id))}</b></td><td>${[a,b].includes(id)?L("Finaliste","Finalist"):names[state.endorsements[id]]||L("Libre","No endorsement")}</td>`)).join('')}</tbody></table></div>${previous()}`
+ <h2>${L("Reports de voix","Vote transfers")}</h2><p class="note">${L("Chaque barre répartit les électeurs d’un candidat entre les finalistes et l’abstention.","Each bar shows how a candidate’s voters split between the finalists and abstention.")}</p>
+ <div class="vote-chart">${transferLegend([a,b])}
+ ${ranking(state.votes).map(({id})=>transferRow(names[id],r.flows[id],[a,b],
+  `${L('1er tour','Round 1')} · ${pct(score(id))} · ${[a,b].includes(id)?L('Finaliste','Finalist'):L('Consigne','Endorsement')+' · '+(names[state.endorsements[id]]||L('Libre','None'))}`)).join('')}</div>${previous()}`
 }
 function regionResults(r){
  const rows=regionalVotes(state.votes,r)
  const runoffLabel=state.phase==='done'?L('Second tour','Runoff'):L('Projection','Projection')
  return `<details><summary>${L('Vote par région · 18 régions','Regional vote · 18 regions')}</summary>
  <p class="note">${L('Simulation fictive selon les factions. Sélectionnez une région dans le classement pour voir tous les scores du premier tour.','Fictional simulation based on faction mix. Select a region in the leaderboard for all first-round scores.')}</p>
- <div class="scroll"><table><thead><tr><th>${L('Région','Region')}</th><th>${L('En tête · 1er tour','Round 1 leader')}</th>
- ${r?state.finalists.map(id=>`<th>${runoffLabel}<br>${names[id]}</th>`).join('')+'<th>Abst.</th>':''}</tr></thead><tbody>
+ <div class="vote-chart">${r?`${transferLegend(state.finalists)}<p class="note">${L('Barres du second tour, abstention comprise. Les scores exprimés sont indiqués séparément.','Runoff bars include abstention. Shares of valid votes are shown separately.')}</p>`:''}
  ${rows.map(({name,first,final,total})=>{
   const top=Math.max(...first)
   const leaders=names.filter((_,i)=>top-first[i]<1e-9)
-  return `<tr><th>${name}</th><td>${leaders.join(' / ')} · ${pct(100*top/total)}</td>${final?
-   final.slice(0,2).map((v,i)=>`<td>${v>final[1-i]+1e-9?'✓ ':''}${pct(100*v/(final[0]+final[1]))}</td>`).join('')+
-   `<td>${pct(100*final[2]/total)}</td>`:''}</tr>`
- }).join('')}</tbody></table></div></details>`
+  const detail=`${L('En tête · 1er tour','Round 1 leader')} · ${leaders.join(' / ')} · ${pct(100*top/total)}`
+  if(!final)return `<div class="vote-chart-row"><b>${name}</b><span class="vote-chart-detail">${detail}</span>
+   <div class="vote-chart-track" aria-hidden="true"><span style="--share:${100*top/total}%"></span></div></div>`
+  const valid=sum(final.slice(0,2))
+  const validText=valid>0?state.finalists.map((id,index)=>`${names[id]} ${pct(100*final[index]/valid)}`).join(' · '):'—'
+  return transferRow(name,final,state.finalists,`${detail}<br>${runoffLabel} · ${L('Suffrages exprimés','Valid votes')} · ${validText}`)
+ }).join('')}</div></details>`
 }
 function groupResults(r,a,b){
  return `<details open><summary>${L("Reports par sexe, âge et faction","Transfers by gender, age and faction")}</summary>
- <div class="scroll"><table><thead><tr><th>${L("Électorat simulé","Simulated voters")}</th><th>${names[a]}</th><th>${names[b]}</th><th>Abst.</th></tr></thead><tbody>
- ${textGroups().map((name,g)=>transferRow(name,r.byGroup[g])).join('')}
- ${textFactions().map((name,f)=>transferRow(name,r.byFaction[f])).join('')}</tbody></table></div></details>`
+ <div class="vote-chart">${transferLegend([a,b])}
+ ${textGroups().map((name,g)=>transferRow(name,r.byGroup[g],[a,b])).join('')}
+ ${textFactions().map((name,f)=>transferRow(name,r.byFaction[f],[a,b])).join('')}</div></details>`
 }
-function transferRow(label,values,extra=''){
- return `<tr><th>${label}</th>${extra}${values.map(n=>'<td>'+(sum(values)>0?pct(100*n/sum(values)):'—')+'</td>').join('')}</tr>`
+function transferLabels(finalists){
+ return [...finalists.map(id=>names[id]),L('Abstention','Abstention')]
+}
+function transferLegend(finalists){
+ const tones=['','rival','abstain']
+ return `<div class="vote-chart-key">${transferLabels(finalists).map((name,index)=>`<span class="${tones[index]}">${name}</span>`).join('')}</div>`
+}
+function transferRow(label,values,finalists,extra=''){
+ const total=sum(values),tones=['','rival','abstain']
+ const shares=values.map(value=>total>0?100*value/total:0)
+ const labels=transferLabels(finalists)
+ return `<div class="vote-chart-row"><b>${label}</b>${extra?`<span class="vote-chart-detail">${extra}</span>`:''}
+ <div class="vote-chart-track" aria-hidden="true">${shares.map((share,index)=>`<span class="${tones[index]}" style="--share:${share}%"></span>`).join('')}</div>
+ <div class="vote-chart-values">${shares.map((share,index)=>`<span class="${tones[index]}"><span class="chart-sr">${labels[index]} </span>${total>0?pct(share):'—'}</span>`).join('')}</div></div>`
 }
 function applyCampaign(id){
  const root=document.body
@@ -491,7 +523,7 @@ const commands={
  next(){step(answer(state,response,armed,smearTarget))},
  debate(){step(proceed(state))},
  ability(){show(L("Pouvoir unique","Special power"),ability(player())+L("<p>Activez-le avant de répondre. Vous pouvez le garder pour le dernier débat si vous êtes qualifié. Une seule utilisation par partie.</p>","<p>Activate it before confirming an answer. You can save it for the runoff debate if you qualify. Once per campaign.</p>"))},
- matrix(){show(L("Vote par électorat","Voter breakdown"),L("<p>Chaque colonne totalise 100 % avant arrondi. Seule la colonne France au départ vient du sondage.</p>","<p>Each column totals 100% before rounding. Only the opening national figures come from the poll.</p>")+matrix(),true)},
+ matrix(){show(L("Vote par électorat","Voter breakdown"),L("<p>Les scores totalisent 100 % dans chaque électorat avant arrondi. Seuls les scores nationaux de départ viennent du sondage.</p>","<p>Scores total 100% within each electorate before rounding. Only the opening national figures come from the poll.</p>")+matrix(),true)},
  journal(){show(L("Journal de campagne","Campaign log"),state.log.map((x,i)=>{
  const e=textEvents()[x.event]
  return `<h3>${i+1}. ${e[0]}</h3><p>${e[2+x.option][0]}</p>${state.attack?.turn===i?attackSummary(state.attack):''}<small>${i<8?pct(x.previous)+' → '+pct(x.after):L("Débat final","Final debate")}${x.use?' · '+powerName(player()):''}</small><p>${e[5]?e[6][x.option]:''}</p><small>${x.activated.map(j=>names[j]+' · '+powerName(j)).join('<br>')}</small>`
@@ -553,6 +585,9 @@ document.addEventListener('click',e=>{
 board.addEventListener('change',e=>{
  if(e.target.id==='target'){smearTarget=+e.target.value;return}
  if(e.target.id==='filter'){filter=+e.target.value;render();board.querySelector('#filter').focus({preventScroll:true});tip.hidden=true}
+})
+modal.addEventListener('change',e=>{
+ if(e.target.id==='matrix-audience')modal.querySelector('#matrix-chart').innerHTML=matrixBars(+e.target.value)
 })
 function hover(e){
  const b=e.target.closest('button')

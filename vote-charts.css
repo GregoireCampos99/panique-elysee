@@ -1,0 +1,25 @@
+.vote-chart{--chart-track:#858aa43d;--chart-current:#6551b5;--chart-before:#8d94ab;--chart-rival:#bf5c56;--chart-abstain:#9299a9;display:grid;gap:9px;min-width:0;margin:10px 0;font-variant-numeric:tabular-nums}
+#career .vote-chart{--chart-current:#b69afa;--chart-rival:#ed9d9e;--chart-before:#929cb6}
+.vote-chart h3,.vote-chart h4{margin:0}
+.vote-chart-row{display:grid;gap:4px;min-width:0;padding:7px 0;border-bottom:1px solid var(--chart-track)}
+.vote-chart-line{display:flex;justify-content:space-between;gap:10px;align-items:baseline;min-width:0}
+.vote-chart-line>span:first-child{overflow-wrap:anywhere}
+.vote-chart-line b,.vote-chart-values{white-space:nowrap}
+.vote-chart-track{display:flex;height:7px;overflow:hidden;border-radius:5px;background:var(--chart-track)}
+.vote-chart-track span{display:block;width:var(--share);height:100%;background:var(--chart-current)}
+.vote-chart-track .before{background:var(--chart-before)}
+.vote-chart-track .rival{background:var(--chart-rival)}
+.vote-chart-track .abstain{background:var(--chart-abstain)}
+.vote-chart-detail{font-size:.85em}
+.vote-chart-key,.vote-chart-values{display:flex;flex-wrap:wrap;gap:5px 13px;font-size:.85em}
+.vote-chart-key span::before,.vote-chart-values span::before{content:"";display:inline-block;width:.65em;height:.65em;margin-inline-end:.35em;border-radius:2px;background:var(--chart-current)}
+.vote-chart-key .before::before{background:var(--chart-before)}
+.vote-chart-key .rival::before,.vote-chart-values .rival::before{background:var(--chart-rival)}
+.vote-chart-key .abstain::before,.vote-chart-values .abstain::before{background:var(--chart-abstain)}
+.vote-chart-pair{display:grid;gap:3px}
+.vote-chart-pair>.vote-chart-line{font-size:.85em}
+.impact-meter.vote-chart{gap:1px;margin:0;padding-inline:4px}
+.impact-meter .vote-chart-track{height:4px}
+.demo-meter{--chart-track:#858aa43d;--chart-current:#6551b5;margin:4px 0;height:4px}
+.geo-table .geo-line{background:linear-gradient(90deg,#6551b526 var(--region-share),transparent var(--region-share))}
+.chart-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
