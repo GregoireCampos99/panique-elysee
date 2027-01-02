@@ -9,7 +9,7 @@ if(simulation){
   url.searchParams.set('lang',e.data.arcadeLanguage)
   history.replaceState(null,'',url)
  })
- frame.title='Panique à l’Élysée !';frame.src='../index.html?v=78&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
+ frame.title='Panique à l’Élysée !';frame.src='../index.html?v=79&lang='+L('fr','en')+(new URLSearchParams(location.search).has('campaign')?'&campaign=1':'');document.body.append(frame)
 }else document.querySelector('main').hidden=false
 
 const rival=0

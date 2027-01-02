@@ -411,7 +411,7 @@ function render(top=false){
   const current=done?regionalVotes(state.votes,transfer(state)).map(({final})=>final.slice(0,2).map(v=>100*v/(final[0]+final[1]))):mapShares(state.votes)
   if(electionMapView.phase!==state.phase||!oldMap) Object.assign(electionMapView,{phase:state.phase,shown:undefined,candidate:-1,selected:oldMap?electionMapView.selected:0})
   const ids=done?state.finalists:names.map((_,id)=>id)
-  electionMap(root,current,ids.map(id=>names[id]),ids.map(id=>'#'+campaigns[id][0]),!done&&state.previousVotes?mapShares(state.previousVotes):null,done||state.phase==='between',electionMapView)
+  geographicElectionMap(root,current,ids.map(id=>names[id]),ids.map(id=>'#'+campaigns[id][0]),!done&&state.previousVotes?mapShares(state.previousVotes):null,done||state.phase==='between',electionMapView)
  }
  const summary=board.querySelector('#summary')
  if(summary){

@@ -33,7 +33,7 @@ vm.runInNewContext(fs.readFileSync('france-map.js','utf8'),ctx)
 vm.runInNewContext(fs.readFileSync('regions.js','utf8'),ctx)
 const labels=require('../engine').names,colors=labels.map(()=>'#456789')
 const shares=ctx.mapShares(s.votes)
-ctx.electionMap(root,shares,labels,colors,shares,true)
+ctx.geographicElectionMap(root,shares,labels,colors,shares,true)
 assert.equal(root.innerHTML.match(/data-map-region=/g).length,18)
 assert.equal(root.innerHTML.match(/class="map-inset"/g).length,5)
 const counted=()=>areas.filter(area=>area.attributes['aria-disabled']==='false').length
@@ -60,7 +60,7 @@ for(let offset=0;offset<4;offset++){
  nodes[0].children[1].onclick({stopPropagation(){}})
  const url=new URL(copied.split('\n').pop())
  assert.equal(url.searchParams.get('daily'),date)
- assert.equal(url.searchParams.get('v'),game===0?'78':game===1?'74':'61')
+ assert.equal(url.searchParams.get('v'),game===0?'79':game===1?'74':'61')
  assert.equal(url.pathname,'/repo/'+['index.html','arcade/play.html','arcade/fight.html','arcade/novel.html'][game])
 }
 console.log('All four result copy actions and seeded replays OK')
