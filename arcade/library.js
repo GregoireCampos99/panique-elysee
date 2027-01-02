@@ -10,7 +10,7 @@ const games=[
  {id:'fight',title:'Débat K.-O. !',genre:'Fighting',description:['Sortez du cauchemar ou défiez un ami.','Escape a nightmare or challenge a friend.']},
  {id:'novel',title:'Le Poste',genre:'Career simulator',url:'career.html?v=79',description:['Choisissez votre parcours et bâtissez une carrière politique.','Choose your background and build a political career.']},
  {id:'sweep',titles:['À la conquête de la carte','Sweep the Map'],genre:'Strategy',url:'ballot.html?game=sweep&v=62',description:['Un budget, deux tours : remportez la majorité des points électoraux.','One budget, two rounds. Win a majority of electoral points.']},
- {id:'trivia',titles:['Quiz des élections','Election Trivia'],genre:'Trivia',url:'ballot.html?game=trivia&v=62',description:['Trois vies pour répondre au plus de questions possible.','Three lives. Answer as many election questions as you can.']}
+ {id:'trivia',titles:['Quiz des élections','Election Trivia'],genre:'Trivia',url:'ballot.html?game=trivia&v=80',description:['Trois vies pour répondre au plus de questions possible.','Three lives. Answer as many election questions as you can.']}
 ]
 function renderCards(){
  const batch=document.createDocumentFragment()

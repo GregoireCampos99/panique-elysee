@@ -113,8 +113,8 @@ function renderQuiz(){
  </div>
  <div class="ballot-panel" style="margin-top:12px">
  ${done?`<h2>${lives?L('Toutes les questions ont été jouées !','You reached the end of the deck!'):L('Plus de vies !','Out of lives!')}</h2>
-  <p>Score · ${score}/${deck.length}</p><button id="reset-quiz" class="gold">${L('Rejouer','Play again')}</button>`
- :`<p>Question ${index+1}/${deck.length}</p><h2>${text[0]}</h2>
+  <p>Score · ${score}</p><button id="reset-quiz" class="gold">${L('Rejouer','Play again')}</button>`
+ :`<h2>${text[0]}</h2>
   <div class="ballot-answers">${entry.options.map(i=>`<button id="answer-${i}" data-answer="${i}" ${pick!==null?'disabled':''} data-result="${pick===null?'':i===0?'correct':i===pick?'wrong':''}">${text[i+1]}</button>`).join('')}</div>
   <div class="ballot-feedback">${pick===null?'':pick===0?L('Bonne réponse !','Correct!'):L('Bonne réponse : ','Correct answer: ')+text[1]}</div>
   ${pick===null?'':`<button id="next-question" class="gold">${lives===0||index+1===deck.length?L('Voir le score','See score'):L('Question suivante','Next question')}</button>`}`}</div>
