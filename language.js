@@ -107,6 +107,7 @@ function setLanguage(en){
  document.querySelector('.logo span').innerHTML=pixelTitle(document.title)
  document.querySelector('nav').innerHTML=`<button data-do="source">${L('Sondage','Poll')}</button><button data-do="rules">${L('Règles','Rules')}</button><button data-do="restart">${L('Recommencer','Restart')}</button>`
  document.querySelector('[data-do="language"]').textContent=L('EN','FR')
+ document.querySelector('.backArcade').href='arcade/?lang='+L('fr','en')+'#library'
  document.querySelector('[data-do="menu"]').setAttribute('aria-label',L('Menu de jeu','Game menu'))
  document.querySelector('footer').innerHTML=L('Satire politique · Factions, propos, événements et reports simulés · <a href="credits.html" target="_blank" rel="noopener">Crédits photo</a>','Political satire · Fictional remarks, events, factions and vote transfers · <a href="credits-en.html" target="_blank" rel="noopener">Photo credits</a>')
 }

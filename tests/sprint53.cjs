@@ -20,16 +20,29 @@ for(let i=0;i<18;i++)for(let action=0;action<5;action++){
 assert.equal(original,JSON.stringify(s))
 assert.notDeepEqual(campaignVisit(s,0,1).votes,campaignVisit(s,1,1).votes)
 assert.throws(()=>campaignVisit({...s,budget:0},0,1))
-const grid={tiles:[],append(b){this.tiles.push(b)}},select={value:'-1'},note={}
+const select={value:'-1'},note={}
 const buttons=[1,18].map(count=>({dataset:{count}}))
-const root={querySelector:q=>({select,'.tiles':grid,p:note})[q],querySelectorAll:()=>buttons}
-const ctx={weights,document:{addEventListener(){},createElement:()=>({dataset:{},style:{},setAttribute(){}})},L:(a,b)=>b}
+const areas=Array.from({length:18},()=>({
+ attributes:{},style:{setProperty(){}},title:{},label:{},
+ setAttribute(key,value){this.attributes[key]=value},
+ querySelector(q){return q==='title'?this.title:this.label}
+}))
+const root={querySelector:q=>({select,p:note})[q],querySelectorAll:q=>q==='[data-count]'?buttons:areas}
+const ctx={weights,L:(a,b)=>b}
+vm.runInNewContext(fs.readFileSync('france-map.js','utf8'),ctx)
 vm.runInNewContext(fs.readFileSync('regions.js','utf8'),ctx)
-ctx.electionMap(root,ctx.mapShares(s.votes),require('../engine').names,0,null,true)
-assert.equal(grid.tiles.length,18)
-assert(grid.tiles.every(b=>b.disabled))
-buttons[0].onclick();assert.equal(grid.tiles.filter(b=>!b.disabled).length,1)
-buttons[1].onclick();assert(grid.tiles.every(b=>!b.disabled))
+const labels=require('../engine').names,colors=labels.map(()=>'#456789')
+const shares=ctx.mapShares(s.votes)
+ctx.electionMap(root,shares,labels,colors,shares,true)
+assert.equal(root.innerHTML.match(/data-map-region=/g).length,18)
+assert.equal(root.innerHTML.match(/class="map-inset"/g).length,5)
+const counted=()=>areas.filter(area=>area.attributes['aria-disabled']==='false').length
+assert.equal(counted(),0)
+buttons[0].onclick();assert.equal(counted(),1)
+buttons[1].onclick();assert.equal(counted(),18)
+areas[0].onkeydown({key:'Enter',preventDefault(){}})
+assert.equal(areas[0].attributes['aria-pressed'],'true')
+assert(note.textContent.includes('Margin change 0 pt'))
 select.value='0';select.onchange();assert(note.textContent.includes('Macron'))
 console.log('Daily draws, campaign budgets, regional accounting and map reveal passed')
 for(let offset=0;offset<4;offset++){
@@ -47,7 +60,7 @@ for(let offset=0;offset<4;offset++){
  nodes[0].children[1].onclick({stopPropagation(){}})
  const url=new URL(copied.split('\n').pop())
  assert.equal(url.searchParams.get('daily'),date)
- assert.equal(url.searchParams.get('v'),game<2?'74':'61')
+ assert.equal(url.searchParams.get('v'),game===0?'78':game===1?'74':'61')
  assert.equal(url.pathname,'/repo/'+['index.html','arcade/play.html','arcade/fight.html','arcade/novel.html'][game])
 }
 console.log('All four result copy actions and seeded replays OK')

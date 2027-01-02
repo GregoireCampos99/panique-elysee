@@ -117,7 +117,7 @@ function yearlyRace(state){
  if(year===electionYear) return 'president'
  const localElection = state.office===0 && [2001,2008,2014,2020,2026].includes(year)
  const parliamentaryElection = state.office===1 && [2002,2007,2012,2017,2022,2024].includes(year)
- const cabinetOffer = state.office===2 && state.recognition>=43 && state.approval>=48
+ const cabinetOffer = state.office===2 && state.recognition>=54 && state.approval>=58
  if(state.office>=2 && [2007,2012,2017,2022,2024].includes(year)) return 'defend'
  if(localElection) return 'municipal'
  if(parliamentaryElection) return 'assembly'
@@ -179,8 +179,10 @@ function crisisFollowup(state){
 
 function finishYear(state,result='policy',election){
  state.peak = Math.max(state.peak,state.office)
+ const cooling = Math.max(0,Math.round((state.approval-50)*(state.office>=2?.22:.12)))
+ state.approval -= cooling
  state.history.push({answers:state.answers,result,office:state.office,approval:state.approval,
-  start:state.yearStart,end:careerSnapshot(state),election,
+  start:state.yearStart,end:careerSnapshot(state),election,cooling,
   event:Boolean(events[state.startYear+state.turn])})
  state.answers = []
  delete state.yearStart
@@ -213,12 +215,14 @@ function answerPolicy(state,selected){
  const skill = [2,1,0][category]
  const reaction = Math.round(effects.reduce((sum,value)=>sum+value,0)/effects.length)-1
  state.skills[skill] = clamp(state.skills[skill]+1)
- state.skills[[3,4,4][category]] = clamp(state.skills[[3,4,4][category]]+1)
+ const secondarySkill = category===0?3:4
+ if(reaction>0) state.skills[secondarySkill] = clamp(state.skills[secondarySkill]+1)
  state.lean = state.lean.map((score,index)=>Math.max(-15,Math.min(15,score+effects[index])))
  changeTrust(state,question.year===2008?crisisPolicies[selected].trust:
   [effects[4],effects[2],effects[3],effects[3]+effects[4]])
  state.approval = clamp(state.approval+reaction)
- state.recognition = clamp(state.recognition+(state.office?2:1))
+ const reach = Number(state.office>0 || category===0)+Number(category===0 && reaction>0)
+ state.recognition = clamp(state.recognition+reach)
  if(category===0){
   state.home = Math.min(30,state.home+Math.max(0,effects[2]))
   state.age[0] = Math.max(-12,Math.min(12,state.age[0]+Math.sign(effects[1])))
@@ -252,9 +256,12 @@ function completePolicyTurn(state){
 const initialFilters = () => [-1,-1,-1,-1]
 let filters = initialFilters()
 let pollMetric = 3
-let careerView = 'agenda'
 let railGroup = 3
 let railRegion = null
+let mapTab = 'france'
+let worldRegion = 0
+let dossierTab = 'skills'
+let pollGroup = 0
 let impactTimer
 const career = document.getElementById('career')
 let careerSaved = true
@@ -312,9 +319,9 @@ function setupCareer(){
   <h1>Le Poste</h1><p>${L('Commencez dès 2000 dans la politique locale et jouez jusqu’à la présidentielle de 2027.','Start in local politics as early as 2000 and play through the 2027 presidential election.')}</p></header>
   <form class="career-form">
    <div class="row"><label>${L('Nom','Name')}<input name="careerName" maxlength="42" autocomplete="off" required></label>
-   <label>${L('Votre région','Home region')}<select name="region">${regionMix.map(([name],index)=>`<option value="${index}">${name}</option>`).join('')}</select></label></div>
-   <div class="row"><label>${L('Année de départ','Starting year')}<select name="startYear">${Array.from({length:electionYear-firstStart+1},(_,index)=>`<option>${firstStart+index}</option>`).join('')}</select></label>
-   <label>${L('Positionnement politique','Political positioning')}<select name="position">${positions.map((pair,index)=>`<option value="${index}">${label(pair)}</option>`).join('')}</select></label></div>
+   <label>${L('Année de départ','Starting year')}<input name="startYear" type="number" min="${firstStart}" max="${electionYear}" value="${firstStart}" required></label></div>
+   ${choiceTiles('region',L('Votre région','Home region'),regionMix.map(([name])=>name))}
+   ${choiceTiles('position',L('Positionnement politique','Political positioning'),positions.map(label))}
    <h2>${L('Quel est votre parcours ?','What is your background?')}</h2>
    <div class="career-backgrounds">${backgrounds.map((background,index)=>`<label><input type="radio" name="background" value="${index}" ${index===0?'checked':''}><strong>${label(background.name)}</strong><span>${label(background.bio)}</span></label>`).join('')}</div>
    <div class="row"><button class="gold">${L('Commencer la carrière','Start career')}</button>${campaignLink()}</div>
@@ -331,6 +338,12 @@ function setupCareer(){
  }
 }
 
+function choiceTiles(name,heading,options,selected=0){
+ return `<fieldset class="career-choice-tiles"><legend>${heading}</legend>
+  <div>${options.map((option,index)=>`<label><input type="radio" name="${name}" value="${index}" ${index===selected?'checked':''}><span>${option}</span></label>`).join('')}</div>
+ </fieldset>`
+}
+
 function metricList(labels,values,key){
  return `<div class="vote-chart">${labels.map((pair,index)=>
   pollBar(label(pair),values[index],`career-series-${index}`,0,`${key}:${index}`)).join('')}</div>`
@@ -341,12 +354,6 @@ const indicators = [
  {key:'recognition',name:['Notoriété nationale','National recognition']},
  {key:'abroad',name:['Opinion favorable à l’étranger','International favorability']}
 ]
-const careerViews = [
- ['agenda',['Agenda','Agenda']],['opinion',['Opinion','Opinion']],
- ['international',['International','International']],['skills',['Compétences','Skills']],
- ['record',['Bilan annuel','Annual review']],['party',['Parti','Party']]
-]
-
 function deltaText(value){
  const format = new Intl.NumberFormat(L('fr','en'),{signDisplay:'exceptZero',maximumFractionDigits:1})
  return format.format(value)
@@ -380,6 +387,7 @@ function annualReview(state){
    ${entry.event?`${label(events[year][0])} · `:''}${label(resultNames[entry.result])} <span>${percent(entry.approval)}</span></summary>
    <p>${label(offices[entry.office])}</p>
    ${entry.start?snapshotDeltas(entry.start,entry.end):`<p class="career-muted">${L('Ventilation indisponible pour cette année.','Detailed changes are unavailable for this year.')}</p>`}
+   ${entry.cooling?deltaRows([[['Essoufflement de la popularité','Approval cooldown'], -entry.cooling]]):''}
    ${entry.answers?decisionReview(entry.answers):option?`<p>${label(option.title)}</p>`:''}
    ${year===2009?crisisBrief(state):''}
    ${entry.election?.votes?electionVoteBars(entry.election.votes):''}
@@ -489,7 +497,8 @@ function renderImpactNotices(state){
 
 function opinionTile(state){
  return `<section class="career-panel career-rail-tile"><h2>${L('Opinion des Français','Public opinion')}</h2>
-  <div class="career-rail-switch">${[3,1,2].map(index=>`<button type="button" data-opinion-group="${index}" aria-pressed="${railGroup===index}">${index===1?'Factions':label(pollGroups[index].label)}</button>`).join('')}</div>
+  <div class="career-rail-switch">${[3,1,2].map(index=>`<button type="button" data-opinion-group="${index}" aria-pressed="${railGroup===index}">${index===1?'Factions':label(pollGroups[index].label)}</button>`).join('')}
+   <button type="button" data-open-panel="opinion" aria-haspopup="dialog">${L('Plus…','More…')}</button></div>
   <div class="career-rail-bars">${pollGroups[railGroup].rows.map((row,index)=>{
    const selection = initialFilters()
    selection[railGroup] = index
@@ -504,13 +513,23 @@ function approvalTone(value){
  return value<45?'approval-low':value<55?'approval-mid':'approval-high'
 }
 
-function regionTile(state){
+function mapTile(state){
+ return `<section class="career-panel career-rail-tile">
+  <div class="career-rail-switch career-map-tabs">
+   <button type="button" data-map-tab="france" aria-pressed="${mapTab==='france'}">France</button>
+   <button type="button" data-map-tab="world" aria-pressed="${mapTab==='world'}">International</button>
+  </div>
+  ${mapTab==='france'?regionMap(state):worldMap(state)}
+ </section>`
+}
+
+function regionMap(state){
  const selected = railRegion??state.region
  const values = regionMix.map((_,index)=>pollNumbers(state,[index,-1,-1,-1])[0])
- return `<section class="career-panel career-rail-tile"><h2>${L('Opinion par région','Regional opinion')}</h2>
+ return `<h2>${L('Opinion par région','Regional opinion')}</h2>
   <svg class="career-region-map" viewBox="0 0 300 306" role="group" aria-label="${L('Carte des 18 régions françaises','Map of the 18 French regions')}">
    <text class="career-map-inset-label" x="4" y="245">${L('Outre-mer · échelles distinctes','Overseas · individual scales')}</text>
-   ${careerMap.map(({abbr,path,x,y,inset},index)=>{
+   ${franceMap.map(({abbr,path,x,y,inset},index)=>{
    const value = values[index]
    const name = `${regionMix[index][0]} · ${percent(value)}`
    return `<g role="button" tabindex="0" data-region="${index}" aria-pressed="${selected===index}"
@@ -523,16 +542,31 @@ function regionTile(state){
   }).join('')}</svg>
   <div class="career-map-legend" aria-label="${L('Échelle d’approbation','Approval scale')}">
    <span class="approval-low">&lt; 45 %</span><span class="approval-mid">45–54 %</span><span class="approval-high">≥ 55 %</span></div>
-  <button type="button" class="career-shortcut" data-view="opinion" data-region-details="${selected}" aria-controls="career-view-opinion">
+  <button type="button" class="career-shortcut" data-open-panel="opinion" data-region-details="${selected}" aria-haspopup="dialog">
    <span>${regionMix[selected][0]}</span><strong>${percent(values[selected])}</strong></button>
-  <a class="career-map-credit" href="https://www.data.gouv.fr/datasets/contours-administratifs" target="_blank" rel="noopener">${L('Contours · IGN / data.gouv.fr','Boundaries · IGN / data.gouv.fr')}</a></section>`
+  <a class="career-map-credit" href="https://www.data.gouv.fr/datasets/contours-administratifs" target="_blank" rel="noopener">${L('Contours · IGN / data.gouv.fr','Boundaries · IGN / data.gouv.fr')}</a>`
+}
+
+function worldMap(state){
+ const favorability = index=>clamp(state.abroad+foreignApproval[index])
+ return `<h2>${L('Opinion dans le monde','International opinion')}</h2>
+  <svg class="career-region-map career-world-map" viewBox="0 0 400 175" role="group" aria-label="${L('Carte des cinq zones internationales','Map of the five international regions')}">
+   ${careerWorldMap.map((path,index)=>`<g role="button" tabindex="0" data-world-region="${index}" aria-pressed="${index===worldRegion}"
+    aria-label="${label(world[index])} · ${percent(favorability(index))}" class="${approvalTone(favorability(index))}">
+    <title>${label(world[index])} · ${percent(favorability(index))}</title><path class="career-map-shape" d="${path}" fill-rule="evenodd"/>
+   </g>`).join('')}</svg>
+  <div class="career-rail-switch career-world-tabs">${world.map((pair,index)=>`<button type="button" data-world-region="${index}" aria-pressed="${worldRegion===index}">${label(pair)}</button>`).join('')}</div>
+  <div class="vote-chart"><h3>${label(world[worldRegion])}</h3>
+   ${pollBar(L('Opinion favorable','Favorability'),favorability(worldRegion),approvalTone(favorability(worldRegion)),0,`world:${worldRegion}:abroad`)}
+   ${pollBar(L('Notoriété','Recognition'),clamp(state.foreignReach+foreignRecognition[worldRegion]),'career-series-1',0,`world:${worldRegion}:foreignReach`)}</div>
+  <a class="career-map-credit" href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a>`
 }
 
 function newsTile(state,year,event){
  const last = state.history.at(-1)
  return `<section class="career-panel career-rail-tile"><h2>${L('Actualités','News')}</h2>
   ${event?`<p class="career-news"><time>${year}</time><strong>${label(event[0])}</strong></p>`:''}
-  ${last?`<button type="button" class="career-shortcut" data-view="record" data-review="${year-1}" aria-controls="career-view-record">
+  ${last?`<button type="button" class="career-shortcut" data-open-panel="record" data-review="${year-1}" aria-haspopup="dialog">
    <span>${label(resultNames[last.result])}</span><strong>${year-1}</strong></button>`:event?'':`<p class="career-muted">${L('Aucun événement au journal.','No news in the timeline yet.')}</p>`}</section>`
 }
 
@@ -586,18 +620,24 @@ function pollTone(index,value){
 
 function renderPoll(state){
  const output = career.querySelector('#poll-results')
- const openGroups = new Set([...output.querySelectorAll('details[open]')].map(group=>group.dataset.pollGroup))
  const selected = pollNumbers(state,filters)
- output.innerHTML = `<div class="vote-chart"><h3>${L('Votre sélection','Selected audience')}</h3>
-  ${pollLabels.map((name,index)=>pollBar(label(name),selected[index],pollTone(index,selected[index]),0,pollKey(index,filters))).join('')}</div>`
-  +pollGroups.map((group,index)=>{
-   const ranked = group.rows.map((row,rowIndex)=>{
-    const selection = filters.map((value,column)=>column===index?rowIndex:value)
-    return [label(row.label),pollNumbers(state,selection)[pollMetric],pollKey(pollMetric,selection)]
-   }).sort((a,b)=>b[1]-a[1])
-   return `<details data-poll-group="${index}" ${openGroups.has(String(index))?'open':''}><summary>${label(group.label)}</summary>
-    <div class="vote-chart">${ranked.map(([name,value,key])=>pollBar(name,value,pollTone(pollMetric,value),0,key)).join('')}</div></details>`
-  }).join('')
+ const group = pollGroups[pollGroup]
+ const selectedLabels = filters.flatMap((value,index)=>value<0?[]:[label(pollGroups[index].rows[value].label)])
+ const currentAudience = selectedLabels.join(' · ')||L('France entière','Nationwide')
+ const ranked = group.rows.map((row,index)=>{
+  const selection = filters.map((value,column)=>column===pollGroup?index:value)
+  return [label(row.label),pollNumbers(state,selection)[pollMetric],pollKey(pollMetric,selection)]
+ }).sort((a,b)=>b[1]-a[1])
+ output.innerHTML = `<div class="career-rail-switch career-poll-buttons" aria-label="${L('Ventiler par','Break down by')}">
+  ${pollGroups.map(({label:pair},index)=>`<button type="button" data-poll-group="${index}" aria-pressed="${index===pollGroup}">${label(pair)}</button>`).join('')}</div>
+  <div class="career-rail-switch career-poll-buttons" aria-label="${label(group.label)}">
+   <button type="button" data-poll-filter="-1" aria-pressed="${filters[pollGroup]===-1}">${L('Tous','All')}</button>
+   ${group.rows.map((row,index)=>`<button type="button" data-poll-filter="${index}" aria-pressed="${filters[pollGroup]===index}">${label(row.label)}</button>`).join('')}</div>
+  <div class="vote-chart"><h3>${currentAudience}</h3>${pollLabels.map((name,index)=>
+   pollBar(label(name),selected[index],pollTone(index,selected[index]),0,pollKey(index,filters))).join('')}</div>
+  <h3>${L('Comparer','Compare')} · ${label(group.label)}</h3>
+  <div class="career-rail-switch career-poll-buttons">${pollLabels.map((name,index)=>`<button type="button" data-poll-metric="${index}" aria-pressed="${index===pollMetric}">${label(name)}</button>`).join('')}</div>
+  <div class="vote-chart">${ranked.map(([name,value,key])=>pollBar(name,value,pollTone(pollMetric,value),0,key)).join('')}</div>`
 }
 
 function seriesTitle(key){
@@ -759,7 +799,7 @@ function voteShare(value){
 
 function firstRoundField(state,record=0,swing=0){
  const strength = Math.max(0,6+state.recognition*0.22+state.approval*0.15+state.office*2+(state.party?4:0)+record+swing)
- const rivals = [34,24,19,11,8]
+ const rivals = [41,32,21,12,9]
  return {strength,rivals,total:strength+rivals.reduce((sum,rival)=>sum+rival,0)}
 }
 
@@ -768,8 +808,11 @@ function finalVoteShares(state,race,record=0,swing=0){
   const {strength,rivals,total} = firstRoundField(state,record,swing)
   return {player:voteShare(100*strength/total),rival:voteShare(100*rivals[0]/total),kind:'first'}
  }
- const base = race==='runoff'?46+(state.approval-55)*0.22+(state.skills[2]-55)*0.22:
-  50+(state.approval+state.home+(state.party?7:0)+(race==='assembly'?state.recognition/2-18:0)-70)*0.85
+ const coalition = state.lean.slice().sort((a,b)=>a-b).slice(0,3).reduce((sum,value)=>sum+value,0)/15
+ const nationalExposure = race==='assembly'?state.recognition*0.38-20:race==='defend'?state.recognition*0.2-12:0
+ const debateExperience = Math.min(4,(state.skills[2]-55)*0.16)
+ const base = race==='runoff'?39.5+(state.approval-55)*0.42+debateExperience+coalition:
+  50+(state.approval+state.home+(state.party?7:0)+nationalExposure-70)*0.85
  const player = voteShare(base+record+swing)
  return {player,rival:voteShare(100-player),kind:race==='runoff'?'runoff':'local'}
 }
@@ -952,7 +995,7 @@ function finishDebate(state,selected){
   state.losses++
   if(race==='defend'){state.office=1;result='seatLost'}
  }
- state.approval = clamp(state.approval+(tied?0:won?4:-3))
+ state.approval = clamp(state.approval+(tied?0:won?(race==='defend'?1:3):-3))
  state.recognition = clamp(state.recognition+(won?7:3))
  state.reveal = {race,text:result,votes}
  finishYear(state,result,{race,text:result,votes})
@@ -997,6 +1040,38 @@ function yearlyPanel(state){
  </div>`
 }
 
+function careerDialog(id,title,content){
+ return `<dialog id="career-panel-${id}" class="career-panel-dialog" aria-labelledby="career-panel-${id}-title">
+  <form method="dialog"><button type="submit" autofocus>${L('Fermer','Close')}</button></form>
+  <h2 id="career-panel-${id}-title">${title}</h2>${content}</dialog>`
+}
+
+function dossierTile(state,year){
+ return `<section class="career-panel career-rail-tile">
+  <div class="career-rail-switch career-map-tabs">
+   <button type="button" data-dossier-tab="skills" aria-pressed="${dossierTab==='skills'}">${L('Compétences','Skills')}</button>
+   <button type="button" data-dossier-tab="record" aria-pressed="${dossierTab==='record'}">${L('Bilan annuel','Annual review')}</button>
+  </div>
+  ${dossierTab==='skills'?metricList(skills,state.skills,'skills'):
+   `<dl class="career-situation">
+    <div><dt>${L('Années terminées','Years completed')}</dt><dd>${state.history.length}</dd></div>
+    <div><dt>${L('Victoires électorales','Election wins')}</dt><dd>${state.wins}</dd></div>
+    <div><dt>${L('Défaites électorales','Election losses')}</dt><dd>${state.losses}</dd></div>
+    </dl><button type="button" class="career-shortcut" data-open-panel="record" aria-haspopup="dialog">
+     <span>${L('Voir le bilan','Open annual review')}</span><strong>${year}</strong></button>`}
+ </section>`
+}
+
+function politicalDialog(state,finished){
+ const locked = state.partyChanged===state.turn || finished || state.presidential || state.debate || state.reveal
+ const content = locked?`<p>${label(parties[state.party].name)}</p>${state.partyChanged===state.turn?
+  `<p>${L('Affiliation mise à jour cette année.','Affiliation updated this year.')}</p>`:''}`:
+  `<p class="career-muted">${L('Les partis fictifs soutiennent vos candidatures. Quitter un parti coûte 3 points d’approbation.','Fictional parties back your candidacies. Leaving a party costs 3 approval points.')}</p>
+   <form id="party-form" class="career-form">${choiceTiles('party',L('Parti','Party'),parties.map(party=>label(party.name)),state.party)}
+    <button class="gold" type="submit">${L('Confirmer l’affiliation','Confirm affiliation')}</button></form>`
+ return careerDialog('party',L('Affiliation politique','Party affiliation'),content)
+}
+
 function showCareer(focus=false){
  clearTimeout(impactTimer)
  if(!careerState){setupCareer();return}
@@ -1011,47 +1086,14 @@ function showCareer(focus=false){
   <h1 id="career-title" tabindex="-1"></h1></header>
   ${careerSaved?'':`<p role="status">${L('Sauvegarde locale indisponible. Gardez cet onglet ouvert.','Local saving is unavailable. Keep this tab open to continue.')}</p>`}
   <div class="career-desk">
-   <nav class="career-nav" aria-label="${L('Dossiers de carrière','Career panels')}">
-    ${careerViews.map(([view,name])=>`<button type="button" data-view="${view}" aria-controls="career-view-${view}">${label(name)}<span aria-hidden="true">›</span></button>`).join('')}
-   </nav>
    <div class="career-workspace">
    <section class="career-panel career-view" id="career-view-agenda"><h2>${finished?L('Votre bilan','Your record'):finale?L('Présidentielle 2027','2027 presidential election'):L('Agenda de l’année','This year’s agenda')}</h2>
     ${state.reveal?revealPanel(state):finished?`<p>${L('Poste le plus élevé','Highest office')} · ${state.presidential?.result==='won'?L('Président de la République','President of France'):label(offices[state.peak])}</p><p>${state.wins} ${L('victoire(s)','win(s)')} · ${state.losses} ${L('défaite(s)','loss(es)')}</p>${state.presidential?presidentialPanel(state):''}`:
     `${year===2009?crisisBrief(state):''}${event?`<h3 class="career-event">${label(event[0])}</h3>`:''}${yearlyPanel(state)}`}
    </section>
    <div id="career-impact-dock" class="career-impact-dock"></div>
-   <section class="career-panel career-view" id="career-view-skills"><h2>${L('Compétences','Skills')}</h2>
-   ${metricList(skills,state.skills,'skills')}</section>
-  <section class="career-panel career-view" id="career-view-party">
-   <h2>${L('Affiliation politique','Party affiliation')}</h2>
-   ${finished || state.presidential || state.debate || state.reveal?`<p>${label(parties[state.party].name)}</p>`: `
-   <p class="career-muted">${L('Les partis fictifs soutiennent vos candidatures. Quitter un parti en cours de carrière coûte 3 points d’approbation.','Fictional parties back your candidacies. Leaving a party costs 3 approval points.')}</p>
-   <form class="row" id="party-form"><label>${L('Parti','Party')} <select name="party" ${state.partyChanged===state.turn?'disabled':''}>
-   ${parties.map((party,index)=>`<option value="${index}" ${index===state.party?'selected':''}>${label(party.name)}</option>`).join('')}</select></label>
-   ${state.partyChanged===state.turn?`<p>${L('Affiliation mise à jour cette année.','Affiliation updated this year.')}</p>`:`<button>${L('Confirmer l’affiliation','Confirm affiliation')}</button>`}</form>`}
-  </section>
-  <section class="career-panel career-poll career-view" id="career-view-opinion"><h2>${L('Popularité en détail','Detailed popularity')}</h2>
-   <p class="career-muted">${L('Estimations fictives. L’opinion favorable est mesurée parmi les personnes qui vous connaissent.','Simulated estimates. Approval is measured among people who know you.')}</p>
-   <details><summary>${L('Crédibilité par public','Credibility by audience')}</summary>${metricList(audiences,state.trust,'trust')}</details>
-   <div class="row">${pollGroups.map((group,index)=>`<label>${label(group.label)}<select data-filter="${index}"><option value="-1">${L('Tous','All')}</option>${group.rows.map((row,rowIndex)=>`<option value="${rowIndex}" ${filters[index]===rowIndex?'selected':''}>${label(row.label)}</option>`).join('')}</select></label>`).join('')}</div>
-   <label for="poll-metric">${L('Comparer par indicateur','Compare by metric')}</label>
-   <select id="poll-metric">${pollLabels.map((pair,index)=>`<option value="${index}" ${index===pollMetric?'selected':''}>${label(pair)}</option>`).join('')}</select>
-   <div id="poll-results" aria-live="polite"></div>
-  </section>
-  <section class="career-panel career-view" id="career-view-international"><h2>${L('International','International')}</h2>
-   <p class="career-muted">${L('Opinion favorable parmi les personnes qui vous connaissent.','Favorability among people who know you.')}</p>
-   <div class="vote-chart">${world.map((pair,index)=>{
-    const favorability=clamp(state.abroad+foreignApproval[index])
-    return `<div class="vote-chart-row"><h3>${label(pair)}</h3>
-     <div class="vote-chart-pair">${pollBar(L('Opinion favorable','Favorability'),favorability,approvalTone(favorability),0,`world:${index}:abroad`)}
-     ${pollBar(L('Notoriété','Recognition'),clamp(state.foreignReach+foreignRecognition[index]),'career-series-1',0,`world:${index}:foreignReach`)}</div></div>`
-   }).join('')}</div>
-  </section>
-  <section class="career-panel career-view" id="career-view-record"><h2>${L('Bilan annuel','Annual review')}</h2>
-   ${annualReview(state)}
-  </section>
   </div>
-  <aside class="career-rail">
+  <aside class="career-rail career-rail-left">
    <section class="career-panel career-rail-tile"><h2>${L('Situation politique','Political situation')}</h2>
     <dl class="career-situation">
      <div><dt>${L('Mandat','Office')}</dt><dd>${state.presidential?.result==='won'?L('Président de la République','President of France'):label(offices[state.office])}</dd></div>
@@ -1060,16 +1102,23 @@ function showCareer(focus=false){
      <div><dt>${L('Positionnement','Positioning')}</dt><dd>${label(positions[state.position])}</dd></div>
      <div><dt>${L('Parcours','Background')}</dt><dd>${label(backgrounds[state.background].name)}</dd></div>
     </dl>
-    <button type="button" class="career-shortcut" data-view="party" aria-controls="career-view-party"><span>${L('Parti','Party')}</span><strong>${label(parties[state.party].name)}</strong></button>
+    <button type="button" class="career-shortcut" data-open-panel="party" aria-haspopup="dialog"><span>${L('Parti','Party')}</span><strong>${label(parties[state.party].name)}</strong></button>
    </section>
-   ${opinionTile(state)}${regionTile(state)}${newsTile(state,year,event)}
+   ${dossierTile(state,year)}
   </aside>
+  <aside class="career-rail career-rail-right">${opinionTile(state)}${mapTile(state)}${newsTile(state,year,event)}</aside>
   </div>
   <div class="row career-footer">${campaignLink()}
    ${state.debate||state.reveal||state.presidential?.result==='runoff'?'':`<button type="button" id="end-career">${finished?L('Nouvelle carrière','New career'):L('Prendre sa retraite','Retire')}</button>`}</div>
   <dialog id="career-confirm"><form method="dialog"><p>${finished?L('Remplacer votre carrière sauvegardée ?','Replace your saved career?'):L('Mettre fin à votre carrière ?','End your career?')}</p>
    <div class="row"><button value="cancel" autofocus>${L('Annuler','Cancel')}</button><button value="confirm">${L('Confirmer','Confirm')}</button></div></form></dialog>
    ${state.debate?opponentDialog(state):''}
+  ${politicalDialog(state,finished)}
+  ${careerDialog('record',L('Bilan annuel','Annual review'),annualReview(state))}
+  ${careerDialog('opinion',L('Popularité en détail','Detailed popularity'),`
+   <p class="career-muted">${L('Estimations fictives. L’opinion favorable est mesurée parmi les personnes qui vous connaissent.','Simulated estimates. Approval is measured among people who know you.')}</p>
+   <details><summary>${L('Crédibilité par public','Credibility by audience')}</summary>${metricList(audiences,state.trust,'trust')}</details>
+   <div id="poll-results"></div>`)}
   <dialog id="career-series-dialog" class="career-series-dialog" aria-labelledby="career-series-title">
    <form method="dialog"><button type="submit" autofocus>${L('Fermer','Close')}</button></form>
    <h2 id="career-series-title"></h2><div id="career-series-content"></div>
@@ -1078,69 +1127,63 @@ function showCareer(focus=false){
  title.textContent = state.name
  const player = career.querySelector('.career-player')
  if(player) player.textContent = state.name
- function selectView(view,moveFocus){
-  careerView = view
-  career.querySelectorAll('.career-view').forEach(panel=>{panel.hidden = panel.id!==`career-view-${view}`})
-  career.querySelector('#career-impact-dock').hidden = view!=='agenda'
-  document.querySelectorAll('.career-top [data-view],#career [data-view]').forEach(button=>
-   button.setAttribute('aria-pressed',String(button.dataset.view===view)))
-  if(moveFocus){
-   const panel = career.querySelector(`#career-view-${view}`)
-   const heading = panel.querySelector('.career-reveal h3,.career-debate h3,.career-policy h3')??panel.querySelector('h2')
-   heading.tabIndex = -1
-   heading.focus({preventScroll:true})
-   const headingTop = heading.getBoundingClientRect().top
-   if(moveFocus===true && (headingTop<status.closest('nav').getBoundingClientRect().bottom || headingTop>window.innerHeight-45)){
-    heading.scrollIntoView({block:'start'})
-   }
-  }
+ if(focus){
+  const heading = career.querySelector('.career-reveal h3,.career-debate h3,.career-policy h3')??career.querySelector('#career-view-agenda h2')
+  heading.tabIndex = -1
+  heading.focus({preventScroll:true})
  }
- selectView(careerView,focus?'update':false)
  renderImpactNotices(state)
- document.querySelectorAll('.career-top [data-view],#career [data-view]').forEach(button=>{
+ career.querySelectorAll('[data-open-panel]').forEach(button=>{
   button.onclick = ()=>{
    if(button.hasAttribute('data-region-details')){
     filters = initialFilters()
     filters[0] = Number(button.dataset.regionDetails)
     pollMetric = 0
-    career.querySelector('#poll-metric').value = '0'
-    career.querySelectorAll('[data-filter]').forEach(select=>{select.value = filters[Number(select.dataset.filter)]})
+    pollGroup = 0
     renderPoll(state)
    }
    if(button.dataset.review){
     const review = career.querySelector(`[data-year="${button.dataset.review}"]`)
     if(review) review.open = true
    }
-   selectView(button.dataset.view,true)
+   career.querySelector(`#career-panel-${button.dataset.openPanel}`).showModal()
   }
  })
- career.querySelectorAll('[data-region],[data-opinion-group]').forEach(button=>{
+ const railActions = {
+  'data-region':value=>{railRegion=Number(value)},
+  'data-opinion-group':value=>{railGroup=Number(value)},
+  'data-map-tab':value=>{mapTab=value},
+  'data-world-region':value=>{worldRegion=Number(value)},
+  'data-dossier-tab':value=>{dossierTab=value}
+ }
+ const railSelector = Object.keys(railActions).map(name=>`[${name}]`).join(',')
+ career.querySelectorAll(railSelector).forEach(button=>{
+  const attribute = Object.keys(railActions).find(name=>button.hasAttribute(name))
+  const value = button.getAttribute(attribute)
+  const tag = button.tagName.toLowerCase()
   button.onclick = ()=>{
-   const key = button.hasAttribute('data-region')?'region':'opinionGroup'
-   if(key==='region') railRegion = Number(button.dataset.region)
-   else railGroup = Number(button.dataset.opinionGroup)
+   railActions[attribute](value)
    showCareer()
-   const attribute = key==='region'?'region':'opinion-group'
-   career.querySelector(`[data-${attribute}="${button.dataset[key]}"]`)?.focus({preventScroll:true})
+   career.querySelector(`${tag}[${attribute}="${value}"]`)?.focus({preventScroll:true})
   }
-  if(button.hasAttribute('data-region')) button.onkeydown = event=>{
+  if(tag==='g') button.onkeydown = event=>{
    if(event.key!=='Enter' && event.key!==' ') return
    event.preventDefault()
    button.onclick()
   }
  })
  renderPoll(state)
- const metricSelect = career.querySelector('#poll-metric')
- metricSelect.onchange = ()=>{
-  pollMetric = Number(metricSelect.value)
+ career.querySelector('#poll-results').onclick = ({target})=>{
+  const button = target.closest('[data-poll-group],[data-poll-filter],[data-poll-metric]')
+  if(!button) return
+  const attribute = ['data-poll-group','data-poll-filter','data-poll-metric'].find(name=>button.hasAttribute(name))
+  const value = Number(button.getAttribute(attribute))
+  if(attribute==='data-poll-group') pollGroup = value
+  else if(attribute==='data-poll-filter') filters[pollGroup] = value
+  else pollMetric = value
   renderPoll(state)
+  career.querySelector(`[${attribute}="${value}"]`)?.focus({preventScroll:true})
  }
- career.querySelectorAll('[data-filter]').forEach(select=>{
-  select.onchange = ()=>{
-   filters[Number(select.dataset.filter)] = Number(select.value)
-   renderPoll(state)
-  }
- })
  function update(){
   persistCareer()
   showCareer(true)
@@ -1199,7 +1242,10 @@ function showCareer(focus=false){
  if(endCareer) endCareer.onclick = ()=>confirm.showModal()
  confirm.onclose = ()=>{
   if(confirm.returnValue!=='confirm') return
-  if(finished){careerState = null;filters = initialFilters();pollMetric = 3;careerView = 'agenda';railGroup = 3;railRegion = null}
+  if(finished){
+   careerState = null;filters = initialFilters();pollMetric = 3;railGroup = 3;railRegion = null
+   mapTab = 'france';worldRegion = 0;dossierTab = 'skills';pollGroup = 0
+  }
   else state.retired = true
   persistCareer()
   showCareer(true)

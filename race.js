@@ -388,10 +388,12 @@ function applyCampaign(id){
  root.style.setProperty('--tint','#'+tint)
  root.style.setProperty('--tile',`url("data:image/svg+xml,${encodeURIComponent(tile)}")`)
 }
+const electionMapView={}
 function render(top=false){
  tip.hidden=true
  applyCampaign(invitation?.id??player())
  const oldFeedback=board.querySelector('.feedback')
+ const oldMap=board.querySelector('.vote-map')
  if(invitation){board.innerHTML=challengePage(invitation);return}
  if(lobby&&pickingCandidate){
   board.innerHTML=roster()
@@ -403,10 +405,13 @@ function render(top=false){
  if(!lobby){
   const root=document.createElement('details')
   root.className='vote-map'
+  root.open=oldMap?.open??false
   board.querySelector('aside h2').after(root)
   const done=state.phase==='done'
   const current=done?regionalVotes(state.votes,transfer(state)).map(({final})=>final.slice(0,2).map(v=>100*v/(final[0]+final[1]))):mapShares(state.votes)
-  electionMap(root,current,done?state.finalists.map(id=>names[id]):names,null,!done&&state.previousVotes?mapShares(state.previousVotes):null,done||state.phase==='between')
+  if(electionMapView.phase!==state.phase||!oldMap) Object.assign(electionMapView,{phase:state.phase,shown:undefined,candidate:-1,selected:oldMap?electionMapView.selected:0})
+  const ids=done?state.finalists:names.map((_,id)=>id)
+  electionMap(root,current,ids.map(id=>names[id]),ids.map(id=>'#'+campaigns[id][0]),!done&&state.previousVotes?mapShares(state.previousVotes):null,done||state.phase==='between',electionMapView)
  }
  const summary=board.querySelector('#summary')
  if(summary){

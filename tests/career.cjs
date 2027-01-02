@@ -67,6 +67,13 @@ const runoffForecast = debateForecast(state,'runoff')
 assert.equal(runoffForecast.player+runoffForecast.rival,100)
 const firstForecast = debateForecast(state,'president')
 assert(firstForecast.player+firstForecast.rival<100)
+const coolingFixture=startCareer('Camille',0,0,8,2010,0)
+coolingFixture.office=2
+coolingFixture.approval=75
+finishYear(coolingFixture)
+assert.equal(coolingFixture.history[0].cooling,6)
+assert.equal(coolingFixture.approval,69)
+assert.equal(coolingFixture.history[0].end.approval,69)
 for(let seed=0;seed<100;seed++){
  const favorite = startCareer('Camille',0,0,seed,2001,0)
  favorite.approval = 96

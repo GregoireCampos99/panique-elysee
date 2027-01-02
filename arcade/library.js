@@ -5,10 +5,10 @@ function coverArt(draw){
 coverArt(()=>paris(document.getElementById('banner')))
 let trailerGame=null
 const games=[
- {id:'panique',title:'Panique à l’Élysée !',genre:'Simulation',url:'play.html?game=panique&controls=jump1&v=74',description:['Menez votre candidat au second tour.','Lead your candidate to the runoff.']},
+ {id:'panique',title:'Panique à l’Élysée !',genre:'Simulation',url:'../index.html?game=panique&controls=jump1&v=78',description:['Menez votre candidat au second tour.','Lead your candidate to the runoff.']},
  {id:'course',title:'La Course à l’Élysée !',genre:'Platformer',url:'play.html?game=course&controls=jump1&v=74',description:['Quatre niveaux pour atteindre le palais et affronter Macron.','Clear four stages to reach the palace and face Macron.']},
  {id:'fight',title:'Débat K.-O. !',genre:'Fighting',description:['Sortez du cauchemar ou défiez un ami.','Escape a nightmare or challenge a friend.']},
- {id:'novel',title:'Le Poste',genre:'Career simulator',url:'career.html?v=75',description:['Choisissez votre parcours et bâtissez une carrière politique.','Choose your background and build a political career.']},
+ {id:'novel',title:'Le Poste',genre:'Career simulator',url:'career.html?v=78',description:['Choisissez votre parcours et bâtissez une carrière politique.','Choose your background and build a political career.']},
  {id:'sweep',titles:['À la conquête de la carte','Sweep the Map'],genre:'Strategy',url:'ballot.html?game=sweep&v=62',description:['Un budget, deux tours : remportez la majorité des points électoraux.','One budget, two rounds. Win a majority of electoral points.']},
  {id:'trivia',titles:['Quiz des élections','Election Trivia'],genre:'Trivia',url:'ballot.html?game=trivia&v=62',description:['Trois vies pour répondre au plus de questions possible.','Three lives. Answer as many election questions as you can.']}
 ]
@@ -141,7 +141,7 @@ function translateLibrary(){
  const put=(q,fr,en)=>document.querySelector(q).textContent=L(fr,en)
  put('nav .row a','Jeux','Games')
  document.querySelector('h1').innerHTML=L('À vous de<br><em>jouer !</em>','Play your way<br>to <em>power.</em>')
- document.querySelector('.hero .gold').href='play.html?game=panique&campaign=1&v=74&lang='+L('fr','en')
+ document.querySelector('.hero .gold').href='../index.html?game=panique&campaign=1&v=78&lang='+L('fr','en')
  put('.hero .gold','▶  Mode campagne','▶  Campaign mode')
  put('.hero .btn:last-child','Tous les jeux ↓','All games ↓')
  put('#library h2','Les jeux','Game library')

@@ -27,9 +27,14 @@
 .vote-map{margin:10px 0;font:14px/1.4 Arial,sans-serif}
 .vote-map summary{cursor:pointer;font-weight:bold;padding:12px 0}
 .vote-map select,.vote-map button{min-height:44px;max-width:100%}
-.vote-map .tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;margin:8px auto;max-width:490px}
-.vote-map .tiles button{box-sizing:border-box;min-width:0;width:100%;color:white;border:1px solid #8889;padding:2px 0;font:bold 11px/1.3 Arial,sans-serif;letter-spacing:0;box-shadow:none;border-radius:6px}
-.vote-map .tiles [aria-pressed=true]{outline:2px solid #ef9822}
+.vote-map .panique-france-map{display:block;width:100%;max-width:340px;margin:8px auto;background:#182032;border-radius:10px}
+.panique-france-map [role=button]{cursor:pointer;outline:none}
+.panique-france-map [aria-disabled=true]{cursor:default;opacity:.55}
+.panique-france-map path{fill:color-mix(in srgb,var(--region-color) var(--region-strength),#182032);stroke:#dbe4f4;stroke-width:.75;stroke-linejoin:round}
+.panique-france-map .map-inset{fill:#222d43;stroke:#8195b4;stroke-width:.5}
+.panique-france-map [role=button]:is(:focus-visible,[aria-pressed=true]) :is(path,rect){stroke:#ffda80;stroke-width:2}
+.panique-france-map text{pointer-events:none;fill:#fff;font:bold 8px Arial,sans-serif;text-anchor:middle;paint-order:stroke;stroke:#16202f;stroke-width:2;stroke-linejoin:round}
+.panique-france-map .map-inset-label{text-anchor:start;stroke:none}
 .vote-map small{display:block;margin-top:5px}
 .vote-map p{min-height:2.8em;margin:4px 0}
 .visit button,.visit select{display:block;width:100%;min-height:44px;margin:5px 0}

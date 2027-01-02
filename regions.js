@@ -63,42 +63,68 @@ if(typeof document!=='undefined')document.addEventListener('click',event=>{
  panel.querySelector('.geo-table').scrollTop=0
 })
 
-// Schematic hexagonal-France layout. Overseas regions have their own row.
-const mapTiles=['ARA:4:4','BFC:5:3','BRE:1:2','CVL:3:3','COR:6:6','GES:5:2','HDF:4:1','IDF:4:2','NOR:3:2','NAQ:2:4','OCC:3:5','PDL:2:3','PAC:5:5','GUA:1:7','MTQ:2:7','GUF:3:7','REU:4:7','MAY:5:7']
-function electionMap(root,regions,labels,active,previous,night=false){
- if(!root?.querySelector)return
+function electionMap(root,regions,labels,colors,previous,night=false,view={}){
  const candidates=Object.keys(labels).filter(i=>labels[i]&&regions.some(r=>r[i]>0)).map(Number)
- const leader=r=>candidates.reduce((a,b)=>r[b]>r[a]?b:a)
- let shown=night?0:18,selected=0
+ const ranks=regions.map(shares=>[...candidates].sort((a,b)=>shares[b]-shares[a]))
+ const size=franceMap.length
+ let shown=night?(view.shown??0):size
+ let selected=view.selected??0
  root.innerHTML=`<summary>${L('Carte électorale','Election map')}</summary>
  <select aria-label="${L('Afficher','Show')}"><option value="-1">${L('En tête','Leaders')}</option>${candidates.map(i=>`<option value="${i}">${labels[i]}</option>`).join('')}</select>
- <div class="tiles"></div><p aria-live="polite"></p>
- ${night?`<button type="button" data-count="1">${L('Dépouiller une région','Count next region')}</button> <button type="button" data-count="18">${L('Tout révéler','Reveal all')}</button>`:''}
- <small>${L('Simulation · ★ changement de tête · écart depuis le dernier relevé','Simulation · ★ lead changed · change since last snapshot')}</small>`
- const select=root.querySelector('select'),grid=root.querySelector('.tiles'),note=root.querySelector('p')
+ <svg class="panique-france-map" viewBox="0 0 300 306" role="group" aria-label="${L('Régions françaises','French regions')}">
+ <text class="map-inset-label" x="7" y="245">${L('Outre-mer','Overseas')}</text>
+ ${franceMap.map(({abbr,path,x,y,inset},i)=>`<g role="button" data-map-region="${i}">
+ <title></title>${inset==null?'':`<rect class="map-inset" x="${inset}" y="249" width="55" height="55" rx="4"/>`}
+ <path d="${path}" fill-rule="evenodd"/><text class="map-label" x="${x}" y="${y}">${abbr}</text></g>`).join('')}
+ </svg>
+ <p aria-live="polite"></p>
+ ${night?`<button type="button" data-count="1">${L('Dépouiller une région','Count next region')}</button> <button type="button" data-count="${size}">${L('Tout révéler','Reveal all')}</button>`:''}
+ <small>${L('★ changement de tête · Fonds de carte','★ lead changed · Map data')} <a href="https://www.data.gouv.fr/datasets/contours-administratifs">IGN / data.gouv.fr (ODbL)</a></small>`
+ const select=root.querySelector('select'),note=root.querySelector('p')
+ const areas=[...root.querySelectorAll('[data-map-region]')]
+ const counters=[...root.querySelectorAll('[data-count]')]
  const number=new Intl.NumberFormat(L('fr','en'),{maximumFractionDigits:1})
  const diff=new Intl.NumberFormat(L('fr','en'),{maximumFractionDigits:1,signDisplay:'exceptZero'})
- const tiles=mapTiles.map((code,i)=>{
-  const [abbr,col,row]=code.split(':'),b=document.createElement('button')
-  b.type='button';b.style.gridArea=row+' / '+col;b.dataset.tile=abbr
-  b.onclick=()=>{selected=i;update()};grid.append(b);return b
- })
+ select.value=String(candidates.includes(view.candidate)?view.candidate:-1)
  function update(){
   const pick=+select.value
-  tiles.forEach((b,i)=>{
-   const id=pick<0?leader(regions[i]):pick,share=regions[i][id],old=previous?.[i]
-   const changed=old&&old.length===regions[i].length&&leader(old)!==leader(regions[i])
-   const gap=old?.[id]==null?'':' ('+diff.format(share-old[id])+' pt)'
-   const text=regionMix[i][0]+' · '+(i>=shown?'…':labels[id]+' '+number.format(share)+'%'+gap+(changed?' ★':''))
-   b.disabled=i>=shown;b.setAttribute('aria-label',text);b.setAttribute('aria-pressed',String(selected===i))
-   b.style.background=i>=shown?'#343648':pick<0?'hsl('+id*137.5+' 55% 29%)':'hsl(213 75% '+(15+Math.min(29,share*.62))+'%)'
-   b.innerHTML=b.dataset.tile+(i<shown&&changed?'★':'')+'<br>'+(i>=shown?'…':pick<0?labels[id].split(' ').at(-1).slice(0,4):Math.round(share)+'%')
-   if(i===selected)note.textContent=text
+  Object.assign(view,{shown,selected,candidate:pick})
+  note.textContent=L('Aucune région dépouillée.','No regions counted yet.')
+  areas.forEach((area,i)=>{
+   const shares=regions[i],old=previous?.[i],name=regionMix[i][0]
+   const [leader,runner]=ranks[i]
+   const visible=i<shown
+   const changed=visible&&old&&candidates.some(id=>old[id]>old[leader])
+   const id=pick<0?leader:pick
+   const lead=shares[leader]-shares[runner]
+   const shift=old?lead-(old[leader]-old[runner]):null
+   const shiftText=shift==null?'':` · ${L('Évolution de l’écart','Margin change')} ${diff.format(shift)} pt`
+   const focus=pick<0||pick===leader?'':` · ${labels[pick]} ${number.format(shares[pick])}%`
+   const text=visible?`${name} · ${labels[leader]} ${number.format(shares[leader])}%${changed?' ★':''} · ${number.format(lead)} pt ${L('devant','ahead of')} ${labels[runner]}${shiftText}${focus}`:name+' · '+L('Non dépouillée','Uncounted')
+   area.setAttribute('aria-disabled',String(!visible))
+   area.setAttribute('tabindex',visible?'0':'-1')
+   area.setAttribute('aria-label',text)
+   area.setAttribute('aria-pressed',String(visible&&selected===i))
+   area.querySelector('title').textContent=text
+   area.querySelector('.map-label').textContent=franceMap[i].abbr+(changed?'★':'')
+   area.style.setProperty('--region-color',visible?colors[id]:'#303648')
+   area.style.setProperty('--region-strength',pick<0||!visible?'100%':`${20+shares[id]*.8}%`)
+   if(visible&&selected===i)note.textContent=text
   })
-  root.querySelectorAll('[data-count]').forEach(b=>b.disabled=shown===18)
+  counters.forEach(button=>{button.disabled=shown===size})
  }
+ areas.forEach((area,i)=>{
+  area.onclick=()=>{if(i<shown){selected=i;update()}}
+  area.onkeydown=event=>{
+   if(event.key==='Enter'||event.key===' '){event.preventDefault();area.onclick()}
+  }
+ })
  select.onchange=update
- root.querySelectorAll('[data-count]').forEach(b=>b.onclick=()=>{shown=Math.min(18,shown+Number(b.dataset.count));selected=shown-1;update()})
+ counters.forEach(button=>{button.onclick=()=>{
+  shown=Math.min(size,shown+Number(button.dataset.count))
+  selected=shown-1
+  update()
+ }})
  update()
 }
 function mapShares(votes){
